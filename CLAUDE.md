@@ -4035,10 +4035,14 @@ Web uses reCAPTCHA Enterprise (via `ReCaptchaEnterpriseProvider`, silent unless 
 - After a Play release update `android/last-play-release.json`, the version name in
   `build.gradle` and "Latest build" in admin settings. `androidMinBuild` (0 = nobody) shows
   the must-update page (drawn on `document.body`, above everything), never to an admin. `android-pr-build.yml` must not become a required check.
-- **Opening** (owner, 24 Dec 2026): the whole animation and its sound play once, on the first
-  open after installing (flag in `MainActivity`, asked through `window.ZedOpening`). Every
+- **Opening** (owner, 24 and 30 Dec 2026): the animation plays on every start. It has its sound
+  and plays to its end only on the first open after installing (flag in `MainActivity`, asked
+  through `window.ZedOpening`). Every
   other start leaves when `src/app/firstPageDrawn.js` sees a drawn page, so a new full-page
-  loader needs `aria-busy="true"` from its first frame.
+  loader needs `aria-busy="true"` from its first frame. The logo moves by `transform` and
+  `opacity` alone: anything else stands still while the phone reads the app's code. The app's
+  copy of `index.html` has the page's stylesheets after the opening screen (`openingFirst`,
+  `test:app-left-out`); the opening screen must therefore need none of them.
 - **Festive launcher icons** (owner, 29 Dec 2026; `test:android-festive-icons`): dates in
   `FestiveSeasons.java`, switching in `FestiveIcon.java`, never while the app is on screen. The
   screen is `AppActivity`; `.MainActivity` in the manifest is the everyday icon's alias. Code that

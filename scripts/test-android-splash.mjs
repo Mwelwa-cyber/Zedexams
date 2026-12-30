@@ -100,41 +100,62 @@ check('uses sessionStorage zx_twa flag', controller.includes("sessionStorage.get
 check('detects the Capacitor shell (the real Android app is Capacitor, not a TWA)', /isNativePlatform/.test(controller))
 check('keeps the TWA signals (android-app:// referrer + ?twa=1)', controller.includes('android-app://') && controller.includes("'twa'"))
 check('removes splash AND style on the website path', /splash\.remove\(\);\s*\n?\s*style\.remove\(\);\s*\n?\s*return;/.test(controller))
-// The whole animation (2600 ms) plays once, the first time the app is opened after
-// installing. Every other start leaves as soon as the page is there: the owner's
-// decision of 24 Dec 2026, because it held people about 3 seconds every time.
-check('the 2600ms minimum is for the whole animation only', /MIN_SHOW\s*=\s*full\s*\?\s*2600\s*:\s*0;/.test(controller))
+// The animation plays on every start (owner, 30 Dec 2026), but only the first start
+// after installing waits for its end (2600 ms). Every other start leaves as soon as
+// the page is there: the owner's decision of 24 Dec 2026, because waiting held
+// people about 3 seconds every time.
+check('the 2600ms minimum is for the first start only', /MIN_SHOW\s*=\s*full\s*\?\s*2600\s*:\s*0;/.test(controller))
 // Run the controller itself, with a phone that answers `full`, or cannot answer.
-function openApp({ full, native = true }) {
+function openApp({ full, native = true, hide = true }) {
   const classes = new Set()
   const timers = []
   const said = []
   const node = () => ({ style: { setProperty() {} }, appendChild() { said.push('speck') } })
-  const splash = { hidden: true, gone: false, remove() { this.gone = true }, classList: { add: (c) => classes.add(c) } }
+  const splash = {
+    hides: 0, covered: true, gone: false,
+    get hidden() { return this.covered },
+    set hidden(v) { this.covered = v; if (v) this.hides++ },
+    remove() { this.gone = true }, classList: { add: (c) => classes.add(c) },
+  }
   const window = { location: { search: '' }, Capacitor: { isNativePlatform: () => native } }
   if (full !== undefined) window.ZedOpening = { takeFull: () => full, drawn: () => said.push(`drawn:${splash.hidden}`) }
   const document = {
-    referrer: '', createElement: node,
+    referrer: '', createElement: node, documentElement: { style: {} },
     getElementById: (id) => (id === 'zx-splash' ? splash : id === 'zx-splash-style' ? { remove() {} } : node()),
   }
   const session = { getItem: () => null, setItem() {} }
   new Function('window', 'document', 'sessionStorage', 'setTimeout', controller)(window, document, session, (fn, ms) => timers.push([fn, ms]))
   timers.length = 0 // the failsafe
-  window.ZedSplash?.hide()
+  if (hide) window.ZedSplash?.hide()
   const wait = timers[0]?.[1]
   timers.shift()?.[0]()
   return { classes, wait, leaving: timers[0]?.[1], specks: said.filter((s) => s === 'speck').length, said, splash, window }
 }
 const first = openApp({ full: true })
-check('first start: the whole animation', first.wait > 2500 && !first.classes.has('zx-short') && first.specks > 0)
+check('first start: the animation to its end', first.wait > 2500 && !first.classes.has('zx-quick') && first.specks > 0)
 const later = openApp({ full: false })
-check('later starts: the still logo, no minimum, gone in 200ms', later.wait === 0 && later.classes.has('zx-short') && later.specks === 0 && later.leaving <= 200)
-check('an app that cannot say opens the short way', openApp({}).wait === 0)
+check('later starts: the animation too, no minimum, gone in 200ms', later.wait === 0 && later.classes.has('zx-quick') && later.specks > 0 && later.leaving <= 200)
+check('an app that cannot say does not wait for the end', openApp({}).wait === 0)
 check("the phone's own opening screen is told only once this one shows", later.said[0] === 'drawn:false')
+const heard = openApp({ full: false, hide: false })
+const again = (at) => { heard.splash.hides = 0; heard.window.ZedSplash.uncover(at); return heard.splash.hides === 1 && !heard.splash.hidden }
+check('it starts again when the phone uncovers it late', again(Date.now() + 150) && !again(Date.now() - 1000))
 check('nothing on the website', openApp({ native: false }).splash.gone && !openApp({ native: false }).window.ZedSplash)
-check('the still logo has no animation but the waiting dots', /#zx-splash\.zx-short \* \{ animation: none; \}/.test(splashStyle))
+check('no start turns the animation off', !/animation:\s*none/.test(splashStyle))
+// While the phone reads the app's code, only transform and opacity keep moving.
+// The circle was a growing mask once: it stood still, and then was there at once.
+const moved = [...splashStyle.matchAll(/@keyframes\s+[\w-]+\s*\{((?:[^{}]*\{[^{}]*\})*)/g)]
+  .flatMap((m) => [...m[1].matchAll(/([\w-]+)\s*:/g)].map((p) => p[1]))
+check(
+  'the animation moves by transform and opacity alone',
+  moved.length > 10 && moved.every((p) => ['transform', 'opacity', 'visibility'].includes(p)),
+  [...new Set(moved)].join(', '),
+)
+check('no keyframes hold one value from start to end (the browser then waits for the busy page)', !/from\s*,\s*to\s*\{/.test(splashStyle))
+check('plain navy under the gradient (a slow phone draws the gradient late, and the page behind is light)',
+  /#zx-splash \{[^}]*background: #081226;/.test(splashStyle) && /\.zx-sky \{[^}]*will-change: transform;[^}]*radial-gradient/.test(splashStyle))
 check('10s failsafe hide', /setTimeout\(hide,\s*10000\)/.test(controller))
-check('exposes window.ZedSplash.hide', /window\.ZedSplash\s*=\s*\{\s*hide:\s*hide\s*\}/.test(controller))
+check('exposes window.ZedSplash.hide', /window\.ZedSplash\s*=\s*\{\s*hide:\s*hide,\s*uncover:\s*uncover\s*\}/.test(controller))
 
 console.log('src/app/App.jsx')
 check('App signals ready via window.ZedSplash?.hide?.()', appJsx.includes('window.ZedSplash?.hide?.()'))

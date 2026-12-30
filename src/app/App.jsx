@@ -484,7 +484,7 @@ const EditQuiz = lazy(() => import('../features/quizEditor/pages/EditQuizV2'))
 // MissingProfileRecovery, which IS a decided screen). From there
 // firstPageDrawn.js looks for the page itself, so the splash reveals a finished
 // screen. Its own 10s failsafe bounds the end, and its 2.6s minimum holds only
-// for the whole animation, on the first start after installing; on the website
+// on the first start after installing; on the website
 // this is a no-op because the splash controller already removed itself.
 function SplashDismissal() {
   const { currentUser, userProfile, loading, authReady, profileIssue } = useAuth()

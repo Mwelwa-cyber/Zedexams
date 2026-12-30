@@ -44,8 +44,8 @@ assert.match(activity, /RESTART_AGAIN_AFTER_MS[\s\S]*recreate\(\);\s*return true
 assert.match(activity, /SDK_INT >= Build\.VERSION_CODES\.O && detail\.didCrash\(\)/, 'didCrash() exists from Android 8 only')
 assert.ok(started.includes('started(!pageCrashed && !byTap)'))
 
-// The whole opening animation: once in the life of an installed app (owner,
-// 24 Dec 2026), never in front of a page somebody tapped for.
+// The opening animation to its end, with its sound: once in the life of an
+// installed app (owner, 24 Dec 2026), never in front of a page somebody tapped for.
 assert.match(started, /boolean fullOpening = isFirstOpening\(\) && savedInstanceState == null && !byTap;\s*AppLaunchPlugin\.opening\(fullOpening\)/)
 assert.match(activity, /putBoolean\("opened", true\)[\s\S]*firstInstallTime == app\.lastUpdateTime/, 'an app that was only updated was opened before')
 assert.match(plugin, /void load\(\) \{\s*getBridge\(\)\.getWebView\(\)\.addJavascriptInterface\(new Opening\(\), "ZedOpening"\)/)

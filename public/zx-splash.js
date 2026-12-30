@@ -52,15 +52,19 @@
     return;
   }
 
-  // The whole animation plays only the first time the app is opened after
-  // installing (owner, 24 Dec 2026). The phone keeps that note and plays the
-  // opening sound by the same answer (MainActivity, AppLaunchPlugin). Every
-  // other start shows the finished logo, still, and leaves with the first page.
+  // The animation plays on every start (owner, 30 Dec 2026: from 26 Dec it was
+  // a still logo after the first start, and a still logo feels long). Only the
+  // first start after installing waits for its end and has the opening sound;
+  // the phone keeps that note (MainActivity, AppLaunchPlugin). Every other start
+  // plays it over the loading and leaves with the first page (owner, 24 Dec
+  // 2026: waiting for the end held people about 3 seconds every time).
   var full = false;
-  try { full = window.ZedOpening.takeFull() === true; } catch (e) { /* no answer: short */ }
-  if (!full) splash.classList.add('zx-short');
+  try { full = window.ZedOpening.takeFull() === true; } catch (e) { /* no answer: no waiting */ }
+  if (!full) splash.classList.add('zx-quick');
 
   splash.hidden = false;             // App: show before first paint
+  // Behind it too: this is what a slow phone shows until the splash is drawn.
+  document.documentElement.style.backgroundColor = '#081226';
   // The phone's own opening screen can lift now: this one is behind it.
   try { window.ZedOpening.drawn(); } catch (e) { /* it lifts by itself */ }
   var t0 = Date.now();
@@ -68,7 +72,7 @@
   var done = false;
 
   // ambient drifting specks
-  if (full) (function () {
+  (function () {
     var host = document.getElementById('zx-specks');
     var colors = ['rgba(96,165,250,0.8)', 'rgba(238,244,255,0.7)', 'rgba(253,186,116,0.8)'];
     for (var i = 0; i < 16; i++) {
@@ -89,6 +93,7 @@
   function hide() {
     if (done) return;
     done = true;
+    document.documentElement.style.backgroundColor = '';
     var wait = Math.max(0, MIN_SHOW - (Date.now() - t0));
     setTimeout(function () {
       splash.classList.add('zx-exit');
@@ -96,6 +101,17 @@
     }, wait);
   }
 
-  window.ZedSplash = { hide: hide };
+  // The phone takes its own opening screen away at `at` (MainActivity). What
+  // played behind it nobody saw, so start again, unless the page was too busy to
+  // hear it in time: then people are watching already.
+  function uncover(at) {
+    if (done || at - t0 < 100 || Date.now() - at > 200) return;
+    splash.hidden = true;
+    void splash.offsetWidth;
+    splash.hidden = false;
+    t0 = Date.now();
+  }
+
+  window.ZedSplash = { hide: hide, uncover: uncover };
   setTimeout(hide, 10000);           // failsafe: never block the app
 })();
