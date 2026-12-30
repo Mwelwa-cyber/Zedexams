@@ -204,6 +204,8 @@ function RaceScreen({ source, plan, firstName, onExit, onEnd }) {
             >
               <span className="lhx-opt-letter" aria-hidden="true">{'ABCDE'[i] || '•'}</span>
               <span className="lhx-opt-text">{option}</span>
+              {cls === 'is-correct' && <span className="lhx-opt-mark" role="img" aria-label="Right answer">✓</span>}
+              {cls === 'is-wrong' && <span className="lhx-opt-mark" role="img" aria-label="Your answer, wrong">✗</span>}
             </button>
           )
         })}

@@ -1101,6 +1101,10 @@ html[data-lhx-text='2'] .lhx .lhx-st-para { font-size: 21.5px; }
 .lhx-opt.is-correct .lhx-opt-letter { background: var(--lhx-green-btn); color: #fff; }
 .lhx-opt.is-wrong { background: #fdeaea; border-color: #f4a5a8; color: var(--lhx-red); animation: lhx-wb-shake 0.3s; }
 .lhx-opt.is-wrong .lhx-opt-letter { background: var(--lhx-red); color: #fff; }
+/* The verdict's own mark, so right and wrong are never told by colour alone. */
+.lhx-opt-mark { flex: 0 0 auto; font-size: 20px; font-weight: 900; line-height: 1; }
+.lhx-opt.is-correct .lhx-opt-mark { color: var(--lhx-green-dark); }
+.lhx-opt.is-wrong .lhx-opt-mark { color: var(--lhx-red-ink); }
 
 /* ── The timed-quiz bridge (daily quiz in the learner shell) ─────────
  *

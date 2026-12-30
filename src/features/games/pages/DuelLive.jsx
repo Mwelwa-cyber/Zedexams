@@ -379,6 +379,8 @@ export default function DuelLive() {
                   <button key={`${index}-${i}`} type="button" className={`lhx-opt ${cls}`} disabled={revealed} onClick={() => pick(i)}>
                     <span className="lhx-opt-letter" aria-hidden="true">{'ABCDE'[i] || '•'}</span>
                     <span className="lhx-opt-text">{String(option)}</span>
+                    {cls === 'is-correct' && <span className="lhx-opt-mark" role="img" aria-label="Right answer">✓</span>}
+                    {cls === 'is-wrong' && <span className="lhx-opt-mark" role="img" aria-label="Your answer, wrong">✗</span>}
                   </button>
                 )
               })}

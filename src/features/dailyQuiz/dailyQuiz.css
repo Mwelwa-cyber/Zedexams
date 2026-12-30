@@ -133,6 +133,9 @@
 .dq-opt.is-correct .dq-opt-letter { background: var(--dq-ok); color: #fff; }
 .dq-opt.is-wrong { border-color: var(--dq-bad); background: var(--dq-bad-soft); }
 .dq-opt.is-wrong .dq-opt-letter { background: var(--dq-bad); color: #fff; }
+.dq-opt-mark { flex: 0 0 auto; font-size: 20px; font-weight: 900; line-height: 1; }
+.dq-opt.is-correct .dq-opt-mark { color: var(--dq-ok-ink); }
+.dq-opt.is-wrong .dq-opt-mark { color: var(--dq-bad-ink); }
 .dq-opt[disabled] { cursor: default; }
 /* Dim only the options that were neither chosen nor correct, so the two
    that carry the lesson stay at full contrast after the answer lands. */
