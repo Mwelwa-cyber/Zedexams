@@ -436,6 +436,27 @@ export function rosterNameKey(name) {
 }
 
 /**
+ * List numbers for learners joining a class that already has some.
+ *
+ * A second page or message usually starts again at 1, so its "1." is not the
+ * class's number 1. When any number brought in is already someone's, the new
+ * learners carry on after the last number in the class. A list that already
+ * carries on (5, 6, 7 after 1 to 4) keeps the numbers it came with.
+ *
+ * `takenNumbers` are the numbers the class shows now.
+ */
+export function continueListNumbers(entries, takenNumbers = []) {
+  const taken = new Set(takenNumbers.map((n) => String(n ?? '').trim()).filter(Boolean))
+  if (!entries.some((e) => taken.has(String(e?.learnerNumber ?? '').trim()))) return entries
+  let last = Math.max(0, ...[...taken].map(Number).filter(Number.isFinite))
+  return entries.map((e) => {
+    if (!String(e?.learnerNumber ?? '').trim()) return e
+    last += 1
+    return { ...e, learnerNumber: String(last) }
+  })
+}
+
+/**
  * Split incoming entries into the genuinely-new ones vs. duplicates of the
  * existing roster (or of each other within the same import). A duplicate is an
  * exact account match (same linkedUid) OR an exact normalised-name match.
