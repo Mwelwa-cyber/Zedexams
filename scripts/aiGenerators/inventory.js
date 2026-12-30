@@ -493,6 +493,16 @@ export const INVENTORY = Object.freeze([
       + 'and its caller is Meta\'s webhook, not a waiting user.',
   },
   {
+    file: 'functions/questionBankTopics/topics.js',
+    class: CLASSES.composite,
+    tier: null,
+    state: 'unmigrated',
+    entryPoint: 'questionBankTopics (action: ask)',
+    clientSurface: 'Admin: Question review, Topics, "Ask Claude about these"',
+    produces: 'Topic suggestions an admin checks and saves; nothing is written',
+    incompleteResultSaveable: false,
+  },
+  {
     file: 'functions/quizAiHandlers.js',
     class: CLASSES.composite,
     tier: null,

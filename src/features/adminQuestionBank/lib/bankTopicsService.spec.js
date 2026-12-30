@@ -9,7 +9,7 @@ import { askClaudeForTopics, askGroups, fileTopics } from './bankTopicsService'
 const q = (id, list = 'a') => ({ ids: [id], list, topic: 'Sets', subtopic: '' })
 
 describe('bankTopicsService', () => {
-  beforeEach(() => call.mockReset())
+  beforeEach(() => { call.mockReset() })
 
   it('files in parts under one name, so one Undo takes them all back', async () => {
     call.mockImplementation(async d => ({ data: { filed: d.items.length, failed: 0 } }))
