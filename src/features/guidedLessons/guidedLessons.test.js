@@ -127,6 +127,7 @@ await test('nobody without a plan can fetch the voices, and none are in this rep
 })
 
 await test('the Lessons tab stays light: the player, the friends and the voices come with a lesson', () => {
+  assert.match(read('src/features/guidedLessons/index.js'), /lazy\(\(\) => import\('\.\/components\/LessonsTab'\)\)/)
   for (const file of ['index.js', 'lib/catalogue.js', 'components/LessonsTab.jsx']) {
     assert.doesNotMatch(read(`src/features/guidedLessons/${file}`), /from '[^']*(player\/|characters\/|voiceStore|content\/|voices\/)/, file)
   }

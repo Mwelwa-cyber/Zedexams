@@ -121,14 +121,14 @@ describe('LearnerNotesList — the Lessons tab', () => {
   beforeEach(() => { notes = [readerNote({ id: 'eng-1', title: '1.4 Nouns' })]; fullAccess = true; requestUnlock.mockClear() })
   afterEach(() => { fullAccess = true })
 
-  it('stands beside Notes, which is what opens', () => {
+  it('stands beside Notes, which is what opens', async () => {
     renderHub()
     const tabs = screen.getByRole('tablist', { name: 'Notes or lessons' })
     expect(within(tabs).getByRole('tab', { name: 'Notes' })).toHaveAttribute('aria-selected', 'true')
     expect(screen.getByRole('searchbox', { name: 'Search notes' })).toBeInTheDocument()
     fireEvent.click(within(tabs).getByRole('tab', { name: 'Lessons' }))
     expect(screen.queryByRole('searchbox')).toBeNull()
-    expect(screen.getByRole('button', { name: 'English, Verbs, 5 short stages' })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'English, Verbs, 5 short stages' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /The Digestive System/ })).toBeInTheDocument()
     fireEvent.click(screen.getByRole('tab', { name: 'Notes' }))
     expect(screen.getByRole('searchbox', { name: 'Search notes' })).toBeInTheDocument()
@@ -140,10 +140,10 @@ describe('LearnerNotesList — the Lessons tab', () => {
     expect(screen.queryByRole('tab', { name: 'Lessons' })).toBeNull()
   })
 
-  it('shows the lessons with a lock to a learner whose plan has ended, and asks', () => {
+  it('shows the lessons with a lock to a learner whose plan has ended, and asks', async () => {
     fullAccess = false
     renderHub('/notes?tab=lessons')
-    fireEvent.click(screen.getByRole('button', { name: /Verbs.*locked/ }))
+    fireEvent.click(await screen.findByRole('button', { name: /Verbs.*locked/ }))
     expect(requestUnlock).toHaveBeenCalledWith('GUIDED_LESSONS', { screen: 'lessons' })
   })
 })

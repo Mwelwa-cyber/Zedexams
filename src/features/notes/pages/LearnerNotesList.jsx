@@ -81,7 +81,7 @@
 // Beside the notes stands a Lessons tab (`?tab=lessons`), in a grade that has
 // guided lessons (features/guidedLessons, 2026-12). Notes is what opens, and
 // nothing in it changed.
-import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
+import { Fragment, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import '../../../shared/styles/learnerTheme.css'
 import '../notesHub.css'
@@ -536,14 +536,16 @@ export function LearnerNotesList() {
     return (
       <SubjectListShell grade={grade}>
         {tabs}
-        <LessonsTab
-          lessons={lessons}
-          subjectOf={(id) => ({
-            label: getGradeSubjects(grade)?.find((s) => s.id === id)?.label || subjectLabel(id),
-            picture: order?.subjectPictureUrl?.(id) || null,
-            ...subjectCardTone(id),
-          })}
-        />
+        <Suspense fallback={<LearnerLoading label="Loading lessons…" />}>
+          <LessonsTab
+            lessons={lessons}
+            subjectOf={(id) => ({
+              label: getGradeSubjects(grade)?.find((s) => s.id === id)?.label || subjectLabel(id),
+              picture: order?.subjectPictureUrl?.(id) || null,
+              ...subjectCardTone(id),
+            })}
+          />
+        </Suspense>
       </SubjectListShell>
     )
   }
