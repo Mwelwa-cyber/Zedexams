@@ -61,8 +61,10 @@ function esc(str) {
  */
 function asList(v) {
   if (Array.isArray(v)) return v.map((x) => String(x || '').trim()).filter(Boolean)
-  return String(v || '')
-    .split(/\n|;\s*/)
+  const text = String(v || '')
+  // Text already on separate lines keeps its semicolons (see planShape.toLines).
+  return text
+    .split(/\n/.test(text.trim()) ? /\n/ : /;\s*/)
     .map((s) => s.trim())
     .filter(Boolean)
 }
