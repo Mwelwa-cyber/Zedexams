@@ -50,8 +50,8 @@ const bucket = {name: BUCKET, file: (p) => ({getMetadata: async () => {
   return [{md5Hash: files[p]}];
 }})};
 
-const mcq = {type: "mcq", text: "Which nutrient repairs tissues?", options: ["Proteins", "Fats"], correctAnswer: 0};
-const next = (file) => ({type: "mcq", text: "Which one comes next?", options: ["A", "B"], correctAnswer: 0, imageUrl: pic(file)});
+const mcq = {type: "mcq", text: "Which nutrient repairs tissues?", options: ["Proteins", "Fats"], correctAnswer: 0, passage: null};
+const next = (file) => ({type: "mcq", text: "Which one comes next?", options: ["A", "B"], correctAnswer: 0, imageUrl: pic(file), passage: null});
 const good = {answerCorrectness: 95, accuracy: 95};
 const row = (q, over = {}) => ({ownerId: "t", version: 1, fingerprint: "f", reviewStatus: "needs_admin", masterEligible: false, data: JSON.stringify(q), ...over});
 const checked = (scores, recommendation = "needs_admin") => ({aiReview: {recommendation, scores}});
@@ -97,6 +97,15 @@ const tests = {
     assert.equal(s.calls.length, 0);
   },
 
+  "a question that may have lost its map or passage waits, and is no original for a copy": async () => {
+    const {passage: _none, ...old} = mcq;
+    const s = await sweep({a: row(old, checked(good)), o: shared(old), b: row(mcq, checked(good))});
+    assert.deepEqual([s.status("a"), s.status("b"), s.calls.length], ["needs_admin", "approved", 0]);
+    const maps = await sweep({o: shared({...mcq, passage: {imageUrl: pic("a.png")}}), a: dup({...mcq, passage: {imageUrl: pic("a-copy.png")}}, "o"),
+      b: dup({...mcq, passage: {imageUrl: pic("b.png")}}, "o")});
+    assert.deepEqual([maps.status("a"), maps.status("b")], ["merged", "duplicate"]);
+  },
+
   "a reworded copy is put away only when the AI says so and the other is shared": async () => {
     const reworded = {...mcq, text: "Tissues are repaired by which nutrient?"};
     const review = () => ({recommendation: "approve", scores: good, sameAsOther: true});
@@ -127,7 +136,7 @@ const tests = {
     for (const over of [{choice: 1}, {confidence: 60}, {oneRightAnswer: false}, {choice: "0"}]) {
       assert.equal((await sweep(doubted(), say(over))).status("a"), "private_saved");
     }
-    const written = {type: "short_answer", text: "Name a nutrient", correctAnswer: "Fat"};
+    const written = {type: "short_answer", text: "Name a nutrient", correctAnswer: "Fat", passage: null};
     assert.equal((await sweep({a: row(written, checked({answerCorrectness: 10, accuracy: 10}))})).status("a"), "private_saved");
   },
 

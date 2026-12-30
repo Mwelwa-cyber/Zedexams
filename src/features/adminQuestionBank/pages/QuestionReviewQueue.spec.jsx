@@ -46,9 +46,9 @@ vi.mock('../lib/bankTidyService', () => ({
   chooseAnswer: (...a) => tidy.chooseAnswer(...a), undoTidy: (...a) => tidy.undoTidy(...a),
 }))
 
-const pictures = vi.hoisted(() => ({ count: null, open: null }))
+const pictures = vi.hoisted(() => ({ look: null, bring: null, undo: null }))
 vi.mock('../lib/bankPicturesService', () => ({
-  countRefusedPictures: (...a) => pictures.count(...a), openRefusedPictures: (...a) => pictures.open(...a),
+  lookForPictures: (...a) => pictures.look(...a), bringPicturesBack: (...a) => pictures.bring(...a), undoShared: (...a) => pictures.undo(...a),
 }))
 
 const topics = vi.hoisted(() => ({ suggestTopics: null, fileTopics: null, askClaudeForTopics: null, undoTopics: null }))
@@ -231,7 +231,7 @@ describe('QuestionReviewQueue', () => {
   describe('copies', () => {
     const copy = id => ({ id, source: 'quiz_studio', savedAt: 1 })
     const plan = {
-      waiting: 3, putAway: 3,
+      waiting: 3, putAway: 3, notCompared: 4,
       groups: [{ keep: 'a', shared: false, topic: '', copies: [copy('c'), copy('d')] }, { keep: 'e', shared: true, topic: '', copies: [copy('f')] }],
       answers: [[{ id: 'old', shared: true, ids: ['old'] }, { id: 'new', shared: false, ids: ['new', 'b'] }]],
     }
@@ -247,6 +247,7 @@ describe('QuestionReviewQueue', () => {
       renderPage()
       await userEvent.click(await screen.findByRole('button', { name: 'Look for copies' }))
       expect(await screen.findByText(/3 extra copies of 2 questions/)).toBeInTheDocument()
+      expect(screen.getByText(/^4 questions are left out/)).toBeInTheDocument()
       await userEvent.click(screen.getByRole('button', { name: 'Put away all 3' }))
       expect(tidy.putCopiesAway).not.toHaveBeenCalled()
       await userEvent.click(screen.getByRole('button', { name: 'Put away 3' }))
@@ -295,32 +296,46 @@ describe('QuestionReviewQueue', () => {
   })
 
   describe('pictures', () => {
-    const found = { bank: 40, papers: 2, pictures: 42, questions: 39, gone: 1, failed: 0 }
+    const found = {
+      refused: { papers: 2, pictures: 42, questions: 39, gone: 1, failed: 0 },
+      shared: { pictures: 6, words: 1, alone: 300, unsure: 2, lost: 3, failed: 0 },
+    }
     beforeEach(() => {
-      pictures.count = vi.fn(async () => found)
-      pictures.open = vi.fn(async () => found)
+      pictures.look = vi.fn(async () => found)
+      pictures.bring = vi.fn(async () => found)
+      pictures.undo = vi.fn(async () => 307)
     })
 
-    it('counts the refused pictures first, and opens them only after asking', async () => {
+    it('counts what is missing first, and brings it back only after asking', async () => {
       renderPage()
       await userEvent.click(await screen.findByRole('button', { name: 'Look for pictures' }))
-      expect(await screen.findByText(/42 pictures in 39 questions can be opened again \(2 of them in copied papers\)/)).toBeInTheDocument()
-      expect(screen.getByText(/1 picture cannot be opened/)).toBeInTheDocument()
-      await userEvent.click(screen.getByRole('button', { name: 'Open 42 pictures' }))
-      expect(pictures.open).not.toHaveBeenCalled()
-      await userEvent.click(screen.getByRole('button', { name: 'Open 42' }))
-      expect(await screen.findByText('42 pictures opened.')).toBeInTheDocument()
-      expect(screen.getByText('No refused pictures are left.')).toBeInTheDocument()
+      expect(await screen.findByText('42 pictures in 39 questions can be opened again (2 of them in copied papers).')).toBeInTheDocument()
+      expect(screen.getByText('7 questions can get back the map, picture or passage shared with other questions.')).toBeInTheDocument()
+      expect(screen.getByText(/^5 questions may have lost one/)).toBeInTheDocument()
+      await userEvent.click(screen.getByRole('button', { name: 'Bring them back' }))
+      expect(pictures.bring).not.toHaveBeenCalled()
+      await userEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Bring them back' }))
+      expect(await screen.findByText(/42 pictures opened, and 7 questions got a map or passage back/)).toBeInTheDocument()
+      expect(pictures.bring).toHaveBeenCalledWith(found)
       // The list is read again, so the pictures on screen are asked for again.
       await waitFor(() => expect(mockLoad).toHaveBeenCalledTimes(2))
     })
 
     it('says so when it did not work, and offers it again', async () => {
-      pictures.count = vi.fn(async () => { throw new Error('offline') })
+      pictures.look = vi.fn(async () => { throw new Error('offline') })
       renderPage()
       await userEvent.click(await screen.findByRole('button', { name: 'Look for pictures' }))
       expect(await screen.findByText(/That did not work/)).toBeInTheDocument()
       expect(screen.getByRole('button', { name: 'Look for pictures' })).toBeEnabled()
+    })
+
+    it('can take the maps out again', async () => {
+      mockControl.value = { shared: { run: 'run-00001', count: 7 } }
+      renderPage()
+      await userEvent.click(await screen.findByRole('button', { name: 'Undo' }))
+      await userEvent.click(screen.getByRole('button', { name: 'Undo it' }))
+      expect(await screen.findByText('307 questions put back as before.')).toBeInTheDocument()
+      expect(pictures.undo).toHaveBeenCalledWith('run-00001')
     })
   })
 

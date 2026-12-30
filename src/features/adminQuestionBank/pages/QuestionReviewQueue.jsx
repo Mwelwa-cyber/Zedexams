@@ -680,8 +680,8 @@ export default function QuestionReviewQueue() {
         />
       )}
 
-      {control && waiting > 0 && (
-        <PicturesPanel disabled={busy || clearing || loading} onBusy={setBusy} onOpened={load} />
+      {control && (waiting > 0 || control.shared?.count > 0) && (
+        <PicturesPanel last={control.shared} disabled={busy || clearing || loading} onBusy={setBusy} onChanged={load} />
       )}
 
       {control && (waiting > 0 || control.tidy?.count > 0) && (

@@ -85,9 +85,10 @@ import {
   saveQuestionToBank, captureQuestionsToBank, bumpQuestionUsage, searchQuestionBank,
   parseBankQuestion, getBankQuestion,
 } from '../../../utils/questionBankService'
+import { withSharedParts } from '../../../utils/bankSharedPart.js'
 import { countTopicMatches } from '../lib/questionBankPanel'
 import {
-  buildPlacementPlan, buildInsertedQuestion, optionCountConflict, placementTypeLabel,
+  buildPlacementPlan, buildInsertedQuestion, insertBankSection, optionCountConflict, placementTypeLabel,
 } from '../lib/questionBankPlacement'
 import CreatePaperModal from '../components/CreatePaperModal'
 import DiagramFixupPanel, { countDiagramsNeeded } from '../components/DiagramFixupPanel'
@@ -3342,10 +3343,10 @@ function AssessmentStudioPaper({ onAdopt }) {
       // library autosave, so we don't re-capture on every keystroke. Best-effort
       // and fire-and-forget; capture must never block or fail the save.
       try {
-        const captured = serializeQuizSections(sections, parts).questions
+        const saved = serializeQuizSections(sections, parts)
         captureQuestionsToBank(
           currentUser.uid,
-          captured,
+          withSharedParts(saved.questions, saved.passages),
           { subject: form.subject, grade: form.grade, topic: form.topic },
           'assessment_studio',
           {
@@ -3899,7 +3900,8 @@ function AssessmentStudioPaper({ onAdopt }) {
       return
     }
     try {
-      await saveQuestionToBank(currentUser.uid, question, {
+      const shared = sections.find(s => s.kind === 'passage' && s.id === question.passageId)?.passage
+      await saveQuestionToBank(currentUser.uid, withSharedParts([question], shared ? [shared] : [])[0], {
         subject: form.subject, grade: form.grade, topic: form.topic,
       })
       showToast('Saved to your question bank.')
@@ -3950,15 +3952,16 @@ function AssessmentStudioPaper({ onAdopt }) {
       // Asked of the paper as it is now, never taken from the plan: replacing a
       // question somebody wrote loses it.
       if (prev.length === 0 || hasOnlyEmptyStarterSection(prev)) {
-        const section = createStandaloneSection({ ...copy, partId: option?.partId ?? null })
-        insertedQuestionId = section.question.localId
-        return [section]
+        const result = insertBankSection([], { partId: option?.partId ?? null, question: copy, shared: question.passage })
+        insertedQuestionId = result.insertedQuestionId
+        return result.sections
       }
-      const result = insertStandaloneSection(prev, {
+      const result = insertBankSection(prev, {
         anchorId: option?.anchorId ?? null,
         mode: option?.mode || 'after',
         partId: option?.partId ?? null,
-        overrides: copy,
+        question: copy,
+        shared: question.passage,
       })
       insertedQuestionId = result.insertedQuestionId
       return result.sections

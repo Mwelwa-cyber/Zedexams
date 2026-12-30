@@ -33,6 +33,7 @@ async function plan({bank, documentId}) {
   const ms = (r) => (r.createdAt && typeof r.createdAt.toMillis === "function" ? r.createdAt.toMillis() : null);
   return {
     waiting: waiting.length,
+    notCompared: core.countUnknown(waiting),
     putAway: copies.reduce((n, g) => n + g.putAway.length, 0),
     groups: copies.map((g) => ({
       keep: g.keep.id, shared: g.keep.masterEligible === true, topic: g.keep.topic || "",

@@ -39,7 +39,7 @@ import { isSameQuestion, queueStep } from './clearQueueCore'
 import { ANSWER_FLOOR, sweepHeldNote, sweepState } from './reviewQueueCore'
 import sweepCore from '../../../../functions/agents/questionSweepCore.js'
 
-const mcq = { type: 'mcq', text: 'Which nutrient repairs tissues?', options: ['Proteins', 'Fats'], correctAnswer: 0 }
+const mcq = { type: 'mcq', text: 'Which nutrient repairs tissues?', options: ['Proteins', 'Fats'], correctAnswer: 0, passage: null }
 const good = { answerCorrectness: 95, accuracy: 95 }
 const waiting = (over = {}) => ({ reviewStatus: 'needs_admin', data: JSON.stringify(mcq), aiReview: { recommendation: 'needs_admin', scores: good }, ...over })
 const copyOf = (id, question = mcq) => ({ reviewStatus: 'duplicate', duplicateOf: id, data: JSON.stringify(question) })
@@ -86,11 +86,13 @@ describe('isSameQuestion', () => {
     expect(isSameQuestion(mcq, { ...mcq, text: doc('Which  nutrient repairs TISSUES?'), options: ['Fats', 'Proteins'], correctAnswer: 1 })).toBe(true)
   })
   it('tells apart a sign, an answer, a choice and a picture', () => {
-    const sum = { type: 'mcq', text: 'Work out 3 + 4', options: ['7', '1'], correctAnswer: 0 }
+    const sum = { type: 'mcq', text: 'Work out 3 + 4', options: ['7', '1'], correctAnswer: 0, passage: null }
     expect(isSameQuestion(sum, { ...sum, text: 'Work out 3 - 4' })).toBe(false)
     expect(isSameQuestion(mcq, { ...mcq, correctAnswer: 1 })).toBe(false)
     expect(isSameQuestion(mcq, { ...mcq, options: ['Proteins', 'Water'] })).toBe(false)
     expect(isSameQuestion({ ...mcq, imageUrl: 'a' }, { ...mcq, imageUrl: 'a' })).toBe(false)
+    const { passage: _none, ...mayHaveLostItsMap } = mcq
+    expect(isSameQuestion(mayHaveLostItsMap, mayHaveLostItsMap)).toBe(false)
   })
   it('tells apart two fractions', () => {
     const frac = (num) => ({ ...mcq, text: JSON.stringify({ type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'mathFraction', attrs: { num, den: '4' } }] }] }) })

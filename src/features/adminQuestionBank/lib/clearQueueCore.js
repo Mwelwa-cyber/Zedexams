@@ -48,6 +48,8 @@ function words(value) {
 /** Everything that makes a question itself, or null when words alone cannot tell. */
 function identity(q) {
   if (!q || !WORD_TYPES.has(q.type || 'mcq') || isAnswerMissing(q)) return null
+  // It may have lost a map or passage it shared (utils/bankSharedPart.js).
+  if (!('passage' in q)) return null
   if (EXTRAS.some((field) => holdsSomething(q[field]))) return null
   if ((q.optionMedia || []).some((m) => m?.imageUrl || m?.diagram)) return null
   const stem = words(q.text)

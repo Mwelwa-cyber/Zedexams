@@ -18,6 +18,7 @@
  */
 
 const {repeatIdentity} = require("../agents/questionRepeatCore");
+const {knowsShared} = require("../agents/questionSweepCore");
 
 const WAITING = Object.freeze(["needs_admin", "duplicate"]);
 
@@ -39,15 +40,29 @@ const topicOf = (row) => String(row.topic || "").trim();
 
 /**
  * What makes a stored question itself, or null. "....." and "…" are one blank
- * to fill in, however many dots were typed.
+ * to fill in, however many dots were typed. Null too when nobody knows whether
+ * it lost a picture or passage it shared: it cannot be called a copy then.
  */
-function identityOf(data) {
+function identityOf({data, source}) {
   if (typeof data !== "string") return null;
   try {
-    return repeatIdentity(JSON.parse(data.replace(/(?:\.{3,}|…)+/g, "…")));
+    const question = JSON.parse(data.replace(/(?:\.{3,}|…)+/g, "…"));
+    return knowsShared(question, source) ? repeatIdentity(question) : null;
   } catch {
     return null;
   }
+}
+
+/** Waiting rows left out of the comparing because their shared part is not known. */
+function countUnknown(rows) {
+  return rows.filter((row) => {
+    if (!isWaiting(row)) return false;
+    try {
+      return !knowsShared(JSON.parse(row.data), row.source);
+    } catch {
+      return false;
+    }
+  }).length;
 }
 
 /** The same without the marked answer: [type, words, choices, extras]. Null for other kinds. */
@@ -89,7 +104,7 @@ function groupBy(rows, keyOf) {
  */
 function planTidy(rows) {
   const usable = rows.filter((r) => isWaiting(r) || isShared(r))
-    .map((row) => ({row, identity: identityOf(row.data)})).filter((x) => x.identity);
+    .map((row) => ({row, identity: identityOf(row)})).filter((x) => x.identity);
   const same = groupBy(usable, (x) => x.identity);
 
   const copies = [];
@@ -182,5 +197,5 @@ function undoUpdate(row, run, {serverTimestamp, deleteField}) {
 }
 
 module.exports = {
-  WAITING, TIDY_FIELDS, identityOf, planTidy, marked, copyWrites, answerWrites, undoUpdate,
+  WAITING, TIDY_FIELDS, identityOf, countUnknown, planTidy, marked, copyWrites, answerWrites, undoUpdate,
 };

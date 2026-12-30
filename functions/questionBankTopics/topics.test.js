@@ -66,7 +66,7 @@ const ask = (db, data, askClaude) => questionBankTopics({
   db, uid: "admin", data, syllabus: () => both, askClaude, documentId: "id",
   serverTimestamp: () => "now", deleteField: () => DELETE, increment: (add) => add,
 });
-const row = (q, over = {}) => ({ownerId: "t", reviewStatus: "needs_admin", masterEligible: false, grade: "7", subject: "Integrated Science", data: JSON.stringify(q), ...over});
+const row = (q, over = {}) => ({ownerId: "t", reviewStatus: "needs_admin", masterEligible: false, grade: "7", subject: "Integrated Science", data: JSON.stringify({passage: null, ...q}), ...over});
 
 const digestion = mcq("Digestion of food begins from the …", "mouth");
 const puzzle = mcq("Look at the drawing. Which letter is right?", "A", ["B", "C"]);

@@ -10,8 +10,8 @@ const DELETE = Symbol("delete");
 const at = (n) => ({toMillis: () => n});
 const pic = (n) => `https://firebasestorage.googleapis.com/v0/b/b.app/o/${encodeURIComponent(`question-bank-images/r${n}/ab/0-1786826589675-q${n}.png`)}?alt=media`;
 
-const mcq = {type: "mcq", text: "Which nutrient repairs tissues?", options: ["Proteins", "Fats"], correctAnswer: 0};
-const next = (n) => ({type: "mcq", text: "Which one comes next?", options: ["A", "B"], correctAnswer: 0, imageUrl: pic(n)});
+const mcq = {type: "mcq", text: "Which nutrient repairs tissues?", options: ["Proteins", "Fats"], correctAnswer: 0, passage: null};
+const next = (n) => ({type: "mcq", text: "Which one comes next?", options: ["A", "B"], correctAnswer: 0, imageUrl: pic(n), passage: null});
 const row = (q, over = {}) => ({
   ownerId: "t", reviewStatus: "needs_admin", masterEligible: false, data: JSON.stringify(q), createdAt: at(5), ...over,
 });
@@ -63,6 +63,19 @@ const tests = {
     const plan = await ask(db, {action: "plan"});
     assert.deepEqual([plan.waiting, plan.putAway, idsIn(plan)], [5, 2, [["a", "b", "c"]]]);
     assert.equal(JSON.stringify([...db.rows]), before);
+  },
+
+  "a question that may have lost its map or passage is never called a copy": async () => {
+    const {passage: _none, ...old} = mcq;
+    const map = (n) => ({...mcq, passage: {imageUrl: pic(n)}});
+    const db = fakeDb({
+      a: row(old), b: dup(old, "a"), c: row(mcq), // nobody knows about a and b
+      d: row(map(1)), e: row(map(2)), f: row(map(2)), // two different maps, the second one twice
+      h: row(old, {source: "homework_studio"}), // homework questions always stand alone
+    });
+    const plan = await ask(db, {action: "plan"});
+    assert.deepEqual([plan.waiting, plan.notCompared, idsIn(plan)], [7, 2, [["c", "h"], ["e", "f"]]]);
+    assert.equal((await ask(db, {action: "putAway", run: RUN, groups: [["a", "b", "c"], ["d", "e"]]})).putAway, 0);
   },
 
   "one of each question is always left, and a shared one is never touched": async () => {

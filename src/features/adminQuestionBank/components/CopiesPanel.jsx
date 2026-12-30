@@ -175,6 +175,9 @@ export default function CopiesPanel({ last, disabled, onBusy, onChanged }) {
               Put away, they leave {n(plan.waiting - plan.putAway)} of {n(plan.waiting)} to review.
             </p>
           ) : <p>No extra copies are waiting.</p>}
+          {!doing && plan?.notCompared > 0 && (
+            <p>{n(plan.notCompared)} question{plan.notCompared === 1 ? ' is' : 's are'} left out, because a map or passage may be missing. “Look for pictures” may bring some back.</p>
+          )}
         </div>
         {plan?.putAway > 0 && (
           <Button variant="primary" size="md" disabled={busy} onClick={() => setAsking('all')}>Put away all {n(plan.putAway)}</Button>

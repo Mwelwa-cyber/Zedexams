@@ -45,6 +45,20 @@ const REASONS = Object.freeze({
 
 /* ------------------------------ comparing ------------------------------ */
 
+/** Their questions stand alone: these never have a picture or passage above a group. */
+const STANDS_ALONE = new Set(["homework_studio", "exam_paper_studio"]);
+
+/**
+ * Is it known what this question shares with its neighbours in its paper?
+ * Until 30 December 2026 the bank lost a picture or passage that several
+ * questions share, so two different questions could read exactly alike. A
+ * question where it is not known is never taken for a copy of another.
+ * See src/utils/bankSharedPart.js.
+ */
+function knowsShared(question, source) {
+  return Boolean(question) && typeof question === "object" && ("passage" in question || STANDS_ALONE.has(source));
+}
+
 function holdsSomething(value) {
   if (value == null || value === "" || value === false) return false;
   if (Array.isArray(value)) return value.some(holdsSomething);
@@ -122,8 +136,8 @@ function questionIdentity(q, hashes = new Map()) {
   if (!q || typeof q !== "object" || isAnswerMissing(q)) return null;
   const type = q.type || "mcq";
   if (!WORD_TYPES.has(type)) {
-    const {explanation: _e, marks: _m, difficulty: _d, topic: _t, ...rest} = q;
-    return stable(rest, hashes);
+    const {explanation: _e, marks: _m, difficulty: _d, topic: _t, passage, ...rest} = q;
+    return stable(holdsSomething(passage) ? {...rest, passage} : rest, hashes);
   }
   const stem = words(q.text, hashes);
   if (!stem) return null;
@@ -211,6 +225,6 @@ function aiAllowance({usedToday, budget, limits = LIMITS}) {
 
 module.exports = {
   ANSWER_FLOOR, SECOND_OPINION_FLOOR, LIMITS, REASONS,
-  words, questionIdentity, problemWith, verdictOf, canAskAgain, secondOpinionAgrees,
+  words, knowsShared, questionIdentity, problemWith, verdictOf, canAskAgain, secondOpinionAgrees,
   attemptsOn, outcomeUpdate, lusakaDay, aiAllowance,
 };

@@ -51,6 +51,7 @@ import { getSearchCache, CACHE_TTL } from '../../../utils/cache/searchCache.js'
 import { createSearchCacheKey } from '../../../utils/cache/cacheKeys.js'
 import DiagramSvg from '../../../curriculum/diagrams/DiagramSvg'
 import ActionMenu from '../../../shared/components/ActionMenu'
+import BankSharedPart from '../../../shared/components/BankSharedPart'
 import ConfirmDialog from '../../../shared/components/ConfirmDialog'
 import Skeleton from '../../../shared/components/Skeleton'
 import { useStudioDialog } from '../../../shared/hooks/useStudioDialog'
@@ -103,8 +104,9 @@ function CardThumb({ question }) {
       </div>
     )
   }
-  if (question?.imageUrl) {
-    return <img src={question.imageUrl} alt="" className={`${box} object-cover`} />
+  const picture = question?.imageUrl || question?.passage?.imageUrl
+  if (picture) {
+    return <img src={picture} alt="" className={`${box} object-cover`} />
   }
   return <div className={`${box} bg-indigo-50 border-indigo-100 text-xl`} aria-hidden="true">📝</div>
 }
@@ -217,6 +219,7 @@ function PreviewModal({ row, onClose, onUse, useLabel }) {
           <h2 className="text-lg font-black text-gray-800 m-0">Question preview</h2>
           <button onClick={onClose} className="grid h-11 w-11 -mt-2 -mr-2 shrink-0 place-items-center text-gray-500 text-xl" aria-label="Close preview">✕</button>
         </div>
+        <BankSharedPart part={question?.passage} />
         {question?.imageDiagram?.libraryKey ? (
           <div className="bg-white rounded-xl border theme-border p-3 flex justify-center">
             <DiagramSvg

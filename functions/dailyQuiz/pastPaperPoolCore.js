@@ -260,6 +260,8 @@ function hasOptionMedia(optionMedia) {
 function undrawableReason(question) {
   const q = question && typeof question === "object" ? question : {};
   if (q.passageId) return "passage";
+  // A bank question holds the map or passage it shared (src/utils/bankSharedPart.js).
+  if (q.passage && typeof q.passage === "object" && q.passage.type !== "doc") return "passage";
   if (q.tickPage) return "tick_page";
   if (q.imageUrl || q.imageDiagram || (Array.isArray(q.images) && q.images.length)) return "image";
   if (hasOptionMedia(q.optionMedia)) return "option_media";

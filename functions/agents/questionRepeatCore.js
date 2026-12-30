@@ -17,12 +17,12 @@
 
 const {parseStoragePathFromUrl} = require("../storageCleanup/helpers");
 const {isBankOwnedPath, questionImageUrls} = require("../questionBankImages/bankImageOwnershipCore");
-const {questionIdentity, words} = require("./questionSweepCore");
+const {knowsShared, questionIdentity, words} = require("./questionSweepCore");
 
 /** The fields of an earlier row these rules read. */
 const REPEAT_FIELDS = Object.freeze([
   "ownerId", "sourceRef", "data", "type", "topic", "subtopic", "reviewStatus", "masterEligible", "autoReview",
-  "fingerprint", "captureKey", "version", "createdAt",
+  "fingerprint", "captureKey", "version", "createdAt", "source",
 ]);
 
 /** Rows that are gone from use. A new question is never put away into one. */
@@ -51,6 +51,14 @@ function repeatIdentity(question) {
 
 const hasPictures = (question) => questionImageUrls(question).length > 0;
 
+/**
+ * An older app does not send the picture or passage a question shares with its
+ * neighbours. The same question of the same paper already in the bank has it.
+ */
+function withSharedOf(question, earlier) {
+  return question && earlier && !("passage" in question) && "passage" in earlier ? {...question, passage: earlier.passage} : question;
+}
+
 const createdMs = (row) => {
   const at = row && row.createdAt;
   return at && typeof at.toMillis === "function" ? at.toMillis() : 0;
@@ -75,11 +83,13 @@ function decideRepeat(row, rows) {
 
   const earlier = row.sourceRef ? live.find((r) => mine(r) && r.sourceRef === row.sourceRef) : null;
   if (earlier) {
-    const same = repeatIdentity(earlier.question) === identity &&
+    const same = repeatIdentity(earlier.question) === repeatIdentity(withSharedOf(row.question, earlier.question)) &&
       words(earlier.question && earlier.question.explanation) === words(row.question.explanation);
     return {action: same ? "repeat" : "edit", of: earlier};
   }
-  const copies = live.filter((r) => (mine(r) || r.masterEligible === true) && repeatIdentity(r.question) === identity);
+  if (!knowsShared(row.question, row.source)) return {action: "new"};
+  const copies = live.filter((r) => (mine(r) || r.masterEligible === true) && knowsShared(r.question, r.source) &&
+    repeatIdentity(r.question) === identity);
   const of = copies.find((r) => r.masterEligible === true) || copies[0];
   return of ? {action: "repeat", of} : {action: "new"};
 }
@@ -108,6 +118,10 @@ function learnedFromRepeat(of, row) {
   }
   if (mine && row.captureKey && row.captureKey !== of.captureKey) out.captureKey = row.captureKey;
   if (mine && row.sourceRef && !of.sourceRef) out.sourceRef = row.sourceRef;
+  // The same question, now known to share nothing with its neighbours.
+  if (sameSource && of.question && row.question && !("passage" in of.question) && "passage" in row.question) {
+    out.data = JSON.stringify({...of.question, passage: row.question.passage});
+  }
   return Object.keys(out).length ? out : null;
 }
 
@@ -125,6 +139,11 @@ function keptBack(of) {
  */
 function editUpdate(of, row, {serverTimestamp, deleteField}) {
   const content = Object.fromEntries(CONTENT_FIELDS.filter((f) => row[f] !== undefined).map((f) => [f, row[f]]));
+  const question = withSharedOf(row.question, of.question);
+  if (question !== row.question) {
+    content.data = JSON.stringify(question);
+    if (hasPictures(question)) content.hasDiagram = true;
+  }
   return {
     ...content,
     ...(row.topic ? {topic: row.topic, subtopic: row.subtopic || ""} : {}),

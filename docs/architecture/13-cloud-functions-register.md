@@ -163,7 +163,7 @@ collections into memory (see below).
 | `questionReviewSweep` | onSchedule (every 30 min) | us-central1 | **Qix**, the waiting list | agents/questionSweep.js |
 | `tidyQuestionBank` (admin: counts and puts away exact copies waiting for review, with undo; no AI) | onCall | us-central1 | — | questionBankTidy/tidy.js |
 | `questionBankTopics` (admin: suggests a syllabus topic for questions with none, files what a person confirms, with undo; Claude only when asked) | onCall | us-central1 | — | questionBankTopics/topics.js |
-| `openBankPictures` (admin: counts the picture copies the site refuses to show, and gives each file the key its link carries; no question changes) | onCall | us-central1 | — | questionBankImages/openPictures.js |
+| `openBankPictures` (admin: counts the picture copies the site refuses to show, and gives each file the key its link carries; also finds the map or passage a question shared in its paper and adds it back, with undo; no AI) | onCall | us-central1 | — | questionBankImages/openPictures.js |
 | `questionReviewOnWrite` | onDocumentWritten (questionBank) | africa-south1 | **Qix** | questionReview.js:463 |
 | `classifyQuestionGrades`, `getPlatformHealth` | onCall | us-central1 | — | index.js / platformHealth.js |
 | `functionErrorWatch` (Cloud Functions error watch, every 5 min; also sends the "using the backup Claude account" alert, monitoring/backupKeyAlert.js) + `sendTestFunctionErrorAlert` (admin drill) | onSchedule / onCall | us-central1 | monitoring | monitoring/functionErrorWatch.js |

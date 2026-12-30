@@ -28,7 +28,7 @@ const HEARTBEAT = "opsMonitorState/questionSweepHeartbeat";
 // Never the embedding: 1536 numbers a row that nothing here reads.
 const FIELDS = [
   "ownerId", "data", "type", "grade", "subject", "topic", "subtopic", "difficulty", "marks", "version",
-  "fingerprint", "reviewStatus", "duplicateOf", "aiReview", "autoReview",
+  "fingerprint", "reviewStatus", "duplicateOf", "aiReview", "autoReview", "source",
 ];
 // Copies of one wording to compare with. "Which one comes next?" has many.
 const SAME_WORDS_LIMIT = 100;
@@ -67,17 +67,18 @@ async function findSharedCopy(db, row, identity, readPictures) {
   if (!identity) return null;
   const candidates = new Map();
   const add = (d) => {
-    if (d.exists && d.id !== row.id && d.get("masterEligible") === true) candidates.set(d.id, d.get("data"));
+    if (d.exists && d.id !== row.id && d.get("masterEligible") === true) candidates.set(d.id, {data: d.get("data"), source: d.get("source")});
   };
   if (row.duplicateOf) add(await db.collection("questionBank").doc(row.duplicateOf).get());
   if (row.fingerprint) {
     const same = await db.collection("questionBank")
       .where("fingerprint", "==", row.fingerprint).where("masterEligible", "==", true)
-      .select("masterEligible", "data").limit(SAME_WORDS_LIMIT).get();
+      .select("masterEligible", "data", "source").limit(SAME_WORDS_LIMIT).get();
     same.docs.forEach(add);
   }
-  for (const [id, data] of candidates) {
+  for (const [id, {data, source}] of candidates) {
     const other = safeParseJson(data);
+    if (!core.knowsShared(other, source)) continue;
     const pictures = await readPictures(other);
     if (pictures.missing || pictures.unknown) continue;
     if (core.questionIdentity(other, pictures.hashes) === identity) return id;
@@ -93,7 +94,7 @@ async function sharedLookalike(db, row, readPictures) {
   const question = safeParseJson(snap.get("data"));
   if (!question) return null;
   const pictures = await readPictures(question);
-  return pictures.missing || pictures.unknown ? null : {id: snap.id, question};
+  return pictures.missing || pictures.unknown || !core.knowsShared(question, snap.get("source")) ? null : {id: snap.id, question};
 }
 
 /**
@@ -105,6 +106,8 @@ async function decide({db, row, readPictures, ai, serverTimestamp}) {
   const question = safeParseJson(row.data);
   const problem = core.problemWith(question);
   if (problem) return {outcome: "aside", reason: problem};
+  // It may have lost a map or passage: neither shared nor put away by itself.
+  if (!core.knowsShared(question, row.source)) return {outcome: "keep"};
 
   const pictures = await readPictures(question);
   if (pictures.missing) return {outcome: "aside", reason: "no_picture"};
