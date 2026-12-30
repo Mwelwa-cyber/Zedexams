@@ -1824,6 +1824,12 @@ exports.tidyQuestionBank = onCall(
     {maxInstances: 2, region: "us-central1", timeoutSeconds: 300, memory: "1GiB"},
     (request) => require("./questionBankTidy/tidy").tidyQuestionBankHandler(request),
 );
+// Suggests a syllabus topic for the bank questions that have none, and files
+// what an admin confirms. See functions/questionBankTopics/.
+exports.questionBankTopics = onCall(
+    {maxInstances: 2, secrets: [anthropicApiKey], region: "us-central1", timeoutSeconds: 300, memory: "1GiB"},
+    (request) => require("./questionBankTopics/topics").questionBankTopicsHandler(request, anthropicApiKey),
+);
 
 // A bank row owns its pictures: copies them into question-bank-images/{id}/
 // so deleting the paper question they came from — or the author's account —

@@ -112,6 +112,11 @@ export async function approveQuestion(id, adminUid, topic = '') {
   })
 }
 
+/** File a question under a topic. Its place on the list does not change. */
+export async function setQuestionTopic(id, { topic, subtopic = '' }) {
+  await updateDoc(doc(db, 'questionBank', id), { topic: topic.trim(), subtopic: subtopic.trim(), updatedAt: serverTimestamp() })
+}
+
 /**
  * Edit the question's marking guide / answer text + marks inline, then approve.
  * Writes the edited fields back into the stored JSON `data` and refreshes the
