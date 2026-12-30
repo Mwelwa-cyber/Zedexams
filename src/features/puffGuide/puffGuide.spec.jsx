@@ -10,9 +10,9 @@ vi.mock('../../shared/hooks/useConsentAnswered', () => ({ default: () => true })
 vi.mock('../../utils/analytics', () => ({ capture: vi.fn() }))
 vi.mock('../teacherSettings', () => ({ TeacherSetup: ({ onClose }) => <div data-puff-step="name"><button type="button" onClick={onClose}>Exit setup</button></div> }))
 vi.mock('./components/PuffFigure', () => ({ default: () => <i />, PuffResting: () => <i /> }))
-const talk = vi.hoisted(() => ({ said: [], talking: false }))
+const talk = vi.hoisted(() => ({ said: [], talking: false, share: 0 }))
 vi.mock('../../shared/characters/voice/talk.js', () => ({
-  createTalk: () => ({ speak: (who, words) => { talk.said.push(words) }, hush: () => {}, isTalking: () => talk.talking }),
+  createTalk: () => ({ speak: (who, words) => { talk.said.push(words) }, hush: () => {}, isTalking: () => talk.talking, said: () => talk.share }),
 }))
 vi.mock('../../services/friendVoices.js', () => ({ createVoices: () => ({ bring: async () => {}, find: () => null }) }))
 
@@ -21,8 +21,10 @@ const { theGuide } = await import('./lib/theGuide')
 const { setPuffPref } = await import('./lib/puffPrefs')
 const { usePuffAvailable } = await import('./lib/usePuff')
 const { findPlace, isChosen, pageNow } = await import('./lib/findPlace')
+const { createLamp } = await import('./lib/lamp')
 const { LINES } = await import('./lib/lines')
 const { partOf } = await import('./lib/partAt')
+const { PARTS } = await import('./lib/parts')
 
 const OLD = { currentUser: { uid: 't1', metadata: { creationTime: 'Mon, 06 Jan 2025 10:00:00 GMT' } }, userProfile: { role: 'teacher', displayName: 'Mrs Grace Phiri' }, isAdmin: false, isTeacher: true }
 const NEW = { ...OLD, currentUser: { uid: 't2', metadata: { creationTime: new Date().toUTCString() } } }
@@ -54,10 +56,10 @@ beforeEach(() => {
   vi.useFakeTimers()
   localStorage.clear()
   auth.now = OLD
-  talk.said = []; talk.talking = false
+  talk.said = []; talk.talking = false; talk.share = 0
   window.CSS ??= {}
   window.CSS.escape ??= (s) => s
-  Element.prototype.scrollIntoView = () => {}
+  window.scrollBy = () => {}
 })
 afterEach(() => {
   act(() => { theGuide.corner(); setPuffPref('on', true); setPuffPref('aloud', true) })
@@ -159,6 +161,118 @@ describe('Puff in the corner', () => {
     act(() => setPuffPref('on', false))
     pass(5000)
     expect(screen.queryByRole('button', { name: 'Puff, your guide' })).toBeNull()
+  })
+})
+
+describe('the light', () => {
+  // A page 2000 high in a window of 660, with Puff's panel over the last 200 of it.
+  let y = 0
+  let time = 0
+  let glide = null
+  const at = (top, height, left = 20) => { const el = document.createElement('button'); el.getBoundingClientRect = () => ({ left, top: top - y, width: 300, height, right: left + 300, bottom: top - y + height }); document.body.append(el); return el }
+  let panel
+  let lamp
+  const frame = (el) => {
+    time += 16
+    if (glide) { const k = Math.min(1, (time - glide.t) / 400); y = glide.from + (glide.to - glide.from) * k; if (k === 1) glide = null }
+    return lamp.look(el, panel)
+  }
+  /** Every light that is drawn has to be round `el` and nothing else. */
+  const watch = (el, ms) => {
+    let last = null
+    for (const end = time + ms; time < end;) {
+      last = frame(el)
+      if (!last || last === 'coming') continue
+      const r = el.getBoundingClientRect()
+      expect(last.top).toBeGreaterThanOrEqual(r.top - 6)
+      expect(last.top + last.height).toBeLessThanOrEqual(r.bottom + 6)
+      expect(last.top + last.height).toBeLessThanOrEqual('up' in panel.dataset ? 660 : 460)
+    }
+    return last
+  }
+  beforeEach(() => {
+    y = 0; time = 0; glide = null
+    window.innerHeight = 660; window.innerWidth = 380
+    window.scrollBy = ({ top, behavior }) => { const to = Math.max(0, Math.min(1340, y + top)); if (behavior === 'instant') y = to; else glide = { from: y, to, t: time } }
+    panel = document.createElement('div')
+    Object.defineProperty(panel, 'offsetHeight', { value: 200 })
+    panel.getBoundingClientRect = () => ('up' in panel.dataset ? { left: 10, right: 370, top: 72, bottom: 272 } : { left: 10, right: 370, top: 460, bottom: 660 })
+    lamp = createLamp({ now: () => time, calm: () => false })
+  })
+  it('is never drawn on the way: it opens on the next box when the page stands still', () => {
+    const first = at(200, 60)
+    const next = at(1100, 60)
+    expect(watch(first, 600)).toMatchObject({ top: 195, height: 70 })
+    expect(frame(next)).toBe('coming')
+    expect(watch(next, 1200)).toMatchObject({ height: 70 })
+  })
+  it('stays on its box when a finger moves the page, and goes out when the box is out of sight', () => {
+    const el = at(900, 60)
+    watch(el, 1200)
+    lamp.letGo()
+    for (let i = 0; i < 40; i += 1) { y += 12; watch(el, 16) }
+    expect(watch(el, 400)).toBeNull()
+    for (let i = 0; i < 40; i += 1) { y -= 12; watch(el, 16) }
+    expect(watch(el, 400)).toMatchObject({ height: 70 })
+  })
+  it('follows its box when words above it come in late', () => {
+    let more = 0
+    const el = at(300, 60)
+    const was = el.getBoundingClientRect
+    el.getBoundingClientRect = () => { const r = was(); return { ...r, top: r.top + more, bottom: r.bottom + more } }
+    watch(el, 600)
+    more = 70
+    expect(watch(el, 1200)).toMatchObject({ height: 70 })
+  })
+  it('asks Puff out of the way of a bar that stays at the bottom', () => {
+    const el = at(0, 50)
+    el.getBoundingClientRect = () => ({ left: 20, right: 320, width: 300, top: 600, bottom: 650, height: 50 })
+    expect(watch(el, 1500)).toMatchObject({ top: 595 })
+    expect('up' in panel.dataset).toBe(true)
+  })
+})
+
+describe('what is lit while Puff speaks', () => {
+  const Setup = () => <div><label htmlFor="d">Date</label><input id="d" /><button type="button" id="n">Next: Topic</button></div>
+  const wanted = (words) => { const part = partOf('lesson-plans'); return part.steps.findIndex((s) => s[1] === words) }
+  it('goes along with the voice when a line names two things, one at a time, and waits on what is to be pressed', () => {
+    show('/teacher/lesson-plans/new', <Setup />)
+    act(() => theGuide.explain('lesson-plans'))
+    press('Step by step')
+    const n = wanted('Check the date, then press Next: Topic.')
+    for (let i = 0; i < n; i += 1) press('Next')
+    expect(bubble()).toBe('Check the date, then press Next: Topic.')
+    talk.talking = true; talk.share = 0.1; pass(400)
+    expect(theGuide.lit().id).toBe('d')
+    talk.share = 0.7; pass(400)
+    expect(theGuide.lit().id).toBe('n')
+    talk.talking = false; pass(400)
+    expect(theGuide.lit().id).toBe('n')
+    fireEvent.change(document.getElementById('d'), { target: { value: '18' } })
+    pass(1000)
+    expect(bubble()).toBe('Check the date, then press Next: Topic.')
+    fireEvent.click(document.getElementById('n'))
+    pass(1000)
+    expect(bubble()).toBe('Choose the topic.')
+  })
+  it('has every line of every part name its own places in the order it says them', () => {
+    for (const part of PARTS) {
+      const lines = [...part.steps.map((s) => [s[1], s[3]]), ...part.asks.map((a) => [a[2], a[3]]), ...part.more.map((m) => [m[1], m[2]])]
+      for (const [words, looks] of lines) {
+        if (!looks) continue
+        let last = 0
+        for (let i = 1; i < looks.length; i += 2) { expect(words.indexOf(looks[i]), words).toBeGreaterThan(last); last = words.indexOf(looks[i]) }
+        for (let i = 0; i < looks.length; i += 2) if (looks[i]) expect(part.places[looks[i]], `${part.id} ${looks[i]}`).toBeDefined()
+      }
+    }
+  })
+  it('does not take a page, or another button, for the thing it looks for', () => {
+    const root = page('<div class="all"><h1>Studio</h1><div><h2>Import paper</h2></div><button>Create with AI</button><div class="box"><label>Subjects and maximum marks</label><p>These follow the class.</p><input></div><a>Add Teaching Assignment</a><input id="other"></div>')
+    expect(findPlace(root, ['button', 'AI'])).toBeNull()
+    expect(findPlace(root, ['select', 'Teaching Assignment'])).toBeNull()
+    expect(findPlace(root, ['list', 'Subjects and maximum marks']).className).toBe('box')
+    expect(findPlace(root, ['list', 'Import paper']).tagName).toBe('DIV')
+    expect(findPlace(root, ['list', 'Import paper']).className).toBe('')
   })
 })
 

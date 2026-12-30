@@ -12,6 +12,8 @@
 /* The bubble and its buttons. */
 .puff-panel { position: fixed; z-index: 1300; left: 10px; right: 10px; bottom: calc(10px + var(--teacher-dock-h, 0px) + env(safe-area-inset-bottom, 0px)); max-width: 560px; max-height: calc(100vh - 90px); overflow: auto; margin: 0 auto; padding: 10px 12px 4px 14px; border-radius: 22px; border: 1px solid var(--zt-line, #cbd2dd); background: var(--zt-card, #fff); box-shadow: 0 12px 36px rgba(6, 28, 74, .28); }
 .puff-panel.is-low { bottom: calc(8px + env(safe-area-inset-bottom, 0px)); }
+/* A bar at the bottom of the page has what Puff speaks of (lib/lamp.js). */
+.puff-panel[data-up], .puff-panel.is-low[data-up] { top: calc(72px + env(safe-area-inset-top, 0px)); bottom: auto; }
 .puff-say { display: flex; align-items: center; gap: 12px; }
 .puff-say__puff { flex: none; width: 88px; height: 88px; }
 .puff-bubble { position: relative; flex: 1; min-width: 0; min-height: 62px; display: flex; align-items: center; margin: 0; padding: 9px 13px; border: 2px solid var(--puff); border-radius: 16px; background: var(--puff-soft); color: var(--puff-ink); font-size: 15.5px; line-height: 1.42; text-align: left; }
@@ -73,6 +75,7 @@ html.zx-kb-open { --puff-room: 0px !important; }
 /* On a computer Puff sits at the side. */
 @media (min-width: 1024px) {
   .puff-panel, .puff-panel.is-low { left: auto; right: 24px; bottom: 24px; width: 400px; margin: 0; padding: 14px 14px 8px 10px; }
+  .puff-panel[data-up], .puff-panel.is-low[data-up] { bottom: auto; }
   html[data-puff-up] .studio-theme .tset-tp-modal__overlay { padding-right: 444px; }
   .puff-say__puff { width: 112px; height: 112px; }
   .puff-bubble { font-size: 16px; }

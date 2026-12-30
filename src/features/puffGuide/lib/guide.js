@@ -16,6 +16,7 @@
  */
 import { LINES } from './lines.js'
 import { findPlace, isChosen, pageNow, valueOf } from './findPlace.js'
+import { orElse, placeAt, restAt } from './looks.js'
 import { isAway, partAt, partOf } from './partAt.js'
 
 const LOOK = {
@@ -49,7 +50,12 @@ export function createGuide({ talk, silent = () => false, doc = () => document }
   let state = CORNER
   let go = () => {} // to another page
   let here = () => ({ pathname: '/', search: '' })
-  let el = null // the box or button under the light
+  let el = null // the box or button that this line is about, and that Puff waits for
+  let lamp = null // the one under the light: another one while the line names that one
+  let looks = null // the places the line names, one after the other (looks.js)
+  let at = null // the name of the line's own place
+  let from = 0 // when Puff began to say it, or 0 when it has not yet
+  let share = 0 // how much of it has been said
   let before = '' // what stood in it
   let since = 0 // when the look for it began
   let then = null // what comes when Puff has finished speaking
@@ -66,17 +72,40 @@ export function createGuide({ talk, silent = () => false, doc = () => document }
     clearTimeout(timer)
     then = next
     readBy = Date.now() + (silent() ? words.split(/\s+/).length * READ : 0)
+    from = Date.now()
+    share = 0
     talk.speak('puff', words)
     set({ words, act, paused: false })
   }
 
   /* ── The light ───────────────────────────────────────────────── */
 
-  function point(place) {
+  /** `name` and `path` are for a line about a part: its place there, and the places it names. */
+  function point(place, name = null, path = null) {
     el = null
+    lamp = null
+    at = name
+    looks = path ?? null
+    share = 0
+    from = 0
     since = Date.now()
     set({ place, done: false, missing: false })
     look()
+  }
+  /** How much of the line has been said. With no sound it goes by the time it takes to read. */
+  function said() {
+    if (!from) return 0
+    if (silent()) return Math.min(1, (Date.now() - from) / Math.max(1, readBy - from))
+    if (!talk.isTalking()) return state.paused ? share : 1
+    return talk.said?.() ?? share
+  }
+  /** The place that is named now, or null when it is not on the page. */
+  function namedNow() {
+    if (!looks) return state.place
+    share = said()
+    const waits = state.mode === 'steps' && state.part.steps[state.n][2] !== 'go' ? at : null
+    const name = share < 1 ? placeAt(looks, state.words, share) : restAt(looks, waits)
+    return name && state.part.places[name]
   }
   // Home and the bell are about the menu and the bars too. On any other page those only get in the way:
   // the menu has a "Class List", and so has the page.
@@ -84,13 +113,11 @@ export function createGuide({ talk, silent = () => false, doc = () => document }
   function look() {
     if (!state.place) return
     // While a page is on its way in, or a dialog has just opened, it may not be here yet.
-    const found = findPlace(pageNow(doc(), inBars()), state.place)
-    if (found !== el) {
-      const first = !el
-      el = found
-      before = valueOf(el)
-      if (el && first) (el.closest('[data-tour="nav"]') ? null : el.scrollIntoView?.({ block: 'center', behavior: 'smooth' }))
-    }
+    const page = pageNow(doc(), inBars())
+    const found = findPlace(page, state.place)
+    if (found !== el) { el = found; before = valueOf(el) }
+    const named = namedNow()
+    lamp = named === state.place ? el : named ? findPlace(page, named) : null
     const missing = !el && Date.now() - since > WAITS_FOR_PAGE
     if (missing !== state.missing) set({ missing })
   }
@@ -121,6 +148,8 @@ export function createGuide({ talk, silent = () => false, doc = () => document }
 
   function onClick(e) {
     if (state.mode !== 'steps' || state.done || !el || !(e.target instanceof Element)) return
+    const page = pageNow(doc(), inBars())
+    if (orElse(looks ?? []).some((name) => findPlace(page, state.part.places[name])?.contains(e.target))) { done(); return }
     const inIt = el.contains(e.target) || (el.id && e.target.closest(`label[for="${CSS.escape(el.id)}"]`))
     if (!inIt) return
     // Someone who has begun is not hurried on.
@@ -158,6 +187,8 @@ export function createGuide({ talk, silent = () => false, doc = () => document }
     clearTimeout(timer)
     then = null
     el = null
+    lamp = null
+    looks = null
     talk.hush()
   }
 
@@ -170,9 +201,9 @@ export function createGuide({ talk, silent = () => false, doc = () => document }
   function step(n) {
     const { steps, places } = state.part
     if (n >= steps.length) { ending(); return }
-    const [at, words, how] = steps[n]
-    set({ mode: 'steps', n })
-    point(places[at])
+    const [name, words, how, path] = steps[n]
+    set({ mode: 'steps', n, words })
+    point(places[name], name, path)
     say(words, 'check', () => {
       if (how === 'go') later(TO_LOOK, next)
       else if (['select', 'choice'].includes(kindOf()) && isChosen(el)) later(TO_CHANGE, next)
@@ -222,7 +253,7 @@ export function createGuide({ talk, silent = () => false, doc = () => document }
       return () => { go = () => {}; leaving = setTimeout(() => { guide.corner(); stop() }, 3000) }
     },
     /** The box under the light, for drawing round it. */
-    lit: () => el,
+    lit: () => lamp,
     destroy() { clear(); clearTimeout(leaving); stop(); listeners.clear() },
     /** Says one of its lines over what is on the screen. */
     say(name) { clear(); say(LINES[name], 'ponder') },
@@ -251,7 +282,13 @@ export function createGuide({ talk, silent = () => false, doc = () => document }
     menu() { clear(); set({ mode: 'menu', place: null }); say(LINES.asks, 'ponder') },
     list(mode) { clear(); set({ mode, place: null }); say(mode === 'places' ? LINES.places : LINES.asks, 'ponder') },
     /** One box or button, or one question: the light on it, and its words. */
-    tell(at, words) { clear(); set({ mode: 'menu' }); point(state.part.places[at]); say(words, 'check') },
+    tell(name, words) {
+      clear()
+      const { places, asks, more } = state.part
+      set({ mode: 'menu', words })
+      point(places[name], name, asks.find((a) => a[2] === words)?.[3] ?? more.find((m) => m[1] === words)?.[2])
+      say(words, 'check')
+    },
     steps() {
       clear()
       if (isSample()) { point(state.part.places[SAMPLE]); say(sampleWords(state.part), 'remember') } else step(0)

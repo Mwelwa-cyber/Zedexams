@@ -3,11 +3,14 @@
  * teacher can open. Loaded only when Puff is pressed.
  *
  *   what, fills  what it is for, and what fills in by itself
- *   steps  [place, words, how?]  Step by step. Puff waits until the teacher has done it, or
+ *   steps  [place, words, how?, looks?]  Step by step. Puff waits until the teacher has done it, or
  *          goes on when it was already chosen. 'go': there is nothing to do here, or it is
  *          optional, so Puff goes on alone.
- *   asks   [place, the teacher's question, words]
- *   more   [place, words]  other boxes and buttons Puff can light up when asked.
+ *   asks   [place, the teacher's question, words, looks?]
+ *   more   [place, words, looks?]  other boxes and buttons Puff can light up when asked.
+ *   looks  for a line that names more than one of them: [the first place, words of the line, the
+ *          place from those words on, ...]. The light goes along with the voice (lib/looks.js).
+ *          null: what is named is not on the page, so there is no light.
  *   places the box or button each of those is about: [kind, its label on the page ("a|b":
  *          either), its choices or a selector, the name to show when that is another one].
  *          findPlace.js looks for it by those words, so a label that changes on a page has to
@@ -24,15 +27,15 @@ export const PARTS = [
       ['start.curriculum', 'Choose the curriculum.'],
       ['start.grade', 'Choose your class.'],
       ['start.subject', 'Choose your subject.'],
-      ['start.term', 'Check the term and the academic year.', 'go'],
+      ['start.term', 'Check the term and the academic year.', 'go', ['start.term', 'and the academic', 'start.year']],
       ['start.review', 'Press Review term topics. You will see the topics suggested for this term.'],
       ['plan.topics', 'Read the list of topics. You can move or remove a topic, add another one, or change its weeks.', 'go'],
       ['plan.approve', 'When the list is right, press Approve and Generate. Then wait while your scheme is written.'],
-      ['edit.weeks', 'When it is ready, press Continue to editing and export. Then press any week to change it.'],
+      ['edit.weeks', 'When it is ready, press Continue to editing and export. Then press any week to change it.', '', ['edit.cont', 'Then press any week', 'edit.weeks']],
     ],
     asks: [
-      ['start.ready', 'Why is the button grey?', 'Choose the curriculum first. Then the box above the button tells you what is missing.'],
-      ['edit.word', 'How do I download my scheme?', 'The buttons above your finished scheme give you a Word file or a PDF file.'],
+      ['start.ready', 'Why is the button grey?', 'Choose the curriculum first. Then the box above the button tells you what is missing.', ['start.curriculum', 'Then the box', 'start.ready']],
+      ['edit.word', 'How do I download my scheme?', 'The buttons above your finished scheme give you a Word file or a PDF file.', ['edit.word', 'or a PDF', 'edit.pdf']],
       ['edit.saved', 'Where does my scheme go?', 'It is saved in My Library by itself. Look there in the folder for that kind of document.'],
     ],
     more: [
@@ -53,9 +56,9 @@ export const PARTS = [
       'start.subject': ['select', 'Subject'],
       'start.term': ['select', 'Term'],
       'start.review': ['button', 'Review term topics'],
-      'plan.topics': ['list', 'Term 1', null, 'The topics'],
+      'plan.topics': ['at', 'Term 1', '[data-puff-place=term-topics]', 'The topics'],
       'plan.approve': ['button', 'Approve & Generate', null, 'Approve & Generate'],
-      'edit.weeks': ['list', 'Weeks'],
+      'edit.weeks': ['at', 'Weeks', '[data-puff-place=weeks]'],
       'start.ready': ['text', 'Before you generate'],
       'edit.word': ['button', '.docx'],
       'edit.saved': ['button', 'Saved'],
@@ -69,6 +72,9 @@ export const PARTS = [
       'edit.forecast': ['button', 'Create Weekly Forecast from this scheme'],
       'edit.week1': ['button', 'Prepare Week', null, 'Prepare Week 1 lessons'],
       'edit.bin': ['button', 'Delete this week'],
+      'start.year': ['select', 'Academic year'],
+      'edit.cont': ['button', 'Continue to editing & export'],
+      'edit.pdf': ['button', '.pdf'],
     },
   },
   {
@@ -79,15 +85,15 @@ export const PARTS = [
       ['start.curriculum', 'Choose the curriculum.'],
       ['start.grade', 'Choose your class.'],
       ['start.subject', 'Choose your subject.'],
-      ['start.week', 'Check the term and the week number.', 'go'],
+      ['start.week', 'Check the term and the week number.', 'go', ['start.term', 'and the week', 'start.week']],
       ['pull.scheme', 'Under Saved scheme, choose the scheme of work for your class.'],
-      ['pull.days', 'Press the days you teach. If you have a saved timetable, choose it and it sets the days.'],
+      ['pull.days', 'Press the days you teach. If you have a saved timetable, choose it and it sets the days.', '', ['pull.days', 'If you have', 'pull.timetable']],
       ['pull.build', 'Press Build the week. The work is shared out over your teaching days.'],
-      ['days.topic', 'Read each day and change what you want. The forecast saves by itself in My Library.', 'go'],
+      ['days.topic', 'Read each day and change what you want. The forecast saves by itself in My Library.', 'go', ['days.day', 'and change', 'days.topic']],
     ],
     asks: [
-      ['days.topic', 'What if I have no saved scheme?', 'You can go on without one. Choose your grade and subject, then fill in the rest yourself.'],
-      ['pull.build', 'Why is Build the week grey?', 'It needs a week to build from. Choose a saved scheme first, then choose the week beside the button.'],
+      ['days.topic', 'What if I have no saved scheme?', 'You can go on without one. Choose your grade and subject, then fill in the rest yourself.', ['start.grade', 'and subject', 'start.subject']],
+      ['pull.build', 'Why is Build the week grey?', 'It needs a week to build from. Choose a saved scheme first, then choose the week beside the button.', ['pull.build', 'Choose a saved', 'pull.scheme', 'then choose', 'pull.week']],
       ['days.download', 'How do I print it?', 'Press the Download button. You get a Word file that you can open and print.'],
       ['locked.unlock', 'Why is this only a sample?', 'This page is only a sample on your plan. To make your own, you need Pro or Max.'],
     ],
@@ -118,6 +124,10 @@ export const PARTS = [
       'days.clear': ['button', 'Clear all'],
       'days.lesson': ['button', 'Prepare', null, 'Prepare a day’s lesson'],
       'days.record': ['button', 'Update Record of Work'],
+      'start.term': ['select', 'Term'],
+      'pull.timetable': ['select', 'Saved timetable'],
+      'days.day': ['text', 'Monday'],
+      'pull.week': ['select', 'Week'],
     },
   },
   {
@@ -129,18 +139,18 @@ export const PARTS = [
       ['setup.class', 'Choose your class.'],
       ['setup.subject', 'Choose your subject.'],
       ['setup.length', 'Choose how long your lesson is.'],
-      ['setup.next', 'Check the date, then press Next: Topic.'],
+      ['setup.next', 'Check the date, then press Next: Topic.', '', ['setup.date', 'then press', 'setup.next']],
       ['topic.topic', 'Choose the topic.'],
-      ['topic.subtopic', 'Choose the subtopic. What the syllabus says for it appears underneath.'],
+      ['topic.subtopic', 'Choose the subtopic. What the syllabus says for it appears underneath.', '', ['topic.subtopic', 'What the syllabus', 'topic.syllabus']],
       ['topic.where', 'Choose where the lesson will happen. For the Previous Curriculum, choose the specific outcomes instead.'],
       ['topic.next', 'Press Next: Check.'],
-      ['check.length', 'Look over your lesson, then choose how long the plan should be. Most teachers pick two pages.'],
+      ['check.length', 'Look over your lesson, then choose how long the plan should be. Most teachers pick two pages.', '', ['check.lesson', 'then choose', 'check.length']],
       ['check.make', 'Press Generate lesson plan and wait while it is written. It saves in My Library.'],
     ],
     asks: [
       ['setup.next', 'Why can I not press Next?', 'Something is still missing. The words above the button tell you what to choose.'],
-      ['plan.edit', 'How do I change my plan?', 'Press Edit to change any part of your plan. Press Preview to see it as it will print.'],
-      ['plan.word', 'How do I print or download it?', 'Press Export Word for a Word file, or press Print.'],
+      ['plan.edit', 'How do I change my plan?', 'Press Edit to change any part of your plan. Press Preview to see it as it will print.', ['plan.edit', 'Press Preview', 'plan.preview']],
+      ['plan.word', 'How do I print or download it?', 'Press Export Word for a Word file, or press Print.', ['plan.word', 'or press Print', 'plan.print']],
       ['check.make', 'Can other teachers see my plans?', 'Other teachers can copy your saved plans, without your name or school. To stop this, open Settings and choose Advanced.'],
     ],
     more: [
@@ -181,6 +191,11 @@ export const PARTS = [
       'plan.ai': ['button', 'Edit with AI'],
       'plan.fit': ['button', 'Fit to page'],
       'plan.taught': ['select', 'Mark as'],
+      'setup.date': ['box', 'Date'],
+      'topic.syllabus': ['text', 'From the syllabus', null, 'From the syllabus. Filled in for you.'],
+      'check.lesson': ['list', 'Your lesson'],
+      'plan.preview': ['button', 'Preview'],
+      'plan.print': ['button', 'Print'],
     },
   },
   {
@@ -196,9 +211,9 @@ export const PARTS = [
       ['record.download', 'Press the Download button. You get a Word file that you can open and print.'],
     ],
     asks: [
-      ['start.grade', 'What if I have no saved scheme?', 'You can go on without one. Choose your grade and subject, then fill in the rest yourself.'],
+      ['start.grade', 'What if I have no saved scheme?', 'You can go on without one. Choose your grade and subject, then fill in the rest yourself.', ['start.grade', 'and subject', 'start.subject']],
       ['start.saved', 'How do I come back to it next week?', 'Open Record of Work again. Your saved records are at the top. Press yours to carry on.'],
-      ['start.grade', 'Why is my record not saving?', 'Choose a grade and a subject first. If you have a record for them already, press Open it or Make a new one.'],
+      ['start.grade', 'Why is my record not saving?', 'Choose a grade and a subject first. If you have a record for them already, press Open it or Make a new one.', ['start.grade', 'and a subject', 'start.subject']],
       ['locked.unlock', 'Why is this only a sample?', 'This page is only a sample on your plan. To make your own, you need Pro or Max.'],
     ],
     more: [
@@ -225,6 +240,7 @@ export const PARTS = [
       'start.school': ['box', 'School'],
       'weeks.remove': ['button', 'Remove'],
       'record.clear': ['button', 'Clear all'],
+      'start.subject': ['select', 'Subject'],
     },
   },
   {
@@ -232,9 +248,9 @@ export const PARTS = [
     what: 'This builds the weekly timetable for a class. It places the lessons, and you can change any of them.',
     fills: 'A class from your Class List fills in its own details.',
     steps: [
-      ['start.cls', 'Press your class to fill in its details, or choose the grade and type the class yourself.'],
+      ['start.cls', 'Press your class to fill in its details, or choose the grade and type the class yourself.', '', ['start.cls', 'or choose the grade', 'start.grade', 'and type', 'start.name']],
       ['start.next', 'Press Next: School day.'],
-      ['day.breaks', 'Check the starting time, the length of a period, and the breaks.', 'go'],
+      ['day.breaks', 'Check the starting time, the length of a period, and the breaks.', 'go', ['day.begins', 'the length', 'day.length', 'and the breaks', 'day.breaks']],
       ['day.next', 'When they are right, press Next: Subjects.'],
       ['subjects.list', 'See how many periods each subject has. To change a number, wait until the week is open, then press Subjects there.', 'go'],
       ['subjects.fill', 'Press Auto-fill and open the week. The lessons are placed for you.'],
@@ -242,13 +258,13 @@ export const PARTS = [
       ['week.save', 'Press Save. It goes to My Library, unless something clashes with your other timetables. Then it tells you.'],
     ],
     asks: [
-      ['start.mode', 'Why is the auto-fill button grey?', 'Go back and check your grade. If it has no official subjects here yet, choose Start blank and add your own.'],
+      ['start.mode', 'Why is the auto-fill button grey?', 'Go back and check your grade. If it has no official subjects here yet, choose Start blank and add your own.', ['start.grade', 'If it has', 'start.mode']],
       ['week.download', 'How do I print it?', 'Press Download and choose PDF, Word or Excel. You need at least one lesson on the week first.'],
       ['week.more', 'How do I make one for another class?', 'Press the button with three dots, then New timetable. This one stays in My Library.'],
       ['locked.unlock', 'Why is this only a sample?', 'This page is only a sample on your plan. To make your own, you need Pro or Max.'],
     ],
     more: [
-      ['start.upload', 'If you have a timetable already, choose Upload existing. We read it for you, and you correct it.'],
+      ['start.upload', 'If you have a timetable already, choose Upload existing. We read it for you, and you correct it.', ['start.mode', 'We read it', 'start.upload']],
       ['start.reset', 'Changing the grade or the curriculum now clears every lesson you placed, and you cannot undo it.'],
       ['day.one', 'If one day is different every week, such as a short Friday, press Customise on that day.'],
       ['subjects.language', 'Choose the Zambian language your school teaches. Its name prints on the timetable.'],
@@ -282,6 +298,10 @@ export const PARTS = [
       'week.times': ['button', 'Day times'],
       'week.undo': ['button', 'Undo'],
       'week.clear': ['button', 'Clear grid'],
+      'start.grade': ['select', 'Grade / Form'],
+      'start.name': ['box', 'Class / stream (optional)'],
+      'day.begins': ['box', 'Start time'],
+      'day.length': ['box', 'Period length (minutes)'],
     },
   },
   {
@@ -338,11 +358,11 @@ export const PARTS = [
     id: 'template-bank', name: 'Template Bank', group: 'Teaching materials', route: '/teacher/templates',
     what: 'Here are ready lesson plans from teachers. You can copy one and make it your own.',
     steps: [
-      ['list.grade', 'Check the grade and the subject at the top. Change them to see plans for another class.', 'go'],
+      ['list.grade', 'Check the grade and the subject at the top. Change them to see plans for another class.', 'go', ['list.grade', 'and the subject', 'list.subject']],
       ['list.search', 'You can also type a topic in the Search box, for example Fractions.', 'go'],
       ['list.results', 'Press a template to read the whole plan.'],
       ['detail.use', 'If you like it, press Use this template.'],
-      ['copy.school', 'Check your details, such as your school, the date and the class. Any box can stay empty.', 'go'],
+      ['copy.school', 'Check your details, such as your school, the date and the class. Any box can stay empty.', 'go', ['copy.school', 'the date', 'copy.date', 'and the class', 'copy.class']],
       ['copy.create', 'Press Create lesson plan. Your own copy opens, and you can change any part of it.'],
     ],
     asks: [
@@ -356,13 +376,16 @@ export const PARTS = [
     places: {
       'list.grade': ['select', 'Grade'],
       'list.search': ['box', 'Search'],
-      'list.results': ['list', 'Templates', null, 'The templates'],
+      'list.results': ['at', 'Templates', '[data-puff-place=templates]', 'The templates'],
       'detail.use': ['button', 'Use this template'],
       'copy.school': ['box', 'School'],
       'copy.create': ['button', 'Create lesson plan'],
       'list.all': ['button', 'Show all'],
       'list.about': ['text', 'Find, copy, and customise professionally structured lesson plan templates.', null, 'About this bank'],
       'list.more': ['button', 'More filters'],
+      'list.subject': ['select', 'Subject'],
+      'copy.date': ['box', 'Date'],
+      'copy.class': ['box', 'Class'],
     },
   },
   {
@@ -410,13 +433,13 @@ export const PARTS = [
     steps: [
       ['start.new', 'Press New slide lesson.'],
       ['how.ways', 'Choose how to start. You can make slides yourself, use your notes, or use a PowerPoint.'],
-      ['make.title', 'Give the lesson a title, a grade, a subject and a topic.'],
+      ['make.title', 'Give the lesson a title, a grade, a subject and a topic.', '', ['make.title', 'a grade', 'make.grade', 'a subject', 'make.subject', 'and a topic', 'make.topic']],
       ['make.preview', 'Press Preview to see what learners will see.', 'go'],
-      ['make.send', 'Press Save draft to finish later, or Send for checking when it is ready.', 'go'],
+      ['make.send', 'Press Save draft to finish later, or Send for checking when it is ready.', 'go', ['make.save', 'or Send', 'make.send']],
     ],
     asks: [
       ['start.list', 'Why can learners not see my lesson yet?', 'The ZedExams team checks it first. While it waits, the lesson says Being checked.'],
-      ['start.edit', 'Why can I not change a lesson?', 'Once a lesson is published you cannot change or delete it here. Contact support if it needs a correction.'],
+      ['start.edit', 'Why can I not change a lesson?', 'Once a lesson is published you cannot change or delete it here. Contact support if it needs a correction.', ['start.edit', 'or delete', 'start.delete']],
     ],
     more: [
       ['start.back', 'While a lesson is being checked, press Take back if you want to change it.'],
@@ -432,6 +455,10 @@ export const PARTS = [
       'start.edit': ['button', 'Edit'],
       'start.back': ['button', 'Take back'],
       'start.delete': ['button', 'Delete'],
+      'make.grade': ['select', 'Grade'],
+      'make.subject': ['select', 'Subject'],
+      'make.topic': ['box', 'Topic'],
+      'make.save': ['button', 'Save draft'],
     },
   },
   {
@@ -453,7 +480,7 @@ export const PARTS = [
     what: 'Make a test or an exam for your class, with its marking key.',
     fills: 'Your class, your subject and your school name come from your profile. The term comes from the school calendar.',
     steps: [
-      ['start.ai', 'Press Create with AI for a first draft, or Blank paper to write your own questions.'],
+      ['start.ai', 'Press Create with AI for a first draft, or Blank paper to write your own questions.', '', ['start.ai', 'or Blank', 'start.blank']],
       ['ai.grade', 'Choose the grade.'],
       ['ai.subject', 'Choose your subject.'],
       ['ai.type', 'Choose the type of test.'],
@@ -464,17 +491,17 @@ export const PARTS = [
       ['ai.use', 'When it is ready, press Use as the paper.'],
       ['paper.tabs', 'Read every question in Build and change what you need. Then check Preview and the Marking key.', 'go'],
       ['paper.save', 'Press Save at the top. If something is not finished, Paper health shows you what to fix.'],
-      ['paper.word', 'In Preview, press Download Word to get the paper. The Marking key tab has its own download.'],
+      ['paper.word', 'In Preview, press Download Word to get the paper. The Marking key tab has its own download.', '', ['paper.tabs', 'press Download', 'paper.word', 'The Marking key', 'paper.key']],
     ],
     asks: [
       ['paper.addq', 'I pressed Blank paper. What now?', 'Press Add another question and type it, with its answer and its marks.'],
-      ['paper.word', 'Why are the download buttons grey?', 'Read the note in Preview. It tells you what to fix in Build, or to wait while the pages are checked.'],
+      ['paper.word', 'Why are the download buttons grey?', 'Read the note in Preview. It tells you what to fix in Build, or to wait while the pages are checked.', ['paper.tabs']],
       ['paper.save', 'Where is my paper kept?', 'It is in your list, called My assessment papers. Press Assessments in the menu to open it.'],
       ['ai.scheme', 'Can it use the topics I have already taught?', 'Press Add topics from my scheme. It ticks the topics you planned, so take off any you have not taught yet.'],
     ],
     more: [
       ['start.template', 'This gives you a layout with empty sections. The marks are set, and you write the questions.'],
-      ['ai.keep', 'Use as the paper removes the questions you had before. This keeps them, and adds the new ones after.'],
+      ['ai.keep', 'Use as the paper removes the questions you had before. This keeps them, and adds the new ones after.', ['ai.use', 'This keeps', 'ai.keep']],
       ['paper.edit', 'Press Edit to check the school name, the class, the time and the page size.'],
       ['paper.scan', 'If your test is on paper, take a photo of each page here, and it becomes a paper you can edit.'],
       ['paper.import', 'This brings in a paper you have as Word, PDF or pictures. It replaces the questions already here.'],
@@ -485,7 +512,7 @@ export const PARTS = [
       ['paper.picture', 'Press this to use a photo, the picture bank, a shape or your camera.'],
       ['paper.ai', 'This can suggest an answer or improve the question. It uses some of the AI in your plan.'],
       ['paper.lock', 'Lock a question when it is finished, and AI cannot change it.'],
-      ['paper.delete', 'This removes the question from the paper. If you change your mind, press Undo.'],
+      ['paper.delete', 'This removes the question from the paper. If you change your mind, press Undo.', ['paper.delete', 'If you change', 'paper.undo']],
       ['paper.undo', 'If you change something by mistake, press Undo.'],
       ['paper.print', 'Press this to print the paper, or to save it as a PDF.'],
       ['paper.sheet', 'This makes a page where learners shade their answers.'],
@@ -502,7 +529,7 @@ export const PARTS = [
       'ai.plan': ['button', '✦ Plan the paper'],
       'ai.write': ['button', '✦ Write this paper'],
       'ai.use': ['button', 'Use as the paper (replace)'],
-      'paper.tabs': ['tabs', '', ['Build', 'Preview', 'Marking key', 'Spec table', 'Bank']],
+      'paper.tabs': ['at', '', '.sv-tabs'],
       'paper.save': ['button', 'Save'],
       'paper.word': ['button', 'Download Word', null, 'Download Word'],
       'paper.addq': ['button', 'Add another question'],
@@ -525,6 +552,7 @@ export const PARTS = [
       'paper.sheet': ['button', 'Answer sheet'],
       'paper.key': ['button', 'Download key (Word)'],
       'paper.spec': ['button', 'Spec table|Specification', null, 'Spec table'],
+      'start.blank': ['button', 'Blank paper'],
     },
   },
   {
@@ -562,12 +590,12 @@ export const PARTS = [
     what: 'Find ready questions here, and put them straight into your test paper.',
     fills: 'When you press Save on a paper, its questions are added to your bank by themselves.',
     steps: [
-      ['bank.search', 'Search for a word, or choose the grade and the subject you want.', 'go'],
+      ['bank.search', 'Search for a word, or choose the grade and the subject you want.', 'go', ['bank.search', 'or choose the grade', 'bank.grade', 'and the subject', 'bank.subject']],
       ['bank.source', 'Choose My questions for your own, or Master Bank for shared ones that were checked.'],
       ['bank.preview', 'On a question, press Preview to read all of it with its answer.'],
       ['bank.use', 'When you find a good one, press Use.'],
-      ['into.new', 'If no paper is open, choose one of your recent papers, or start a new paper with this question.'],
-      ['place.insert', 'Choose its place in the paper, then press the Insert button.'],
+      ['into.new', 'If no paper is open, choose one of your recent papers, or start a new paper with this question.', '', ['into.recent', 'or start', 'into.new']],
+      ['place.insert', 'Choose its place in the paper, then press the Insert button.', '', ['place.where', 'then press', 'place.insert']],
     ],
     asks: [
       ['bank.showall', 'Why is the list empty?', 'Nothing matches what you chose at the top. Press the button that shows all, and look again.'],
@@ -586,12 +614,16 @@ export const PARTS = [
       'bank.preview': ['at', 'Preview', '[data-puff-preview]'],
       'bank.use': ['button', 'Use'],
       'into.new': ['button', 'Start a new paper with this question'],
-      'place.insert': ['button', 'Insert as|Insert', null, 'Insert'],
+      'place.insert': ['button', 'Insert as|Pick a position', null, 'Insert'],
       'bank.showall': ['button', 'Show all classes and subjects'],
       'place.edit': ['button', 'Insert and edit'],
       'bank.copy': ['button', 'Edit a copy in my bank'],
       'bank.delete': ['button', 'Delete from my bank'],
       'bank.older': ['button', 'Load older questions'],
+      'bank.grade': ['select', 'Filter by grade'],
+      'bank.subject': ['select', 'Filter by subject'],
+      'into.recent': ['list', 'Your recent papers'],
+      'place.where': ['choice', 'Section A', ['as Q1', 'as Q2', 'as Q3 (end of section)']],
     },
   },
   {
@@ -601,16 +633,16 @@ export const PARTS = [
     steps: [
       ['start.grade', 'Choose the grade.'],
       ['start.term', 'Choose the term.'],
-      ['start.subjects', 'Check the subjects and the highest mark for each one. You can change them or add another.', 'go'],
-      ['start.import', 'Press Import from Class List to bring in your learners, or type the names yourself.'],
+      ['start.subjects', 'Check the subjects and the highest mark for each one. You can change them or add another.', 'go', ['start.subjects', 'or add another', 'start.addsubject']],
+      ['start.import', 'Press Import from Class List to bring in your learners, or type the names yourself.', '', ['start.import', 'or type', 'start.marks']],
       ['start.marks', 'Type the marks for each learner. The total is worked out as you type.', 'go'],
       ['start.comment', 'Each learner gets a suggested comment. Type over it if you want your own words.', 'go'],
-      ['done.save', 'Press Save to My Library. Then press Download for Excel, Word or report cards.'],
+      ['done.save', 'Press Save to My Library. Then press Download for Excel, Word or report cards.', '', ['done.save', 'Then press', 'done.download']],
     ],
     asks: [
-      ['done.download', 'Why can I not download it?', 'First add learners and marks. If a mark is red, correct it, or raise the highest mark for that subject.'],
+      ['done.download', 'Why can I not download it?', 'First add learners and marks. If a mark is red, correct it, or raise the highest mark for that subject.', ['start.marks']],
       ['start.import', 'Import shows no class. What do I do?', 'First make your class in Class List and add your learners. Then come back to this page.'],
-      ['done.save', 'How do I open it again later?', 'Open My Library and choose the mark schedule. Press Edit marks to change it.'],
+      ['done.save', 'How do I open it again later?', 'Open My Library and choose the mark schedule. Press Edit marks to change it.', [null]],
       ['locked.unlock', 'Why is this only a sample?', 'This page is only a sample on your plan. To make your own, you need Pro or Max.'],
     ],
     more: [
@@ -635,6 +667,7 @@ export const PARTS = [
       'start.clear': ['button', 'Clear all'],
       'done.view': ['choice', 'Schedule view', ['Raw marks', 'Percentages']],
       'done.another': ['button', 'New schedule'],
+      'start.addsubject': ['button', '+ Add subject'],
     },
   },
   {
@@ -674,10 +707,10 @@ export const PARTS = [
       ['start.grade', 'Choose the grade.'],
       ['start.subject', 'Choose your subject.'],
       ['start.type', 'Choose the task type. The list shows only the task types for that subject.'],
-      ['start.topic', 'Choose a topic from the syllabus, or press Write my own and type one.'],
+      ['start.topic', 'Choose a topic from the syllabus, or press Write my own and type one.', '', ['start.topic', 'or press Write', 'start.mode']],
       ['start.generate', 'Press Generate SBA task. The task and its marking scheme are written for you.'],
-      ['ready.cont', 'Read it through and check the marks. Then press Continue to download.'],
-      ['download.learnerword', 'Learner copy is the sheet for your class. Teacher copy has the marking scheme at the end.', 'go'],
+      ['ready.cont', 'Read it through and check the marks. Then press Continue to download.', '', ['ready.parts', 'Then press', 'ready.cont']],
+      ['download.learnerword', 'Learner copy is the sheet for your class. Teacher copy has the marking scheme at the end.', 'go', ['download.learnerword', 'Teacher copy', 'download.teacherword']],
     ],
     asks: [
       ['download.wording', 'How do I change a question?', 'You can’t type on the task here. Download the Word copy and change the words there.'],
@@ -694,7 +727,7 @@ export const PARTS = [
       ['ready.again', 'This writes all of it again, and it counts as one more for the month.'],
       ['ready.part', 'This writes one part again and counts as one more task. Check that it still fits the other parts.'],
       ['download.school', 'These details fill in by themselves. Change them here if they are wrong.'],
-      ['download.answers', 'This only shows or hides the answers on this page. The Learner copy never has them.'],
+      ['download.answers', 'This only shows or hides the answers on this page. The Learner copy never has them.', ['download.answers', 'The Learner copy', 'download.learnerword']],
     ],
     places: {
       'start.curriculum': ['choice', '', ['New curriculum (CBC) · Grades 4–5', 'Old curriculum (2013 OBC) · Grades 5–7']],
@@ -717,6 +750,9 @@ export const PARTS = [
       'ready.part': ['button', 'Regenerate section'],
       'download.school': ['box', 'School name'],
       'download.answers': ['toggle', 'Show marking scheme'],
+      'start.mode': ['choice', '', ['From syllabus', 'Write my own']],
+      'ready.parts': ['list', ''],
+      'download.teacherword': ['button', 'Teacher copy (Word)'],
     },
   },
   {
@@ -728,8 +764,8 @@ export const PARTS = [
       ['plan.tasks', 'Press a task number in the plan. It fills in the task type, the term and the marks.'],
       ['start.topic', 'Type a topic if you have one in mind. You can also leave this box empty.', 'go'],
       ['start.generate', 'Press Generate SBA task. The task and its marking scheme are written for you.'],
-      ['plan.cont', 'Read it through and check the marks. Then press Continue to download.'],
-      ['download.learnerword', 'Learner copy is the sheet for your class. Teacher copy has the marking scheme at the end.', 'go'],
+      ['plan.cont', 'Read it through and check the marks. Then press Continue to download.', '', ['plan.tasks', 'and check the marks', 'plan.total', 'Then press', 'plan.cont']],
+      ['download.learnerword', 'Learner copy is the sheet for your class. Teacher copy has the marking scheme at the end.', 'go', ['download.learnerword', 'Teacher copy', 'download.teacherword']],
     ],
     asks: [
       ['start.generate', 'Why is Generate SBA task grey?', 'Something is still missing. The words above the button tell you what to choose.'],
@@ -741,13 +777,13 @@ export const PARTS = [
     more: [
       ['start.language', 'For Zambian Languages, choose the language too.'],
       ['start.allow', 'This line shows how many you have made with AI, and how many your plan allows.'],
-      ['plan.total', 'You can type other marks in the plan. This line tells you if the total is right.'],
+      ['plan.total', 'You can type other marks in the plan. This line tells you if the total is right.', ['plan.tasks', 'This line', 'plan.total']],
       ['start.text', 'For Literature, paste the passage your class is reading.'],
       ['start.speaker', 'Ask someone who speaks the language well to check the words before learners see them.'],
       ['plan.stop', 'This takes you back to the form. What was started may still finish and count, so look in My Library.'],
       ['plan.again', 'This writes all of it again, and it counts as one more for the month.'],
       ['download.school', 'These details fill in by themselves. Change them here if they are wrong.'],
-      ['download.answers', 'This only shows or hides the answers on this page. The Learner copy never has them.'],
+      ['download.answers', 'This only shows or hides the answers on this page. The Learner copy never has them.', ['download.answers', 'The Learner copy', 'download.learnerword']],
     ],
     places: {
       'start.subject': ['select', 'Subject'],
@@ -769,6 +805,7 @@ export const PARTS = [
       'plan.again': ['button', 'Regenerate all'],
       'download.school': ['box', 'School name'],
       'download.answers': ['toggle', 'Show marking scheme'],
+      'download.teacherword': ['button', 'Teacher copy (Word)'],
     },
   },
   {
@@ -779,7 +816,7 @@ export const PARTS = [
       ['start.curriculum', 'Choose the curriculum your class uses. New is for Grades 4 and 5, and Old is for Grades 5 to 7.'],
       ['start.subject', 'Choose your subject.'],
       ['start.grade', 'Choose the grade.'],
-      ['start.cls', 'Type the class and the year, so that each class has its own plan.'],
+      ['start.cls', 'Type the class and the year, so that each class has its own plan.', '', ['start.cls', 'and the year', 'start.year']],
       ['start.tasks', 'Press a task each time it moves on: first Planned, then Administered, then Marked.'],
       ['start.progress', 'Watch the bar at the top. Only the tasks you have marked are counted.', 'go'],
       ['start.word', 'Press Download Word to get a copy that you can print or show to others.'],
@@ -807,6 +844,7 @@ export const PARTS = [
       'locked.unlock': ['button', 'Unlock|See plans & unlock', null, 'See plans & unlock'],
       'start.all': ['button', 'Mark all done'],
       'start.none': ['button', 'Reset all'],
+      'start.year': ['box', 'Year'],
     },
   },
   {
@@ -817,14 +855,14 @@ export const PARTS = [
       ['start.curriculum', 'Choose the curriculum your class uses. New is for Grades 4 and 5, and Old is for Grades 5 to 7.'],
       ['start.subject', 'Choose your subject.'],
       ['start.grade', 'Choose the grade.'],
-      ['start.load', 'Press Load a class from Class List to bring in the names. You can also type them yourself.'],
+      ['start.load', 'Press Load a class from Class List to bring in the names. You can also type them yourself.', '', ['start.load', 'You can also', 'start.marks']],
       ['start.marks', 'Type the marks for each learner. The total is worked out as you type.', 'go'],
       ['start.word', 'Press Download Word to get a copy that you can print or show to others.'],
       ['final.g4', 'This works out one learner’s mark for the years together. What you type here is not saved.', 'go'],
     ],
     asks: [
       ['start.marks', 'Why is a mark in red?', 'It is more than the task allows, or not a whole number. Correct it, or the total leaves it out.'],
-      ['start.word', 'Why are the download buttons grey?', 'The sheet has no learners yet. Load a class or type a name, and the buttons will work.'],
+      ['start.word', 'Why are the download buttons grey?', 'The sheet has no learners yet. Load a class or type a name, and the buttons will work.', ['start.marks', 'Load a class', 'start.load', 'or type', 'start.marks', 'and the buttons', 'start.word']],
       ['start.word', 'Where is my mark sheet saved?', 'It is saved in My Library by itself. Look there in the folder for that kind of document.'],
       ['start.another', 'How do I start one for another class?', 'Press Sheet for another class or year. The one you have now stays safe.'],
       ['locked.unlock', 'Why is this only a sample?', 'This page is only a sample on your plan. To make your own, you need Pro or Max.'],
@@ -851,10 +889,10 @@ export const PARTS = [
     steps: [
       ['list.new', 'Press New class to begin.'],
       ['new.grade', 'Choose the grade.'],
-      ['new.stream', 'Type the stream, such as A or Blue. The class name is made for you.'],
-      ['new.create', 'Check the year, the class teacher and the school. Then press Create class.'],
+      ['new.stream', 'Type the stream, such as A or Blue. The class name is made for you.', '', ['new.stream', 'The class name', 'new.name']],
+      ['new.create', 'Check the year, the class teacher and the school. Then press Create class.', '', ['new.year', 'the class teacher', 'new.teacher', 'and the school', 'new.school', 'Then press', 'new.create']],
       ['class.add', 'Now add your learners. Press Add learner to type them one at a time.'],
-      ['class.paste', 'If you have a list, you can paste it, use an Excel file or take photos. You check the names before they are saved.', 'go'],
+      ['class.paste', 'If you have a list, you can paste it, use an Excel file or take photos. You check the names before they are saved.', 'go', ['class.paste', 'use an Excel', 'class.excel', 'or take photos', 'class.capture']],
       ['class.tabs', 'The tabs hold the rest: attendance, SBA, results, mark schedules, reports and progress.', 'go'],
     ],
     asks: [
@@ -877,7 +915,7 @@ export const PARTS = [
       ['class.reports', 'This tab turns your marks into Excel, Word or report cards. The downloads need Pro or Max.'],
       ['class.progress', 'This tab shows each learner’s marks in every test, with their average.'],
       ['class.archive', 'This puts the class away, but keeps everything in it. You can bring it back later.'],
-      ['class.delete', 'This removes the class for good, with its learners, marks and register. To keep them, use Archive.'],
+      ['class.delete', 'This removes the class for good, with its learners, marks and register. To keep them, use Archive.', ['class.delete', 'To keep them', 'class.archive']],
     ],
     places: {
       'list.new': ['button', '+ New class'],
@@ -905,6 +943,10 @@ export const PARTS = [
       'class.progress': ['button', 'Progress'],
       'class.archive': ['button', 'Archive'],
       'class.delete': ['button', 'Delete'],
+      'new.name': ['box', 'Class name'],
+      'new.year': ['select', 'Academic year'],
+      'new.school': ['box', 'School'],
+      'class.excel': ['button', 'Import from Excel'],
     },
   },
   {
@@ -922,7 +964,7 @@ export const PARTS = [
     ],
     asks: [
       ['marks.table', 'A learner was absent. What do I type?', 'Leave the boxes empty. Do not type zero, because zero counts as a mark.'],
-      ['marks.back', 'I left without saving. Are my marks gone?', 'They may still be here. Press Put them back, then Save marks.'],
+      ['marks.back', 'I left without saving. Are my marks gone?', 'They may still be here. Press Put them back, then Save marks.', ['marks.back', 'then Save', 'marks.save']],
       ['results.report', 'Why are the downloads locked?', 'Looking at it is free. To download or print it, you need Pro or Max.'],
     ],
     more: [
@@ -950,19 +992,19 @@ export const PARTS = [
     what: 'Mark who is in class each day. Then see the totals for the term and print the register.',
     fills: 'The learners come from your Class List, and the school days come from the school calendar.',
     steps: [
-      ['mark.class', 'Choose your class at the top, and check the term beside it.', 'go'],
+      ['mark.class', 'Choose your class at the top, and check the term beside it.', 'go', ['mark.class', 'and check the term', 'mark.period']],
       ['mark.all', 'On the Mark tab, press Mark all present. Learners who already have a mark are not changed.'],
       ['mark.two', 'Then change only the others. Press Absent, Sick, Late or Excused for that learner.'],
       ['mark.saved', 'Your marks save by themselves. The line at the bottom tells you when all changes are saved.', 'go'],
-      ['summary.tabs', 'Open the Summary tab to see each learner’s attendance week by week.', 'go'],
-      ['print.month', 'Open the Print tab and choose the month.'],
+      ['summary.tabs', 'Open the Summary tab to see each learner’s attendance week by week.', 'go', ['summary.tabs', 'to see each', 'summary.weeks']],
+      ['print.month', 'Open the Print tab and choose the month.', '', ['print.tabs', 'and choose', 'print.month']],
       ['print.pdf', 'Press Download PDF.'],
     ],
     asks: [
       ['mark.date', 'Why can I not mark today?', 'You can only mark school days up to today. The arrows beside the date take you to another day.'],
       ['mark.class', 'There is no class here. What do I do?', 'First make your class in Class List and add your learners. Then come back to this page.'],
-      ['summary.finalise', 'What do I do when the term ends?', 'On the Summary tab, press Finalise term register. You can still change marks until you lock it.'],
-      ['print.pdf', 'Is printing free?', 'Looking at it is free. To download or print it, you need Pro or Max.'],
+      ['summary.finalise', 'What do I do when the term ends?', 'On the Summary tab, press Finalise term register. You can still change marks until you lock it.', ['summary.tabs', 'press Finalise', 'summary.finalise']],
+      ['print.pdf', 'Is printing free?', 'Looking at it is free. To download or print it, you need Pro or Max.', ['print.pdf', 'or print it', 'print.print']],
     ],
     more: [
       ['mark.one', 'This shows one name at a time, for calling the roll.'],
@@ -994,6 +1036,10 @@ export const PARTS = [
       'summary.midterm': ['select', 'Mid-term break'],
       'summary.lock': ['button', 'Lock register'],
       'print.doc': ['choice', 'Document', ['Monthly register', 'Term summary', 'One learner'], 'What you need to print'],
+      'mark.period': ['select', 'Term'],
+      'summary.weeks': ['table', 'Term summary by week', ['Learner', 'Rate', 'Week 1', 'Week 2']],
+      'print.tabs': ['tabs', '', ['Mark', 'Grid', 'Summary', 'Print']],
+      'print.print': ['button', 'Print'],
     },
   },
   {
@@ -1014,7 +1060,7 @@ export const PARTS = [
     ],
     more: [],
     places: {
-      'start.era': ['choice', 'Choose a syllabus', ['2023 syllabus', '2013 syllabus', 'Current Curriculum', '2013 Curriculum']],
+      'start.era': ['at', 'Choose a syllabus', '.ss-page-era-switch, .ss-era-switcher'],
       'start.mine': ['list', 'Your subjects'],
       'start.cards': ['list', 'Upper Primary · Grades 4–6', null, 'Other subjects'],
       'subject.levels': ['tabs', '', ['Grade 4', 'Grade 5', 'Grade 6'], 'The grades'],
@@ -1040,7 +1086,7 @@ export const PARTS = [
       ['secondary.paths', 'These are the groups of subjects a learner can follow in secondary school.'],
     ],
     places: {
-      'start.levels': ['list', 'Levels'],
+      'start.levels': ['at', 'Levels', '[data-puff-place=levels]'],
       'primary.tabs': ['tabs', '', ['All', 'Lower Primary (G 1–3)', 'Grade 5', 'Timetables', 'Assessment'], 'The tabs'],
       'primary.hours': ['table', 'Timetable, Upper Primary (G 4–6)', ['#', 'Subject', 'Time / Week', 'Periods'], 'Timetable'],
       'primary.search': ['box', 'Search the primary curriculum'],
@@ -1120,10 +1166,10 @@ export const PARTS = [
       ['start.folders', 'Or press a folder, then choose the curriculum, grade, term and subject if it asks you.'],
       ['folder.move', 'If a document is in the wrong place, press the small folder button on its card to move it.', 'go'],
       ['doc.edit', 'To change a document, open it and press its Edit button. It opens in the tool that made it.', 'go'],
-      ['doc.pdf', 'To save a copy, press the Word button. Some documents have a PDF or an Excel button too.'],
+      ['doc.word', 'To save a copy, press the Word button. Some documents have a PDF or an Excel button too.', '', ['doc.word', 'Some documents', 'doc.pdf']],
     ],
     asks: [
-      ['doc.pdf', 'Why are the export buttons grey?', 'It depends on your plan. Pro and Max download everything, and the Free starter only the papers it makes.'],
+      ['doc.word', 'Why are the export buttons grey?', 'It depends on your plan. Pro and Max download everything, and the Free starter only the papers it makes.'],
       ['start.older', 'Where is my older document?', 'This page shows the newest ones first. Press this to bring in older ones.'],
       ['doc.share', 'Can I share it with another teacher?', 'Yes, press Share link, and anyone with the link can read it. Class marks cannot be shared this way.'],
     ],
@@ -1140,7 +1186,7 @@ export const PARTS = [
       'start.folders': ['list', 'Folders'],
       'folder.move': ['at', 'Move to folder', 'button[aria-label*="to a different folder"]'],
       'doc.edit': ['button', 'Edit plan|Edit scheme|Edit forecast|Edit record|Edit marks|Edit timetable|Edit SBA plan|Edit', null, 'Edit plan'],
-      'doc.pdf': ['button', 'Export .docx|Export docx|Learner copy (Word)', null, 'Export PDF'],
+      'doc.word': ['button', 'Export .docx|Export docx|Learner copy (Word)', null, 'Export .docx'],
       'start.older': ['button', 'Load older documents'],
       'doc.share': ['button', 'Share link'],
       'start.create': ['button', 'Create'],
@@ -1148,6 +1194,7 @@ export const PARTS = [
       'doc.revoke': ['button', 'Revoke'],
       'doc.sbapdf': ['text', 'This sheet is not ready for learners'],
       'doc.delete': ['button', 'Delete'],
+      'doc.pdf': ['button', 'Export PDF|.pdf|PDF', null, 'Export PDF'],
     },
   },
   {
@@ -1168,7 +1215,7 @@ export const PARTS = [
       'start.go': ['button', 'Continue editing'],
       'studio.go': ['button', 'Continue editing'],
       'start.discard': ['button', 'Discard'],
-      'start.card': ['list', 'Drafts'],
+      'start.card': ['at', 'Drafts', '[data-puff-place=drafts]'],
       'start.sync': ['text', 'Synced'],
     },
   },
@@ -1211,7 +1258,7 @@ export const PARTS = [
       ['page.logout', 'Press Log out when you share the phone with someone. It asks you first.', 'go'],
     ],
     asks: [
-      ['page.who', 'Where is this on a computer?', 'On a computer, use the menu at the side. Log out is under your name.'],
+      ['page.who', 'Where is this on a computer?', 'On a computer, use the menu at the side. Log out is under your name.', ['page.who', 'Log out', 'page.logout']],
     ],
     more: [],
     places: {
@@ -1343,9 +1390,9 @@ export const PARTS = [
     id: 'set-security', name: 'Security', group: 'Settings', route: '/settings/security',
     what: 'Change your password, see which devices are signed in to your account, and sign one out.',
     steps: [
-      ['page.current', 'Type your Current password, then your New password. If you sign in with Google, these boxes are not here.', 'go'],
-      ['page.change', 'Type the new one again to confirm it, then press Change password.', 'go'],
-      ['page.devices', 'Look at Active devices. If you do not know one, press Sign out next to it, then change your password.', 'go'],
+      ['page.current', 'Type your Current password, then your New password. If you sign in with Google, these boxes are not here.', 'go', ['page.current', 'then your New', 'page.next']],
+      ['page.change', 'Type the new one again to confirm it, then press Change password.', 'go', ['page.confirm', 'then press', 'page.change']],
+      ['page.devices', 'Look at Active devices. If you do not know one, press Sign out next to it, then change your password.', 'go', ['page.devices', 'then change', 'page.change']],
     ],
     asks: [
       ['page.reset', 'I forgot my current password. What now?', 'Press Email me a password reset link, then Send email. Open that link to choose a new password.'],
@@ -1361,6 +1408,8 @@ export const PARTS = [
       'page.reset': ['button', 'Email me a password reset link'],
       'page.others': ['button', 'Sign out all other devices', null, 'Sign out all other devices'],
       'page.delete': ['button', 'Delete my account'],
+      'page.next': ['box', 'New password'],
+      'page.confirm': ['box', 'Confirm new password'],
     },
   },
   {
@@ -1368,7 +1417,7 @@ export const PARTS = [
     what: 'These are your school’s details for lesson plans, schemes, mark schedules, registers and test papers.',
     steps: [
       ['page.name', 'Type this the way you want it to print on your papers.', 'go'],
-      ['page.address', 'Add the EMIS number and School address. Both go on test papers, and the address goes on registers too.', 'go'],
+      ['page.address', 'Add the EMIS number and School address. Both go on test papers, and the address goes on registers too.', 'go', ['page.emis', 'and School address', 'page.address']],
       ['page.motto', 'If your school has a motto, type it here. It goes on your test papers.', 'go'],
       ['page.save', 'Press Save Changes to keep what you changed. If you do not see it, there is nothing new to save.', 'go'],
     ],
@@ -1381,6 +1430,7 @@ export const PARTS = [
       'page.address': ['box', 'School address'],
       'page.motto': ['box', 'School motto'],
       'page.save': ['button', 'Save Changes'],
+      'page.emis': ['box', 'EMIS number'],
     },
   },
   {
@@ -1428,12 +1478,12 @@ export const PARTS = [
     fills: 'Your class and subject then fill in when you open a tool.',
     steps: [
       ['page.start', 'Press Set up manually to begin. If you started before, press Continue setup.'],
-      ['name.name', 'If Your Name comes up first, check it and press Next.', 'go'],
-      ['school.level', 'On Your School, type your School name, then choose your School level.'],
-      ['school.next', 'Check the Academic year, then press Next.'],
+      ['name.name', 'If Your Name comes up first, check it and press Next.', 'go', ['name.name', 'and press', 'name.next']],
+      ['school.level', 'On Your School, type your School name, then choose your School level.', '', ['school.name', 'then choose', 'school.level']],
+      ['school.next', 'Check the Academic year, then press Next.', '', ['school.year', 'then press', 'school.next']],
       ['teaching.add', 'Press Add teaching assignment. Choose a curriculum, a grade and a subject, then press Save assignment.'],
-      ['teaching.next', 'Add every class you teach, then press Next.'],
-      ['term.next', 'Current Term fills in by itself, so press Next again.'],
+      ['teaching.next', 'Add every class you teach, then press Next.', '', ['teaching.list', 'then press', 'teaching.next']],
+      ['term.next', 'Current Term fills in by itself, so press Next again.', '', ['term.now', 'so press', 'term.next']],
       ['review.default', 'On the last step, choose the class you want to see first.', 'go'],
       ['review.save', 'Press Save Teaching Profile.'],
     ],
@@ -1460,6 +1510,11 @@ export const PARTS = [
       'page.default': ['button', 'Set as default'],
       'page.off': ['button', 'Deactivate'],
       'page.remove': ['button', 'Remove'],
+      'name.next': ['button', 'Next'],
+      'school.name': ['box', 'School name', null, 'School name (optional)'],
+      'school.year': ['select', 'Academic year'],
+      'teaching.list': ['list', 'Your classes'],
+      'term.now': ['text', 'Term 1, Week 2'],
     },
   },
   {
@@ -1467,10 +1522,10 @@ export const PARTS = [
     what: 'Your own lessons for the week, in one place. It warns you about clashes.',
     fills: 'On school days, Home then lists that day’s lessons for you.',
     steps: [
-      ['page.add', 'Press Add period to put in one lesson, or Import from Class Timetable if you made one.'],
+      ['page.add', 'Press Add period to put in one lesson, or Import from Class Timetable if you made one.', '', ['page.add', 'or Import', 'page.import']],
       ['period.assignment', 'Choose the Teaching Assignment first. It brings the grade and subject with it.'],
       ['period.day', 'Choose the day.', 'go'],
-      ['period.length', 'Check the start time, then choose a single or a double period.', 'go'],
+      ['period.length', 'Check the start time, then choose a single or a double period.', 'go', ['period.start', 'then choose', 'period.length']],
       ['period.add', 'Press Add period.'],
       ['page.save', 'Press Save Changes to keep what you changed. If you do not see it, there is nothing new to save.', 'go'],
     ],
@@ -1478,7 +1533,7 @@ export const PARTS = [
       ['page.assign', 'Why can I not press Add period?', 'You need a class first. Press Add Teaching Assignment, add what you teach, then come back here.'],
     ],
     more: [
-      ['import.go', 'Tick your own lessons, and choose the Teaching Assignment for each one. Then press Import selected.'],
+      ['import.go', 'Tick your own lessons, and choose the Teaching Assignment for each one. Then press Import selected.', ['import.list', 'Then press', 'import.go']],
       ['page.refresh', 'If you changed your Class Timetable, press this to bring the new times here.'],
       ['page.clash', 'If two lessons are at the same time, it says so here.'],
     ],
@@ -1493,13 +1548,16 @@ export const PARTS = [
       'import.go': ['button', 'Import selected'],
       'page.refresh': ['button', 'Refresh sync'],
       'page.clash': ['list', 'Conflicts and warnings'],
+      'page.import': ['button', 'Import from Class Timetable'],
+      'period.start': ['box', 'Start time'],
+      'import.list': ['at', 'Your lessons', '.tset-ttb-import-group'],
     },
   },
   {
     id: 'set-ai', name: 'AI Preferences', group: 'Settings', route: '/settings/ai',
     what: 'Choose the language, the spelling and the parts of the lesson plans that AI writes for you.',
     steps: [
-      ['page.lang', 'Choose your Teaching language. Under Preferred English, choose the spelling you want in your lesson plans.', 'go'],
+      ['page.lang', 'Choose your Teaching language. Under Preferred English, choose the spelling you want in your lesson plans.', 'go', ['page.lang', 'Under Preferred', 'page.english']],
       ['page.homework', 'Here you can switch off any part you do not want in your lesson plans, such as Homework.', 'go'],
       ['page.save', 'Press Save Changes to keep what you changed. If you do not see it, there is nothing new to save.', 'go'],
     ],
@@ -1511,6 +1569,7 @@ export const PARTS = [
       'page.lang': ['select', 'Teaching language'],
       'page.homework': ['toggle', 'Homework'],
       'page.save': ['button', 'Save Changes'],
+      'page.english': ['select', 'Preferred English'],
     },
   },
   {
@@ -1554,11 +1613,11 @@ export const PARTS = [
     steps: [
       ['page.announcements', 'Under What you hear about, switch off the kinds of message you do not want.', 'go'],
       ['page.push', 'Switch on Push notifications to get messages when ZedExams is closed. If your phone asks, allow it.', 'go'],
-      ['page.quiet', 'Switch on Enable quiet hours, and choose the times when nothing should ring.', 'go'],
+      ['page.quiet', 'Switch on Enable quiet hours, and choose the times when nothing should ring.', 'go', ['page.quiet', 'and choose', 'page.from']],
       ['page.save', 'Press Save Changes to keep what you changed. If you do not see it, there is nothing new to save.', 'go'],
     ],
     asks: [
-      ['page.push', 'Why can I not switch on Push notifications?', 'Check that All notifications is on. Then allow notifications for ZedExams in your phone or browser settings.'],
+      ['page.push', 'Why can I not switch on Push notifications?', 'Check that All notifications is on. Then allow notifications for ZedExams in your phone or browser settings.', ['page.all', 'Then allow', 'page.push']],
     ],
     more: [
       ['page.all', 'Switch this off to stop them all. News about your payments and account still shows under the bell.'],
@@ -1569,6 +1628,7 @@ export const PARTS = [
       'page.quiet': ['toggle', 'Enable quiet hours'],
       'page.save': ['button', 'Save Changes'],
       'page.all': ['toggle', 'All notifications'],
+      'page.from': ['box', 'From'],
     },
   },
   {
@@ -1612,7 +1672,7 @@ export const PARTS = [
     ],
     places: {
       'page.plan': ['text', 'Plan'],
-      'page.usage': ['text', 'This month|Your free papers', null, 'Generations used'],
+      'page.usage': ['text', 'Usage this month|Your free papers', null, 'Generations used'],
       'page.upgrade': ['button', 'Upgrade|Upgrade to Max|Manage plan', null, 'Upgrade'],
       'page.history': ['list', 'Payment history'],
       'page.google': ['button', 'Open Google Play subscriptions'],
@@ -1624,7 +1684,7 @@ export const PARTS = [
     fills: 'Both switches are on until you change them.',
     steps: [
       ['page.share', 'Switch off Share my lesson plans as templates if you want to keep your lesson plans to yourself.', 'go'],
-      ['page.autosave', 'Keep Autosave drafts on, so that you do not lose work. Press Saved drafts to find it again.', 'go'],
+      ['page.autosave', 'Keep Autosave drafts on, so that you do not lose work. Press Saved drafts to find it again.', 'go', ['page.autosave', 'Press Saved', 'page.drafts']],
       ['page.save', 'Press Save Changes to keep what you changed. If you do not see it, there is nothing new to save.', 'go'],
     ],
     asks: [
@@ -1635,6 +1695,7 @@ export const PARTS = [
       'page.share': ['toggle', 'Share my lesson plans as templates'],
       'page.autosave': ['toggle', 'Autosave drafts'],
       'page.save': ['button', 'Save Changes'],
+      'page.drafts': ['button', 'Saved drafts'],
     },
   },
   {

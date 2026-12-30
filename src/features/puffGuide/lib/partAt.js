@@ -48,7 +48,7 @@ export function placesOf(part) {
 export function search(typed) {
   const words = typed.toLowerCase().split(/\s+/).filter(Boolean)
   return PARTS.filter((p) => {
-    const text = [p.name, p.group, p.what, p.fills, ...p.steps.map((s) => s[1]), ...p.asks.flatMap((a) => a.slice(1)), ...p.more.map((m) => m[1])].join(' ').toLowerCase()
+    const text = [p.name, p.group, p.what, p.fills, ...p.steps.map((s) => s[1]), ...p.asks.flatMap((a) => a.slice(1, 3)), ...p.more.map((m) => m[1])].join(' ').toLowerCase()
     return words.every((w) => text.includes(w))
   })
 }

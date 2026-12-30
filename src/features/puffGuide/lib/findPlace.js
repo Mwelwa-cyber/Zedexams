@@ -37,22 +37,30 @@ function fits(text, words, written = '') {
   return ` ${t} `.includes(` ${words} `) ? 1 : 0
 }
 
-/** The element whose words fit best; of two the same, the one with less in it. */
-function best(root, selector, written, textOf = own) {
+/** The element whose words fit best, at least this well; of two the same, the one with less in it. */
+function best(root, selector, written, textOf = own, least = 1) {
   const words = plain(written)
   let found = null
   let score = 0
   for (const el of root.querySelectorAll(selector)) {
     const text = textOf(el)
-    if (text.length > written.length + 160) continue
-    const mine = (fits(text, words, written) || fits(apart(el), words)) * 1000 - text.length
+    if (!text.trim() || text.length > written.length + 160) continue
+    const how = fits(text, words, written) || fits(apart(el), words)
+    const mine = how < least ? 0 : how * 1000 - text.length
     if (mine > 0 && (!found || mine > score) && seen(el)) { found = el; score = mine }
   }
   return found
 }
 
+/** A button. One word such as "AI" or "Add" is on many others: that button has to begin with it. */
+const button = (root, label) => best(root, PRESSED, label, own, plain(label).includes(' ') ? 1 : 2)
+
 /** The words that stand over a box, wherever the page put them. */
-const heading = (root, label) => best(root, WORDS, label, (el) => (el.children.length > 3 ? '' : el.textContent ?? ''))
+const heading = (root, label, least = 1) => best(root, WORDS, label, (el) => {
+  const text = el.children.length > 3 ? '' : el.textContent ?? ''
+  // Not a whole panel that has the words somewhere in it.
+  return text.length > label.length + 60 && !plain(text).startsWith(plain(label)) ? '' : text
+}, least)
 
 function control(root, label) {
   const words = plain(label)
@@ -65,7 +73,7 @@ function control(root, label) {
     const copy = el.cloneNode(true)
     copy.querySelectorAll('select, option, textarea, button').forEach((x) => x.remove())
     return copy.textContent
-  }) ?? heading(root, label)
+  }) ?? heading(root, label, 3)
   if (named) {
     const inside = named.control ?? named.querySelector(CONTROLS)
     if (inside && seen(inside)) return inside
@@ -74,7 +82,7 @@ function control(root, label) {
       if (next) return next
     }
   }
-  return [...root.querySelectorAll('input, textarea')].find((el) => fits(el.getAttribute('placeholder'), words) && seen(el)) ?? null
+  return [...root.querySelectorAll('input, textarea')].find((el) => fits(el.getAttribute('placeholder'), words) >= (words.includes(' ') ? 1 : 2) && seen(el)) ?? null
 }
 
 /** The smallest box that holds all of them. */
@@ -85,20 +93,41 @@ function around(els) {
 }
 
 function choices(root, label, items) {
-  const found = [...new Set(items.map((t) => best(root, PRESSED, t)).filter(Boolean))]
-  if (found.length > 1) return around(found)
+  const found = [...new Set(items.map((t) => button(root, t)).filter(Boolean))]
+  const box = found.length > 1 && found.length * 2 >= items.length ? around(found) : null
+  // Buttons far apart on the page are not one choice.
+  if (box && !box.querySelector('h1, main')) return box
   if (label) {
     const named = heading(root, label)
     for (let box = named?.parentElement, up = 0; box && up < 3; box = box.parentElement, up += 1) if (box.querySelector(PRESSED)) return box
   }
-  return found[0] ?? null
+  return found.find((el) => items.some((t) => fits(own(el), plain(t)) >= 2)) ?? null
+}
+
+const FILLED = 'input, select, textarea, button, a, li, table, dl, img'
+/** The nearest box round a heading that has what the heading is about, and never the whole page. */
+function under(named) {
+  if (named.matches('h1')) return named.parentElement
+  const most = named.closest('section, article, fieldset, [role=region]')
+  // The first heading of a section is about all of it.
+  const first = most?.querySelector('h1, h2, h3, h4, h5, legend, label')
+  if (first && (first === named || first.contains(named) || named.contains(first))) return most
+  let last = named
+  for (let box = named.parentElement, up = 0; box && up < 4; box = box.parentElement, up += 1) {
+    if (box === most) return box
+    if (box.firstElementChild === named && named.nextElementSibling?.childElementCount > 1) return box
+    if (box.querySelector('h1, nav, main') || box.matches('main, body')) return last
+    if (!box.matches('header, [class*=head]') && ([...box.querySelectorAll(FILLED)].some((el) => !named.contains(el)) || box.childElementCount > 2)) return box
+    last = box
+  }
+  return most ?? last
 }
 
 function part(root, label, items = []) {
   const heads = items.length ? [...root.querySelectorAll('table')].find((t) => seen(t) && items.filter((i) => plain(t.tHead?.textContent ?? '').includes(plain(i))).length * 2 > items.length) : null
   if (heads) return heads
-  const named = label ? heading(root, label) : null
-  return named ? named.closest('section, article, fieldset, [role=region]') ?? named.parentElement : null
+  const named = label ? heading(root, label, 2) : null
+  return named ? under(named) : null
 }
 
 /**
@@ -115,10 +144,10 @@ export function findPlace(root, [kind, labels, more]) {
 
 function findOne(root, kind, label, more) {
   if (kind === 'at') return [...root.querySelectorAll(more)].find(seen) ?? null
-  if (kind === 'button' || kind === 'file') return best(root, PRESSED, label) ?? (kind === 'file' ? part(root, label) : null)
+  if (kind === 'button' || kind === 'file') return button(root, label) ?? (kind === 'file' ? part(root, label) : null)
   if (kind === 'select' || kind === 'box' || kind === 'toggle') return control(root, label)
   if (kind === 'choice' || kind === 'tabs') return choices(root, label, more ?? [])
-  if (kind === 'text') return heading(root, label)
+  if (kind === 'text') return heading(root, label, plain(label).includes(' ') ? 1 : 2)
   return part(root, label, more)
 }
 

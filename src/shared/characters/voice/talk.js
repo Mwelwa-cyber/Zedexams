@@ -64,13 +64,14 @@ export function createTalk(voices, { noVoice = () => {}, blocked = () => {}, mut
 
   function playLine(who, list, wait) {
     player ??= new window.Audio()
-    const mine = { who, clip: player, mouth: '' }
+    const mine = { who, clip: player, mouth: '', list, n: 0 }
     line = mine
     const isMine = () => line === mine
     const after = (ms, what) => { clearTimeout(mine.timer); mine.timer = setTimeout(what, ms) }
     const next = (n, asked = clock()) => {
       if (!isMine()) return
       if (n === list.length) { line = null; return }
+      mine.n = n
       const { line: said } = list[n]
       const instead = () => { if (isMine()) byDevice(who, list.slice(n).map((c) => c.words).join(' ')) }
       const url = said.url()
@@ -229,6 +230,20 @@ export function createTalk(voices, { noVoice = () => {}, blocked = () => {}, mut
     isTalking() {
       if (line?.silent) wanted(clock())
       return Boolean(line)
+    },
+    /** How much of the line has been said, from 0 to 1. Null when it is not said aloud. */
+    said() {
+      if (!line || line.silent) return null
+      const long = (all) => all.reduce((n, p) => n + (p.words.length ?? 0), 0)
+      if (line.clip) {
+        const { list, n } = line
+        const part = line.mouth ? Math.min(1, (line.clip.currentTime * 50) / line.mouth.length) : 0
+        return (long(list.slice(0, n)) + part * list[n].words.length) / long(list)
+      }
+      const time = (all) => all.reduce((n, p) => n + p.length, 0)
+      const part = line.parts[line.part]
+      const t = line.began === null ? 0 : Math.min(part.length, (clock() - line.began) / pace)
+      return (time(line.parts.slice(0, line.part)) + t) / time(line.parts)
     },
     /** The mouth of one friend: null while another one speaks. */
     mouthOf: (who) => () => (who === speaker ? mouth() : null),
