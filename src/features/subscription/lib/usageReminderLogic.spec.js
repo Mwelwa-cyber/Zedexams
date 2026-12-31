@@ -1,7 +1,11 @@
 import { describe, it, expect } from 'vitest'
-import { resolveUsageReminder, REMINDER_THRESHOLD } from './usageReminderLogic'
+import { resolveUsageReminder as resolve, MAX_LEFT, REMINDER_THRESHOLD } from './usageReminderLogic'
 
 const LABELS = { plans: 'lesson plans', worksheets: 'worksheets' }
+const TOOLS = { lesson_plan: 'plans', worksheet: 'worksheets', flashcards: 'flashcards' }
+// Midday on 31 December in Zambia.
+const NOW = Date.UTC(2026, 11, 31, 10)
+const resolveUsageReminder = (d, opts) => resolve(d, { tools: TOOLS, now: NOW, ...opts })
 
 function data(overrides = {}) {
   return {
@@ -11,7 +15,6 @@ function data(overrides = {}) {
     daily: 2,
     today: 0,
     credits: 0,
-    resetDays: 9,
     ...overrides,
   }
 }
@@ -23,7 +26,7 @@ describe('resolveUsageReminder', () => {
 
   it('on the Free starter, says what is left in total and promises no new month', () => {
     const r = resolveUsageReminder(
-      data({ plan: 'trial', total: true, daily: null, resetDays: null, used: { plans: 1 }, caps: { plans: 2 } }),
+      data({ plan: 'trial', total: true, daily: null, used: { plans: 1 }, caps: { plans: 2 } }),
       { labels: LABELS },
     )
     expect(r.title).toBe('Lesson plans: 1 left in your Free starter')
@@ -37,7 +40,7 @@ describe('resolveUsageReminder', () => {
     )
     expect(r).toMatchObject({ kind: 'monthly', scope: 'monthly:worksheets', remaining: 5 })
     expect(r.title).toBe('Worksheets: 5 left this month')
-    expect(r.body).toMatch(/starts again in 9 days/)
+    expect(r.body).toBe('You have used 20 of 25. The count starts again on 1 January. A higher plan gives you more each month.')
   })
 
   it('uses the singular phrasing for exactly one left', () => {
@@ -59,6 +62,7 @@ describe('resolveUsageReminder', () => {
     expect(r).toMatchObject({ kind: 'daily', remaining: 2 })
     const one = resolveUsageReminder(data({ today: 9, daily: 10 }), { labels: LABELS })
     expect(one.title).toBe('You can make 1 more with AI today')
+    expect(one.body).toMatch(/^You have made 9 of 10\. The next day starts at \d\d:00\. A higher plan/)
   })
 
   it('studio variant checks only its own feature before the daily cap', () => {
@@ -86,10 +90,32 @@ describe('resolveUsageReminder', () => {
     expect(r).toBeNull()
   })
 
-  it('is silent for Max teachers (nothing to upgrade to)', () => {
-    expect(
-      resolveUsageReminder(data({ plan: 'max', used: { plans: 1 }, caps: { plans: 2 } }), { labels: LABELS }),
-    ).toBeNull()
+  it('tells a Max teacher too, late, and names no higher plan', () => {
+    const max = (plans) => resolveUsageReminder(data({ plan: 'max', used: { plans }, caps: { plans: 200 }, daily: 30 }), { labels: LABELS })
+    expect(max(180)).toBeNull() // 80% of 200, but 20 are left
+    const r = max(200 - MAX_LEFT)
+    expect(r).toMatchObject({ remaining: MAX_LEFT, upgrade: false })
+    expect(r.body).toBe('You have used 190 of 200. The count starts again on 1 January.')
+  })
+
+  it('names a higher plan only when it raises that limit', () => {
+    const pro = (used, caps) => resolveUsageReminder(data({ plan: 'pro', used, caps, daily: 10 }), { labels: LABELS })
+    expect(pro({ plans: 35 }, { plans: 40 }).upgrade).toBe(true)
+    expect(pro({ flashcards: 195 }, { flashcards: 200 }).upgrade).toBe(false) // Max has 200 too
+  })
+
+  it('in a studio, warns about whichever runs out first: this tool or the day', () => {
+    const at = (today) => resolveUsageReminder(
+      data({ plan: 'pro', used: { plans: 32 }, caps: { plans: 40 }, daily: 10, today }), { feature: 'plans', labels: LABELS })
+    expect(at(9)).toMatchObject({ scope: 'daily', remaining: 1 })
+    expect(at(2)).toMatchObject({ scope: 'monthly:plans', remaining: 8 })
+  })
+
+  it('never says a word about the site’s own AI money', () => {
+    for (const plan of ['free', 'pro', 'max']) {
+      const r = resolveUsageReminder(data({ plan, used: { plans: 39 }, caps: { plans: 40 }, daily: 10, today: 9 }), { labels: LABELS })
+      expect(`${r.title} ${r.body}`).not.toMatch(/\$|budget|site|admin/i)
+    }
   })
 
   it('is silent when a top-up credit is available', () => {

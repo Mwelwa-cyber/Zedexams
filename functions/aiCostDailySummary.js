@@ -9,6 +9,8 @@
  *   - Emails the admin distribution list when yesterday's spend
  *     exceeded 2× the 7-day median — same anomaly threshold
  *     /admin/ai-costs uses for its health badge.
+ * The monthly limit has its own alert, sent as it happens
+ * (monitoring/aiLimitAlert.js).
  *
  * Push complement to the existing pull-only dashboard. The dashboard
  * answers "what does today look like"; this cron answers "wake me
@@ -25,8 +27,6 @@ const {defineSecret} = require("firebase-functions/params");
 // nodemailer is required lazily in getTransporter() — see the note there.
 const crypto = require("node:crypto");
 
-const {getBudgetStatus, monthKeyUtc} = require("./aiCostTracking");
-const {buildBudgetAlert} = require("./aiBudgetAlertCore");
 const {sumShardDocs, groupToolShards} = require("./shardedCounter");
 
 const REGION = "us-central1";
@@ -168,84 +168,6 @@ function getAdminEmails(fallbackSender) {
   return resolveOpsAlertRecipients({fallbackSender}).recipients;
 }
 
-/**
- * Email the admin list when month-to-date AI spend approaches (80%) or
- * reaches (100%) the monthly ceiling the gate is enforcing right now: the
- * revenue-linked one in production, not the fixed AI_MONTHLY_BUDGET_USD. No-op
- * when no ceiling is armed or spend is comfortably under it. Runs daily, so
- * while spend sits in the warn/over band the admin is nudged once a day.
- */
-async function maybeSendBudgetAlert() {
-  let alert = null;
-  try {
-    alert = buildBudgetAlert(await getBudgetStatus());
-  } catch (err) {
-    console.warn("[aiCostDailySummary] budget status read failed", err);
-    return;
-  }
-  if (!alert) return;
-  const {monthCostUsd, budgetUsd, overBudget, pct, headline} = alert;
-
-  const transporter = getTransporter();
-  const senderEmail = String(emailSmtpUser.value() || "").trim();
-  const adminEmails = getAdminEmails(senderEmail);
-  if (!transporter || !senderEmail || adminEmails.length === 0) {
-    console.warn(
-        "[aiCostDailySummary] budget threshold crossed but email not configured",
-        {monthCostUsd, budgetUsd, overBudget},
-    );
-    return;
-  }
-
-  const month = monthKeyUtc();
-  const senderDomain = senderEmail.split("@")[1] || "zedexams.com";
-
-  const text = [
-    headline + ".",
-    "",
-    `Month (${month}) so far: ${fmtUsd(monthCostUsd)}`,
-    `Ceiling:                ${fmtUsd(budgetUsd)} (${alert.source})`,
-    `Used:                   ${pct}%`,
-    "",
-    alert.action,
-    "",
-    "Note: this ceiling only covers the app's own Anthropic spend. " +
-    "Claude Code / managed-agent (Opus) usage on the same key is governed " +
-    "by the org spend limit in the Anthropic console, not by this alert.",
-    "",
-    "Dashboard: https://zedexams.com/admin/ai-costs",
-    "",
-    "— ZedExams ops",
-  ].join("\n");
-
-  const html = `<p><strong>${headline}.</strong></p>
-<table role="presentation" style="border-collapse:collapse;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:14px;">
-  <tr><td style="padding:4px 12px 4px 0;color:#4B6280;">Month (${month}) so far</td><td style="padding:4px 0;font-weight:bold;">${fmtUsd(monthCostUsd)}</td></tr>
-  <tr><td style="padding:4px 12px 4px 0;color:#4B6280;">Ceiling</td><td style="padding:4px 0;font-weight:bold;">${fmtUsd(budgetUsd)} (${alert.source})</td></tr>
-  <tr><td style="padding:4px 12px 4px 0;color:#4B6280;">Used</td><td style="padding:4px 0;font-weight:bold;">${pct}%</td></tr>
-</table>
-<p style="margin-top:16px;">${alert.action}</p>
-<p style="margin-top:16px;color:#4B6280;font-size:13px;">This ceiling only covers the app's own Anthropic spend. Claude Code / managed-agent (Opus) usage on the same key is governed by the org spend limit in the Anthropic console, not by this alert.</p>
-<p style="margin-top:16px;">Dashboard: <a href="https://zedexams.com/admin/ai-costs">/admin/ai-costs</a></p>
-<p style="color:#4B6280;">— ZedExams ops</p>`;
-
-  try {
-    await transporter.sendMail({
-      from: `ZedExams ops <${senderEmail}>`,
-      sender: senderEmail,
-      to: adminEmails.join(", "),
-      replyTo: senderEmail,
-      subject: `[ZedExams] ${overBudget ? "AI budget reached" : "AI budget at " + pct + "%"} — ${month} (${fmtUsd(monthCostUsd)} / ${fmtUsd(budgetUsd)})`,
-      text,
-      html,
-      messageId: `<ai-budget-${month}-${pct}-${crypto.randomUUID()}@${senderDomain}>`,
-      headers: {"X-Auto-Response-Suppress": "All"},
-    });
-  } catch (err) {
-    console.warn("[aiCostDailySummary] budget alert email failed", err);
-  }
-}
-
 const aiCostDailySummary = onSchedule({
   maxInstances: 1,
   schedule: "every day 02:00",
@@ -336,12 +258,6 @@ const aiCostDailySummary = onSchedule({
     createdAt: FieldValue.serverTimestamp(),
     runMs: Date.now() - start,
   }).catch((err) => console.warn("[aiCostDailySummary] rollup write failed", err));
-
-  // ── Monthly budget ceiling alert ──────────────────────────────
-  // Independent of the relative anomaly check: warns at 80% of the
-  // enforced ceiling and alarms at 100% (when the gate has begun pausing
-  // app-side AI). No-op unless a ceiling is armed.
-  await maybeSendBudgetAlert();
 
   if (!anomaly) return;
 

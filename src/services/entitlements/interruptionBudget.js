@@ -87,10 +87,14 @@ export const LIMITS = Object.freeze({
  * 'ask-alerts' (learnerHome's AskAlertsSheet) sells nothing: it asks a learner
  * once, ever, on this phone whether it may show their reminders.
  *
+ * 'usage-limit' (UsageLimitPopup) tells a teacher that their own AI allowance is
+ * nearly used, once for each limit. Under the ordinary caps, closing it for the
+ * day's allowance would hide the month's (2026-12-31).
+ *
  * They still never open during a blocked activity, in the first seconds, for a
  * new account, or within `ownCadenceQuietMs` of anything being closed.
  */
-export const OWN_CADENCE_SURFACES = Object.freeze(['plan-ending', 'ask-alerts'])
+export const OWN_CADENCE_SURFACES = Object.freeze(['plan-ending', 'ask-alerts', 'usage-limit'])
 
 /**
  * Contexts in which nothing may interrupt. These are activities, not routes:

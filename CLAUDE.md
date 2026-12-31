@@ -2236,7 +2236,11 @@ and its client mirror, so change them there and never write "3-day trial" or
 2026-12-21, teachers 2026-12-23; a teacher's Free starter for 7 days after
 its downloads close). It
 keeps its own count (`OWN_CADENCE_SURFACES`), so the upsell cooldowns cannot hide
-it, and a teacher meets it only on `/teacher`. Nothing else may open on mount.
+it, and a teacher meets it only on `/teacher`. `UsageLimitPopup` (owner, 2026-12-31)
+tells a teacher that their own AI allowance is nearly used: on `/teacher` and in a
+studio, once for each limit, never while the AI writes (a new AI screen declares
+`useActivity('ai_generating', …)`), over typed work or over another dialog. Nothing else
+may open on mount.
 
 Two rules override everything else in this area:
 
@@ -2740,6 +2744,12 @@ Tests: `test:studio-guide`, `test:lesson-example`, `StudioGuide.spec.jsx`,
   writes it ($10 to $300, whole dollars; over twice the limit now is typed twice;
   logged as `ai.limit_change`). `aiDailyBudgetUsd` and `aiMonthlyBudgetUsd` in Settings
   only show a warning.
+- **An admin hears about that limit within five minutes**, at 80% and when it is reached
+  (`functions/monitoring/aiLimitAlert.js`, run by `functionErrorWatch`): an email, the
+  bell and phone, and a row in "Needs you today" (`aiLimitAlerts/{month}.level`, admins
+  only). Once a month for each, and again for a limit raised by a tenth or more. A
+  refused call counts as reached, because calls are held at their dearest. Teachers are
+  never told about the site's money, only about their own allowance.
 - **A deleted syllabus row** is a `syllabusOverrides` record with `deleted: true`;
   `restoreSyllabusRow` brings it back. A row an admin added is gone for good.
 - A bar fixed to the bottom starts at `--admin-sidebar-w`. In Night `bg-white` is dark.

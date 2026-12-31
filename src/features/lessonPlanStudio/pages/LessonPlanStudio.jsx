@@ -101,6 +101,7 @@ import { LESSON_PLAN_STUDIO_PATH } from '../../../shared/utils/lessonPlanLink'
 import { useDraftManager } from '../../../hooks/draft/useDraftManager'
 import { lessonPlanInputDescriptor } from '../../../hooks/draft/descriptors/index'
 import { useAiOperationLock } from '../../../hooks/useAiOperationLock'
+import { useActivity } from '../../../services/entitlements/activity'
 import { isLostConnection, stableFingerprint } from '../../../hooks/aiOperationLockCore'
 import { serverMessage } from '../../../shared/utils/serverMessage'
 import useAppReturn from '../../../shared/hooks/useAppReturn'
@@ -2290,6 +2291,8 @@ export default function LessonPlanStudio() {
 
   // What the canvas describes: the lesson being written, or the plan on screen.
   const isWriting = studioState.generationStatus === 'loading'
+  // No pop-up opens over a plan that is still being written.
+  useActivity('ai_generating', isWriting)
   const canvasScope = (!isWriting && planScope) || scopeFromForm(studioState)
 
   const cardText = setupCardText({

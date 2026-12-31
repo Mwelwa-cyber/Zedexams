@@ -35,6 +35,8 @@ exports.buildScheduledOpsHandlers = (deps) => {
     // First, and apart: a failure of one must not silence the other.
     await require("./monitoring/backupKeyAlert").sendBackupKeyAlert()
         .catch((err) => console.error("[backupKeyAlert] failed", err?.message));
+    await require("./monitoring/aiLimitAlert").checkAiLimit()
+        .catch((err) => console.error("[aiLimitAlert] failed", err?.message));
     await runFunctionErrorWatch();
   },
 

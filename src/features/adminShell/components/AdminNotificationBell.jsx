@@ -58,8 +58,12 @@ export function AdminWaitingList({ badges, onClose }) {
                   <Icon as={row.icon} size="sm" />
                 </span>
                 <span className="min-w-0 flex-1 text-body-sm theme-text">
-                  <span className="font-black">{row.count > 99 ? '99+' : row.count}</span>{' '}
-                  {row.count === 1 ? row.one : row.many}
+                  {row.text || (
+                    <>
+                      <span className="font-black">{row.count > 99 ? '99+' : row.count}</span>{' '}
+                      {row.count === 1 ? row.one : row.many}
+                    </>
+                  )}
                 </span>
                 <Icon as={ChevronRight} size="xs" className="theme-text-muted" />
               </button>

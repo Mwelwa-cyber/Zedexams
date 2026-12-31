@@ -25,7 +25,7 @@ vi.mock('../../../components/ui/PushPermissionPrompt', () => ({
 
 import AdminDashboard from './AdminDashboard'
 
-const NONE = { content: 0, agents: 0, payments: 0, incidents: 0, feedback: 0, reports: 0, childSafety: 0, questionReports: 0, questions: 0, emailDrafts: 0 }
+const NONE = { content: 0, agents: 0, payments: 0, incidents: 0, feedback: 0, reports: 0, childSafety: 0, questionReports: 0, questions: 0, emailDrafts: 0, aiLimit: 0 }
 
 beforeEach(() => {
   shell.waiting = { badges: { ...NONE }, loaded: true, refresh: vi.fn() }
@@ -77,6 +77,16 @@ describe('AdminDashboard', () => {
     ])
     // Nothing with a heading comes before it but the page's own name.
     expect(screen.getAllByRole('heading').slice(0, 2).map((h) => h.textContent)).toEqual(['Dashboard', 'Needs you today'])
+  })
+
+  it('warns that the AI limit is nearly used, and leads to the AI costs page', async () => {
+    shell.waiting.badges = { ...NONE, aiLimit: 1, payments: 2 }
+    show()
+    const list = await screen.findByRole('region', { name: 'Needs you today' })
+    expect(within(list).getAllByRole('link').map((a) => [a.textContent, a.getAttribute('href')])).toEqual([
+      ['This month’s AI limit is nearly used', '/admin/ai-costs'],
+      ['2 payments to check', '/admin/payments'],
+    ])
   })
 
   it('says nothing is waiting only when every number is known', async () => {

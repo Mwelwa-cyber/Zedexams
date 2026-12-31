@@ -978,6 +978,7 @@
     "test:note-import": "node functions/noteImport.test.js",
     "test:quiz-text-compare": "node functions/quizTextCompare.test.js",
     "test:ai-budget-alert": "node functions/aiBudgetAlertCore.test.js",
+    "test:ai-limit-alert": "node functions/monitoring/aiLimitAlert.test.js",
     "test:ai-monthly-limit": "node functions/aiMonthlyLimit.test.js",
     "test:ai-limit-words": "node src/features/adminAiCosts/lib/limitCore.test.js",
     "test:note-import-client": "node src/features/notes/lib/noteImport.test.js",

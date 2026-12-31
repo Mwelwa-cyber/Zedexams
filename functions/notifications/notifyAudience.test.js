@@ -146,6 +146,9 @@ const { buildAdminNotification, resolveAdminUids, notifyAdmins, ADMIN_ROLES } = 
   ok("queries role in ADMIN_ROLES", lastQuery.field === "role" && lastQuery.op === "in");
   ok("ADMIN_ROLES includes both admin tiers", ADMIN_ROLES.includes("admin") && ADMIN_ROLES.includes("superAdmin"));
 
+  const limit = buildAdminNotification("ai_limit", { title: "94% used", body: "b", dedupeKey: "k" });
+  ok("the AI limit opens the AI costs page", limit.action.url === "/admin/ai-costs" && limit.priority === "high" && limit.dedupeKey === "k");
+
   console.log("\nnotifyAudience — notifyAdmins");
   calls.length = 0;
   adminDocs = ["a1", "a2"];

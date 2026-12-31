@@ -244,6 +244,8 @@ const ORIG_FETCH = global.fetch;
     });
     ok("exhausted budget rejects beginAiImageCall",
       img.allowed === false && img.reason === "budget_exhausted");
+    ok("the refusal is noted for the admin's alert, with the limit it was refused at",
+      db._store.get(`aiLimitAlerts/${month}`)?.refusedLimitUsd === 10);
   }
 
   // ── generationId sanitisation ────────────────────────────────────────────

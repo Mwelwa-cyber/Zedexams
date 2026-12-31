@@ -83,8 +83,12 @@ function NeedsYou({ rows, loading, unknown, onRetry }) {
                         <Icon as={row.icon || AlertTriangle} size="sm" />
                       </span>
                       <span className="min-w-0 flex-1 text-[14px] font-semibold leading-snug" style={row.urgent ? { color: 'var(--danger-fg)' } : undefined}>
-                        <span className="font-black">{row.count.toLocaleString()}</span>{' '}
-                        {row.label || (row.count === 1 ? row.one : row.many)}
+                        {row.text || (
+                          <>
+                            <span className="font-black">{row.count.toLocaleString()}</span>{' '}
+                            {row.label || (row.count === 1 ? row.one : row.many)}
+                          </>
+                        )}
                       </span>
                       <Icon as={ChevronRight} size="xs" />
                     </Link>
