@@ -134,10 +134,17 @@ async function puffAsk(deps) {
       }
 
       const near = hangs(question) ? [] : await nearTo(question);
-      const askWith = async (list) => core.readReply(await deps.askAi(core.askFor({question, page, facts, near: list})), {question, page, facts, near: list});
+      const askWith = async (list, tooLong) => core.readReply(await deps.askAi(core.askFor({question, page, facts, near: list, tooLong})), {question, page, facts, near: list});
       let reply = await askWith(near);
       // It said "the same" about a question that is not: once more, without the saved ones.
       if (reply.verdict === "again") reply = await askWith([]);
+      // Right, but too long to listen to: once more for a shorter one. Then it is cut, or Puff says that it is not sure.
+      if (reply.verdict === "long") {
+        const long = reply;
+        const again = await askWith([], long.answer).catch(() => null);
+        const cut = [again, long].filter((r) => r?.verdict === "long").map((r) => ({...r, verdict: "answer", answer: core.cutShort(r.answer, r.part, facts)})).find((r) => r.answer);
+        reply = again?.verdict === "answer" ? again : cut || {verdict: "unsure", part: long.part, fault: "long"};
+      }
 
       if (reply.verdict === "same") {
         const a = await dataOf(answers.doc(reply.id));

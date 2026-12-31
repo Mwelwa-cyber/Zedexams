@@ -123,6 +123,19 @@ describe('asking Puff', () => {
     await ask('How do I set a paper?')
     expect(screen.getByText('New questions open again on 1 January.')).toBeInTheDocument()
   })
+  it('offers the page it knows first when it is not sure, with Help & Support beside it', async () => {
+    replies.ask = { status: 'unsure', part: 'lesson-plans', left: 5 }
+    show('/teacher/lesson-plans/new')
+    await open()
+    await ask('how do I create a lesson plan')
+    const labels = () => [...document.querySelectorAll('.puff-answers button')].map((b) => [b.textContent, b.className])
+    expect(labels()).toEqual([['Show me step by step', 'puff-main'], ['Open Help & Support', '']])
+    replies.ask = { status: 'unsure', part: 'schemes', left: 5 }
+    await ask('Can a scheme sing?')
+    expect(labels()).toEqual([['Open Schemes of Work', 'puff-main'], ['Open Help & Support', '']])
+    press('Open Schemes of Work')
+    expect(screen.getByTestId('where').textContent).not.toBe('/teacher/lesson-plans/new')
+  })
   it('goes through the page step by step when the teacher is on it already', async () => {
     replies.ask = { ...replies.ask, part: 'schemes' }
     show('/teacher/generate/scheme-of-work')

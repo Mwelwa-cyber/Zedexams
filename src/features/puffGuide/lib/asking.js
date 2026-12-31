@@ -100,7 +100,7 @@ export function createAsking({ guide, server, keep, silent, ready = () => {}, of
       } else if (got.status === 'limit') {
         const free = got.plan === 'free'
         say([ASK.limit, ASK.limitPages, ...(free ? [ASK.limitPro] : [])].join(' '), 'remember', { plans: free })
-      } else if (got.status === 'unsure') say(ASK.unsure, 'ponder', { part: 'help' })
+      } else if (got.status === 'unsure') say(ASK.unsure, 'ponder', { part: 'help', near: got.part && got.part !== 'help' ? got.part : null })
       else if (got.status === 'resting') say(ASK.resting, 'remember', { until: got.until })
       else say(ASK[got.status] ?? ASK.later, 'remember', { again: asked })
     },
