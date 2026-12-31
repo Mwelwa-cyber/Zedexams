@@ -25,8 +25,8 @@ const STOPPED = {
   ai_down: 'It stopped, because Claude did not answer. What was checked is kept, so try again later.',
 }
 
-/** Rounded up, so what is shown is never less than what it can cost. */
-const mostOf = questions => Math.ceil(questions.reduce((sum, q) => sum + q.mostUsd, 0) * 100) / 100
+/** Rounded up to a cent, so what is shown is never less than what it can cost. */
+const mostOf = questions => Math.ceil(Math.round(questions.reduce((sum, q) => sum + q.mostUsd, 0) * 1e6) / 1e4) / 100
 
 /** Why some questions are not checked, one line each. */
 function leftOutLines(leftOut) {
