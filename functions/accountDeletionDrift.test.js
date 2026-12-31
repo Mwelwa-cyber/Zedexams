@@ -152,6 +152,7 @@ const RETAINED = new Map([
   ["aiTaskSteps", "per-step agent telemetry"],
   ["aiUsage", "per-day AI spend rollups; financial/operational"],
   ["aiUsageDaily", "per-day generation counter"],
+  ["aiLimitAlerts", "how close the site's monthly AI limit is, no uid"],
   ["appCheckHealth", "App Check attestation telemetry"],
   ["downloadTickets", "short-lived bearer download tickets; TTL-reaped"],
   ["curriculumUpdateReports", "Curriculum Watcher agent output"],

@@ -167,7 +167,7 @@ collections into memory (see below).
 | `openBankPictures` (admin: counts the picture copies the site refuses to show, and gives each file the key its link carries; also finds the map or passage a question shared in its paper and adds it back, with undo; no AI) | onCall | us-central1 | — | questionBankImages/openPictures.js |
 | `questionReviewOnWrite` | onDocumentWritten (questionBank) | africa-south1 | **Qix** | questionReview.js:463 |
 | `classifyQuestionGrades`, `getPlatformHealth` | onCall | us-central1 | — | index.js / platformHealth.js |
-| `functionErrorWatch` (Cloud Functions error watch, every 5 min; also sends the "using the backup Claude account" alert, monitoring/backupKeyAlert.js) + `sendTestFunctionErrorAlert` (admin drill) | onSchedule / onCall | us-central1 | monitoring | monitoring/functionErrorWatch.js |
+| `functionErrorWatch` (Cloud Functions error watch, every 5 min; also sends the "using the backup Claude account" alert, monitoring/backupKeyAlert.js, and the monthly AI limit's "nearly used" and "reached", monitoring/aiLimitAlert.js) + `sendTestFunctionErrorAlert` (admin drill) | onSchedule / onCall | us-central1 | monitoring | monitoring/functionErrorWatch.js |
 | `modelExistenceCheck` (daily 05:11 Lusaka — asks Anthropic / OpenAI / Gemini whether every configured model still exists; heartbeat watched by `opsHeartbeatCheck`) | onSchedule | us-central1 | monitoring | monitoring/modelExistenceWatch.js |
 | `hourlyMonitor` (Vigil), `hourlyRevenueReconcile` (Till), `supportTriage` (Echo), `hourlyAgentSupervisor` (Marshal) | onSchedule | us-central1 | ops/growth | agents/cron.js |
 

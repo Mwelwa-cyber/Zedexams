@@ -3217,6 +3217,16 @@ service cloud.firestore {
       }
     }
 
+    // ── aiLimitAlerts (how close the month's AI limit is) ────────────
+    // {YYYY-MM}, written by functions/monitoring/aiLimitAlert.js, which also
+    // keeps here what the admins were already told: a client able to write could
+    // silence the alert. Admins read `level` for "Needs you today". It is the
+    // site's own money, so no teacher or learner may read it.
+    match /aiLimitAlerts/{month} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+
     // ── aiDailyLimits (per-user daily AI call counter) ───────────────
     // {uid}_{day} counter docs written exclusively by
     // aiService.assertDailyLimit (Cloud Functions, admin SDK) to gate

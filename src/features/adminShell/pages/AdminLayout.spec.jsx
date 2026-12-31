@@ -62,6 +62,9 @@ vi.mock('firebase/firestore', () => ({
     const n = counts[q] ?? count
     return n === 'fail' ? Promise.reject(new Error('offline')) : Promise.resolve({ data: () => ({ count: n }) })
   },
+  // The AI limit's level: nothing noted this month.
+  doc: (_db, ...path) => path.join('/'),
+  getDoc: () => Promise.resolve({ exists: () => false, data: () => undefined, metadata: { fromCache: false } }),
 }))
 const REPORTS = 'contactMessages status=new'
 const SAFETY = `${REPORTS} category=child_safety`

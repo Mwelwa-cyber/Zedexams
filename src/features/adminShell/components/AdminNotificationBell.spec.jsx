@@ -45,6 +45,18 @@ describe('waiting rows', () => {
     expect(waitingTotal({ reports: 3, childSafety: 1 })).toBe(3)
   })
 
+  it('says how close the AI limit is in words, as one thing to look at', () => {
+    const [close] = waitingRows({ aiLimit: 1, payments: 2 })
+    expect(close).toMatchObject({ key: 'aiLimit', to: '/admin/ai-costs', count: 1 })
+    expect(close.text).toMatch(/nearly used/)
+    expect(close.urgent).toBeFalsy()
+    const [reached] = waitingRows({ aiLimit: 2 })
+    expect(reached).toMatchObject({ urgent: true, count: 1 })
+    expect(reached.text).toMatch(/limit is reached/)
+    expect(waitingTotal({ aiLimit: 2, payments: 2 })).toBe(3)
+    expect(waitingRows({ aiLimit: 0 })).toEqual([])
+  })
+
   it('knows a number that failed to load from a zero', () => {
     expect(waitingUnknown({ reports: 0 })).toBe(false)
     expect(waitingUnknown({ reports: null })).toBe(true)

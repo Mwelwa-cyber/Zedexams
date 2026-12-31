@@ -1,18 +1,23 @@
-import { useRef, useState } from 'react'
+import { Suspense, lazy, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../../../contexts/AuthContext'
 import { useTeacherUsage, TOOL_TO_FEATURE, FEATURE_LABELS } from '../../../hooks/useTeacherUsage'
 import { openFeatureKeys } from '../../../services/entitlements/openTeacherTools'
 import { resolveUsageReminder } from '../lib/usageReminderLogic'
+import { limitKey, markPopupShown } from '../lib/usageLimitPopup'
 import { capture } from '../../../utils/analytics'
 import { isStarterOffered, starterPapersText } from '../../../engines/payment-engine/teacherPlans'
 
+const UsageLimitPopup = lazy(() => import('./UsageLimitPopup'))
+
 // UsageReminderBanner — the SOFT reminder shown before a teacher hits a
 // limit (~80% of an allowance used), so the contextual paywall never arrives
-// as a surprise. Never a modal, never blocks the studio: a slim dismissible
-// strip with "View plans". Dismissal sticks for the rest of the day on this
-// device (per scope, in localStorage), because in sessionStorage it came back
-// in every new tab. A different limit (another scope) may still appear.
+// as a surprise. It never blocks the studio: a slim dismissible strip, with
+// "View plans" where a higher plan raises that limit. The first time a limit
+// gets near, UsageLimitPopup says the same in a pop-up, once. Dismissal sticks
+// for the rest of the day on this device (per scope, in localStorage), because
+// in sessionStorage it came back in every new tab. A different limit (another
+// scope) may still appear.
 //
 // Mounted on the teacher dashboard (no tool prop → scans every metered
 // feature) and above each gated studio via StudioGate (tool prop → that
@@ -50,10 +55,12 @@ export default function UsageReminderBanner({ tool = null, className = '' }) {
     : resolveUsageReminder(data, {
       feature,
       labels: FEATURE_LABELS,
+      tools: TOOL_TO_FEATURE,
       features: openFeatureKeys(TOOL_TO_FEATURE),
     })
 
   if (!reminder || isDismissed(reminder.scope)) return null
+  const popupKey = limitKey(currentUser?.uid, reminder, { total: data.total })
 
   // One "shown" event per scope per mount.
   if (shownScopeRef.current !== reminder.scope) {
@@ -67,6 +74,7 @@ export default function UsageReminderBanner({ tool = null, className = '' }) {
     } catch {
       /* private mode — dismissal just won't persist */
     }
+    markPopupShown(popupKey) // they have read it here
     capture('usage_reminder_dismissed', { scope: reminder.scope, tool })
     setDismissTick((n) => n + 1)
   }
@@ -110,13 +118,15 @@ export default function UsageReminderBanner({ tool = null, className = '' }) {
             Start free
           </button>
         )}
-        <button
-          type="button"
-          onClick={viewPlans}
-          className="rounded-xl border border-accent bg-white px-3.5 py-2 text-sm font-bold text-accent-text transition-colors hover:bg-accent-tint"
-        >
-          View plans
-        </button>
+        {reminder.upgrade && (
+          <button
+            type="button"
+            onClick={viewPlans}
+            className="rounded-xl border border-accent bg-white px-3.5 py-2 text-sm font-bold text-accent-text transition-colors hover:bg-accent-tint"
+          >
+            View plans
+          </button>
+        )}
         <button
           type="button"
           onClick={dismiss}
@@ -126,6 +136,13 @@ export default function UsageReminderBanner({ tool = null, className = '' }) {
           ✕
         </button>
       </div>
+      <Suspense fallback={null}>
+        <UsageLimitPopup
+          reminder={reminder}
+          limitKey={popupKey}
+          paying={data.plan === 'pro' || data.plan === 'max'}
+        />
+      </Suspense>
     </div>
   )
 }

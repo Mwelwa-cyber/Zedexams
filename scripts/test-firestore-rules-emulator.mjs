@@ -537,6 +537,7 @@ async function main() {
     await setDoc(doc(db, 'aiUsage', DAY, 'users', TEACHER_A), {
       costUsd: 0.5, callCount: 2,
     })
+    await setDoc(doc(db, 'aiLimitAlerts', '2026-12'), { level: 'close', closeToldUsd: 25 })
     await setDoc(doc(db, 'aiDailyLimits', `${LEARNER_A}_${DAY}`), { calls: 5 })
     await setDoc(doc(db, 'pastPaperImportLocks', 'paper_1'), {
       leaseId: 'lease_1', startedAtMs: 1, expiresAtMs: 2,
@@ -3344,6 +3345,13 @@ async function main() {
   await test('even an admin CANNOT write aiUsage from the client', async () => {
     await assertFails(updateDoc(doc(admin, 'aiUsage', COST_DAY), { totalCostUsd: 0 }))
     await assertFails(setDoc(doc(admin, 'aiUsage', COST_DAY, 'users', ADMIN), { costUsd: 0 }))
+  })
+
+  await test('only an admin can read how close the AI limit is, and nobody can write it', async () => {
+    await assertSucceeds(getDoc(doc(admin, 'aiLimitAlerts', '2026-12')))
+    await assertFails(getDoc(doc(teacherA, 'aiLimitAlerts', '2026-12')))
+    await assertFails(getDoc(doc(learnerA, 'aiLimitAlerts', '2026-12')))
+    await assertFails(updateDoc(doc(admin, 'aiLimitAlerts', '2026-12'), { closeToldUsd: 999 }))
   })
 
   await test('admin can read aiUsageDaily; a learner cannot', async () => {

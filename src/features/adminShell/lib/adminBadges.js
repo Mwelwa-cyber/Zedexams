@@ -1,12 +1,13 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
-import { collection, getCountFromServer, query, where } from 'firebase/firestore'
+import { collection, doc, getCountFromServer, getDoc, query, where } from 'firebase/firestore'
 import { db } from '../../../firebase/config'
+import { AI_LIMIT_LEVEL } from './waitingItems'
 
 /**
  * The numbers of things waiting for an admin: the menu, the page tabs, the ⌘K
  * list, the bell and the dashboard's "Needs you today" all read this one set.
  *
- * Every one is an aggregate count. The timer runs only while the page is
+ * Every one is an aggregate count, but the AI limit, which is a level. The timer runs only while the page is
  * visible, and becoming visible refreshes at once: a tab left open in the
  * background costs nothing, and an admin who comes back sees fresh numbers.
  */
@@ -41,6 +42,13 @@ const COUNTS = {
   // The same two statuses the Question review page lists.
   questions: () => count('questionBank', where('reviewStatus', 'in', ['needs_admin', 'duplicate'])),
   emailDrafts: () => count('emailDrafts', where('status', '==', 'pending')),
+  // Not a count: AI_LIMIT_LEVEL, as functions/monitoring/aiLimitAlert.js last
+  // saw it. A month in which the limit was never near has no document.
+  aiLimit: async () => {
+    const snap = await getDoc(doc(db, 'aiLimitAlerts', new Date().toISOString().slice(0, 7)))
+    if (!snap.exists() && snap.metadata?.fromCache) throw new Error('No connection to the server.')
+    return AI_LIMIT_LEVEL[snap.data()?.level] || 0
+  },
 }
 
 /** Every count, or null where it could not be loaded. */

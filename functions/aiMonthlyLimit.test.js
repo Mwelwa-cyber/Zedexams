@@ -19,6 +19,9 @@ let admin;
 const docAt = (path) => ({
   path,
   collection: (name) => colAt(`${path}/${name}`),
+  set: async (data) => {
+    store[path] = {...store[path], ...data};
+  },
   get: async () => {
     if (readFails && path.startsWith("settings/")) throw new Error("unavailable");
     if (path.startsWith("aiUsageMonthly/")) return {exists: true, data: () => ({totalCostUsd: spentUsd})};
@@ -75,6 +78,7 @@ Object.assign(process.env, {
 });
 const {setAiMonthlyLimit} = require("./aiMonthlyLimit");
 const {getAiBudgetEnforcement} = require("./aiBudgetEnforcement");
+const {checkAiLimit} = require("./monitoring/aiLimitAlert");
 const {getBudgetStatus, forgetAdminLimit, _resetBudgetCache} = require("./aiCostTracking");
 
 const DOC = "settings/aiMonthlyLimit";
@@ -95,8 +99,13 @@ function fresh() {
   assert.equal(status.budgetUsd, 25);
   assert.equal(status.mode, "revenue_linked");
 
-  // A typed limit is the limit, at once for the instance that saved it.
+  // A typed limit is the limit, at once for the instance that saved it, and a
+  // higher one takes "nearly used" off the admin pages.
+  const notice = `aiLimitAlerts/${new Date().toISOString().slice(0, 7)}`;
+  store[notice] = {level: "close", closeToldUsd: 25};
   assert.deepEqual(await save(35), {changed: true, limitUsd: 35});
+  assert.equal(store[notice].level, null);
+  assert.equal(store[notice].closeToldUsd, 25, "what was told already is kept");
   status = await getBudgetStatus();
   assert.equal(status.budgetUsd, 35);
   assert.equal(status.mode, "admin");
@@ -104,6 +113,25 @@ function fresh() {
   spentUsd = 35;
   _resetBudgetCache();
   assert.equal((await getBudgetStatus()).overBudget, true, "and it stops the AI");
+
+  // The warning goes by the typed number too, not by the automatic $25.
+  const mails = [];
+  const watch = async (usd) => {
+    spentUsd = usd;
+    _resetBudgetCache();
+    return checkAiLimit({
+      notifyAdmins: async () => {},
+      sendOpsAlert: async (mail) => {
+        mails.push(mail);
+        return {delivered: true};
+      },
+    });
+  };
+  assert.equal(await watch(26), null, "over $25, but far from the typed $35");
+  assert.equal(await watch(28), "close");
+  assert.equal(await watch(35), "reached");
+  assert.equal(await watch(35), null, "once");
+  assert.match(mails[1].lines.join(" "), /\$35\.00 of \$35\.00.*An admin typed this limit/);
 
   // Who, from what and to what is in the admin log.
   assert.equal(store.audits.length, 1);

@@ -120,6 +120,17 @@ function buildAdminNotification(kind, data = {}) {
         dedupeKey: d.runKey ? `admin-email-drafts-${d.runKey}` : null,
       };
     }
+    case "ai_limit":
+      // monitoring/aiLimitAlert.js: the month's AI limit is nearly used, or reached.
+      return {
+        type: "admin_ai_limit",
+        title: d.title,
+        body: (d.body || "").slice(0, 500),
+        priority: "high",
+        icon: "exclamation-triangle",
+        action: { label: "Open AI costs", url: "/admin/ai-costs" },
+        dedupeKey: d.dedupeKey || null,
+      };
     case "incident":
       return {
         type: "admin_incident",

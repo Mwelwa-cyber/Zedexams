@@ -7,6 +7,7 @@ import {
 } from './liveGenerationSections'
 import LiveGenerationSectionValue from './LiveGenerationSectionValue'
 import { useLiveReveal } from '../../hooks/useLiveReveal'
+import { useActivity } from '../../services/entitlements/activity'
 import { aiRestsUntil, isAiPause } from '../../utils/aiPause'
 
 /**
@@ -113,6 +114,9 @@ export default function LiveGenerationCanvas({
     status,
     sectionCount: sections.length,
   })
+
+  // No pop-up opens over a document that is still being built.
+  useActivity('ai_generating', status === 'generating' || (status === 'success' && !complete))
 
   const timelineItems = computeTimelineStatus({
     timeline,

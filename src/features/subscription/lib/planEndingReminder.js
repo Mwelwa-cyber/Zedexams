@@ -294,9 +294,9 @@ export function planEndingCopy(reminder, { native = false } = {}) {
 
 // ── "already shown" record (this device) ─────────────────────────────────
 
-export function readShown() {
+export function readShown(storageKey = SHOWN_KEY) {
   try {
-    const raw = localStorage.getItem(SHOWN_KEY)
+    const raw = localStorage.getItem(storageKey)
     const list = raw ? JSON.parse(raw) : []
     return Array.isArray(list) ? list : []
   } catch {
@@ -304,14 +304,14 @@ export function readShown() {
   }
 }
 
-export function markShown(key) {
+export function markShown(key, storageKey = SHOWN_KEY) {
   try {
-    const list = readShown().filter((k) => k !== key)
+    const list = readShown(storageKey).filter((k) => k !== key)
     list.push(key)
-    localStorage.setItem(SHOWN_KEY, JSON.stringify(list.slice(-12)))
+    localStorage.setItem(storageKey, JSON.stringify(list.slice(-12)))
   } catch { /* private mode — it may show again next visit, never twice now */ }
 }
 
-export function wasShown(key) {
-  return readShown().includes(key)
+export function wasShown(key, storageKey = SHOWN_KEY) {
+  return readShown(storageKey).includes(key)
 }

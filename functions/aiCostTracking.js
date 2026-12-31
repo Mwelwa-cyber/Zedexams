@@ -554,7 +554,7 @@ async function writeUsageRollups({
 
 const BUDGET_CACHE_TTL_MS = 60_000;
 const BUDGET_READ_ERROR_TTL_MS = 10_000;
-// Soft heads-up threshold used by the daily summary cron (not the gate).
+// Soft heads-up threshold for the admin's alert (monitoring/aiLimitAlert.js), not the gate.
 const BUDGET_WARN_RATIO = 0.8;
 
 let budgetCache = {expiresAt: 0, monthKey: null, monthCostUsd: 0};
@@ -919,6 +919,22 @@ function safeGenerationId(generationId) {
 // step reconciles the bucket back to the (possibly $0) actual.
 const DEFAULT_IMAGE_EST_USD = 0.25;
 
+// The admin's alert counts the limit as reached once a call was refused, and
+// that is known only here. One note a minute from each instance is enough.
+let refusalNotedAt = 0;
+
+async function noteRefusal(limitUsd) {
+  const now = Date.now();
+  if (now - refusalNotedAt < BUDGET_CACHE_TTL_MS) return;
+  refusalNotedAt = now;
+  try {
+    await getFirestore().collection("aiLimitAlerts").doc(monthKeyUtc())
+        .set({refusedAt: now, refusedLimitUsd: limitUsd}, {merge: true});
+  } catch (err) {
+    console.warn("[aiCostTracking] refusal note failed", err?.message || err);
+  }
+}
+
 /** Shared reserve step behind beginAiCall / beginAiImageCall. */
 async function reserveForCall({generationId, estCostUsd, provider}) {
   const status = await getBudgetStatus();
@@ -934,6 +950,7 @@ async function reserveForCall({generationId, estCostUsd, provider}) {
     now: Date.now(),
   });
   if (!res.allowed && res.reason === "budget_exhausted") {
+    await noteRefusal(Number(status.budgetUsd));
     return {allowed: false, reservation: null, generationId, reason: res.reason};
   }
   // Fail OPEN on any other non-allow reason (e.g. estimate_exceeds_bucket).
@@ -1044,6 +1061,7 @@ function _resetBudgetCache() {
   revenueCache = {expiresAt: 0, monthKey: null, revenueUsd: null};
   fxCache = {expiresAt: 0, rate: null};
   adminLimitCache = {expiresAt: 0, limitUsd: null};
+  refusalNotedAt = 0;
 }
 
 module.exports = {

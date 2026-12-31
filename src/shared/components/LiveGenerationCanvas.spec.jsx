@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
 import LiveGenerationCanvas from './LiveGenerationCanvas.jsx'
+import { activeContexts } from '../../services/entitlements/activity'
 
 /**
  * Regression tests for two bugs in LiveGenerationCanvas:
@@ -40,6 +41,16 @@ function renderSuccess(onRegenerateSection, extra = {}) {
     />,
   )
 }
+
+// ── nothing interrupts the writing ──────────────────────────────────────────
+
+it('keeps pop-ups away while the AI is writing, and only then', () => {
+  const { rerender, unmount } = render(<LiveGenerationCanvas sectionConfig={MIN_CONFIG} status="generating" />)
+  expect(activeContexts()).toEqual(['ai_generating'])
+  rerender(<LiveGenerationCanvas sectionConfig={MIN_CONFIG} status="success" result={MIN_RESULT} />)
+  expect(activeContexts()).toEqual([])
+  unmount()
+})
 
 // ── [15] per-section regenerate error handling ──────────────────────────────
 

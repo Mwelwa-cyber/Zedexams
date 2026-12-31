@@ -17,6 +17,7 @@ const {FieldValue, getFirestore} = require("firebase-admin/firestore");
 const {requireAdminMfa} = require("./security/requireAdminMfa");
 const {writeAuditLog} = require("./auditLog");
 const {getAutomaticBudgetStatus, forgetAdminLimit} = require("./aiCostTracking");
+const {checkAiLimit} = require("./monitoring/aiLimitAlert");
 const {LIMIT_DOC, storedLimitUsd, limitProblem, isBigJump} = require("./aiMonthlyLimitCore");
 
 async function setAiMonthlyLimitHandler(request) {
@@ -55,6 +56,10 @@ async function setAiMonthlyLimitHandler(request) {
   });
   forgetAdminLimit();
   if (!outcome.changed) return {changed: false, limitUsd};
+  // "Needs you today" says the limit is nearly used: judge it by the new one now.
+  // Any message about it is sent by the five-minute watch.
+  await checkAiLimit({tell: false})
+      .catch((err) => console.warn("[aiMonthlyLimit] notice not updated", err?.message || err));
 
   await writeAuditLog({
     actorUid: actor.uid,

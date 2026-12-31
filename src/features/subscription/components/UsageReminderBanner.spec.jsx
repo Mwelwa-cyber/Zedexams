@@ -1,9 +1,10 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, fireEvent } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import UsageReminderBanner from './UsageReminderBanner'
 import { useTeacherUsage } from '../../../hooks/useTeacherUsage'
 import { capture } from '../../../utils/analytics'
+import { popupHadItsTurn } from '../lib/usageLimitPopup'
 
 // The soft reminder: fires near a limit, never blocks, dismiss sticks for
 // the day, and "View plans" leads to the pricing page.
@@ -20,6 +21,10 @@ vi.mock('../../../hooks/useTeacherUsage', () => ({
   FEATURE_LABELS: { plans: 'lesson plans', schemes: 'schemes of work', worksheets: 'worksheets' },
 }))
 
+// Its own spec is UsageLimitPopup.spec.jsx; here only when it is asked for.
+const popup = vi.hoisted(() => vi.fn(() => null))
+vi.mock('./UsageLimitPopup', () => ({ default: popup }))
+
 const navigateSpy = vi.fn()
 vi.mock('react-router-dom', async (importOriginal) => ({
   ...(await importOriginal()),
@@ -35,7 +40,6 @@ function setUsage(overrides = {}) {
       daily: 2,
       today: 0,
       credits: 0,
-      resetDays: 9,
       ...overrides,
     },
   })
@@ -127,6 +131,24 @@ describe('UsageReminderBanner', () => {
     setUsage({ daily: 10, today: 9 })
     renderBanner({ tool: 'mark_schedule' })
     expect(screen.queryByRole('status')).toBeNull()
+  })
+
+  it('asks for the pop-up about the same limit, and not once the strip was closed', async () => {
+    setUsage({ plan: 'pro', used: { plans: 35 }, caps: { plans: 40 }, daily: 10 })
+    renderBanner({ tool: 'lesson_plan' })
+    await waitFor(() => expect(popup).toHaveBeenCalled())
+    const props = popup.mock.calls.at(-1)[0]
+    expect(props).toMatchObject({ paying: true, reminder: { scope: 'monthly:plans', remaining: 5 } })
+    expect(popupHadItsTurn(props.limitKey)).toBe(false)
+    fireEvent.click(screen.getByRole('button', { name: 'Dismiss reminder' }))
+    expect(popupHadItsTurn(props.limitKey)).toBe(true)
+  })
+
+  it('has no View plans for a Max teacher, who has the highest', () => {
+    setUsage({ plan: 'max', used: { plans: 195 }, caps: { plans: 200 }, daily: 30 })
+    renderBanner({ tool: 'lesson_plan' })
+    expect(screen.getByText('Lesson plans: 5 left this month')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'View plans' })).toBeNull()
   })
 
   it('renders nothing while usage has not loaded', () => {
