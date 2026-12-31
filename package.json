@@ -804,6 +804,7 @@
     "test:question-sweep": "node functions/agents/questionSweep.test.js",
     "test:question-repeat": "node functions/agents/questionRepeat.test.js",
     "test:question-bank-tidy": "node functions/questionBankTidy/tidy.test.js",
+    "test:question-bank-typed-choices": "node functions/questionBankTidy/stemChoices.test.js",
     "test:question-bank-topics": "node functions/questionBankTopics/topics.test.js",
     "test:question-bank-answers": "node functions/questionBankAnswers/answers.test.js",
     "test:open-bank-pictures": "node functions/questionBankImages/openPictures.test.js",

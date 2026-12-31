@@ -3,7 +3,7 @@
  * the page size, 200), the rest can be loaded, and questions with no topic
  * are marked and can be picked out.
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, within, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
@@ -38,12 +38,15 @@ vi.mock('../lib/adminQuestionBankService', () => ({
   loadSetAside: (...a) => mockAside(...a),
   loadBankQuestion: (...a) => mockOriginal(...a),
   setQuestionTopic: (...a) => mockTopic(...a),
+  takeOutTypedChoices: (...a) => typed.takeOut(...a), putTypedChoicesBack: (...a) => typed.putBack(...a),
 }))
+const typed = vi.hoisted(() => ({ find: null, takeOut: null, putBack: null }))
 
 const tidy = vi.hoisted(() => ({ findCopies: null, putCopiesAway: null, chooseAnswer: null, undoTidy: null }))
 vi.mock('../lib/bankTidyService', () => ({
   findCopies: (...a) => tidy.findCopies(...a), putCopiesAway: (...a) => tidy.putCopiesAway(...a),
   chooseAnswer: (...a) => tidy.chooseAnswer(...a), undoTidy: (...a) => tidy.undoTidy(...a),
+  findTypedTwice: (...a) => typed.find(...a),
 }))
 
 const pictures = vi.hoisted(() => ({ look: null, bring: null, undo: null }))
@@ -299,6 +302,55 @@ describe('QuestionReviewQueue', () => {
       await userEvent.click(screen.getByRole('button', { name: 'Undo it' }))
       expect(await screen.findByText('3 questions put back.')).toBeInTheDocument()
       expect(tidy.undoTidy).toHaveBeenCalledWith('run-1')
+    })
+  })
+
+  describe('choices typed twice', () => {
+    const item = (id, over = {}) => ({ id, ids: [id], shared: false, before: `Factor of 12 (${id})? A. 5 B. 4`, after: `Factor of 12 (${id})?`, ...over })
+    beforeEach(() => {
+      typed.find = vi.fn(async () => ({
+        found: [item('m1', { ids: ['m1', 'm9'], shared: true }), item('m2')], quizzes: [{ id: 'z', title: 'Numbers quiz', numbers: [3, 4] }],
+      }))
+      typed.takeOut = vi.fn(async ({ ids }) => ids)
+      typed.putBack = vi.fn(async ({ ids }) => ids)
+      mockOriginal.mockImplementation(async id => ({
+        id, data: JSON.stringify({ type: 'mcq', text: item(id).before, options: ['5', '4'], correctAnswer: 1 }),
+      }))
+    })
+    afterEach(() => { mockOriginal.mockImplementation(async id => ({ id, preview: `Question ${id}` })) })
+
+    it('shows each question before and after, and changes one only when it is pressed', async () => {
+      renderPage()
+      const box = await screen.findByRole('region', { name: 'Choices typed twice' })
+      await userEvent.click(within(box).getByRole('button', { name: 'Look for them' }))
+      expect(await within(box).findByText(/^2 questions in the bank/)).toBeInTheDocument()
+      expect(within(box).getByText('Numbers quiz: questions 3, 4')).toBeInTheDocument()
+      // Looked up again each time: the plain words are swapped for the formatted ones once those are ready.
+      await waitFor(() => {
+        expect(within(box).getByText('Factor of 12 (m1)? A. 5 B. 4')).toBeInTheDocument()
+        expect(within(box).getByText('Factor of 12 (m1)?')).toBeInTheDocument()
+      }, { timeout: 5000 })
+      expect(within(box).getByText('Its copy changes with it.')).toBeInTheDocument()
+      expect(typed.takeOut).not.toHaveBeenCalled()
+
+      await userEvent.click(within(box).getAllByRole('button', { name: 'Change this one' })[0])
+      expect(await within(box).findByText('Changed')).toBeInTheDocument()
+      expect(typed.takeOut).toHaveBeenCalledTimes(1)
+      expect(typed.takeOut).toHaveBeenCalledWith(expect.objectContaining({ ids: ['m1', 'm9'] }))
+      await userEvent.click(within(box).getByRole('button', { name: 'Undo' }))
+      await waitFor(() => expect(within(box).getAllByRole('button', { name: 'Change this one' })).toHaveLength(2))
+    })
+
+    it('asks before it changes all that are shown, and says when one had changed since', async () => {
+      typed.takeOut = vi.fn(async ({ ids }) => (ids[0] === 'm2' ? [] : ids))
+      renderPage()
+      const box = await screen.findByRole('region', { name: 'Choices typed twice' })
+      await userEvent.click(within(box).getByRole('button', { name: 'Look for them' }))
+      await userEvent.click(await within(box).findByRole('button', { name: 'Change the 2 shown here' }))
+      expect(typed.takeOut).not.toHaveBeenCalled()
+      await userEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Change 2' }))
+      expect(await screen.findByText('1 question changed.')).toBeInTheDocument()
+      expect(await screen.findByText(/1 question had changed since you looked/)).toBeInTheDocument()
     })
   })
 

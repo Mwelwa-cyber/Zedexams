@@ -18,6 +18,7 @@ import CopiesPanel from '../components/CopiesPanel'
 import PicturesPanel from '../components/PicturesPanel'
 import TopicBox from '../components/TopicBox'
 import TopicsPanel from '../components/TopicsPanel'
+import TypedTwicePanel from '../components/TypedTwicePanel'
 import useBankQuestion, { showSavedAnswers } from '../components/useBankQuestion'
 import { topicWithGrade } from '../../../utils/topicGrade'
 import { parseBankQuestion } from '../../../utils/questionBankService'
@@ -713,6 +714,7 @@ export default function QuestionReviewQueue() {
 
       {/* Not only while questions wait: the ones teachers use now can be checked too. */}
       {control && <AnswersPanel disabled={busy || clearing || loading} onBusy={setBusy} onAnswer={answered} />}
+      {control && <TypedTwicePanel disabled={busy || clearing || loading} onBusy={setBusy} />}
 
       {control && (waiting > 0 || control.topics?.count > 0) && (
         <TopicsPanel

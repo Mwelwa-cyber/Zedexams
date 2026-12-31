@@ -42,6 +42,16 @@ export async function putCopiesAway(groups, { onProgress = () => {}, shouldStop 
 /** The question whose marked answer is right, out of all the ids in its group. */
 export const chooseAnswer = (ids, right) => ask({ action: 'choose', run: newRun(), ids, right })
 
+/**
+ * Questions whose choices are typed in their words as well, and the published
+ * quizzes with the same fault. Changes nothing.
+ * @returns {{found: {id, ids, shared, before, after}[], quizzes: {id, title, numbers}[]}}
+ */
+export const findTypedTwice = () => ask({ action: 'typedTwice' })
+
+/** What the bank holds, for the import: [{id, fingerprint, ownerId, masterEligible, reviewStatus}]. */
+export const questionsInBank = async () => (await ask({ action: 'known' })).rows
+
 /** Put a clean-up back. Returns how many questions came back. */
 export async function undoTidy(run) {
   let back = 0

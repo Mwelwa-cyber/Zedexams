@@ -231,7 +231,8 @@ function parseTiptap(value) {
 function nodeText(node) {
   if (!node) return ''
   if (typeof node.text === 'string') return node.text
-  if (!Array.isArray(node.content)) return ''
+  // A fraction or a formula holds its words in its settings, not in a text.
+  if (!Array.isArray(node.content)) return node.attrs ? richTextToPlainText({ type: 'doc', content: [{ type: 'paragraph', content: [node] }] }) : ''
   return node.content.map(nodeText).join('')
 }
 
@@ -262,11 +263,14 @@ function trimTiptapTail(doc, run) {
   if (!last || !lastText.endsWith(runText)) return null
   const keepChars = lastText.length - runText.length
   const trimmedLast = trimNodeTail(last, keepChars)
-  if (trimmedLast === null) return null
+  // Spaces typed twice are counted once above, so make sure of what is left.
+  if (trimmedLast === null || !sameWords(nodeText(trimmedLast), lastText.slice(0, keepChars))) return null
   const content = [...blocks.slice(0, -1)]
   if (nodeText(trimmedLast).trim()) content.push(trimmedLast)
   return content.length ? { ...doc, content } : null
 }
+
+const sameWords = (a, b) => a.replace(/[\s•·]+/g, '') === b.replace(/[\s•·]+/g, '')
 
 /** Keep the first `keepChars` characters of a node's text, dropping the rest. */
 function trimNodeTail(node, keepChars) {
@@ -277,10 +281,15 @@ function trimNodeTail(node, keepChars) {
       if (budget <= 0) return null
       const take = Math.min(budget, n.text.length)
       budget -= take
-      const text = n.text.slice(0, take).replace(/[\s•·]+$/, '')
+      // Only at the cut: the space before a fraction or a bold word stays.
+      const text = budget > 0 ? n.text : n.text.slice(0, take).replace(/[\s•·]+$/, '')
       return text ? { ...n, text } : null
     }
-    if (!Array.isArray(n.content)) return n
+    if (!Array.isArray(n.content)) {
+      if (budget <= 0) return null
+      budget -= nodeText(n).length
+      return n
+    }
     const content = n.content.map(walk).filter(Boolean)
     return { ...n, content }
   }
