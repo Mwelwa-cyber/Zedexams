@@ -16,6 +16,29 @@ const MOUTHS = {
 const TWO = { ei: ['e', 'i'], ou: ['o', 'u'], au: ['a', 'u'], oi: ['o', 'i'] }
 const VOWELS = 'aeiou'
 
+const letter = (n) => String.fromCharCode(97 + Math.min(25, Math.max(0, Math.round(n * 25))))
+/**
+ * The mouth of a recording that was not measured: the shapes of its words,
+ * stretched to its length. Written like a measured one, two letters (how wide,
+ * how open) for each twenty-fifth of a second.
+ */
+export function trackOf(sentences, seconds) {
+  const marks = []
+  let t = 0
+  for (const s of sentences) {
+    const said = mouthsOf(s)
+    marks.push(...said.marks.map(([at, ...shape]) => [at + t, ...shape]), [t + said.length, ...SHAPES.rest])
+    t += said.length + 0.3
+  }
+  const long = t - 0.3
+  let track = ''
+  for (let k = 0, i = 0; marks.length && k < Math.floor(seconds * 25); k++) {
+    while (i < marks.length - 1 && marks[i + 1][0] <= (k / 25) * (long / seconds)) i++
+    track += letter((marks[i][1] - 0.4) / 0.8) + letter(marks[i][2])
+  }
+  return track
+}
+
 /** One sentence as mouth shapes: marks [seconds, wide, open], words [place in the text, seconds]. */
 export function mouthsOf(sentence) {
   const marks = []

@@ -15,4 +15,11 @@ export function usePuffAvailable() {
   return Boolean(isAdmin || (isTeacher && live !== false && settings?.featureFlags?.puffForTeachers === true))
 }
 
+/** May this person ask Puff questions? A switch of its own, off until the owner turns it on. Admins always may. */
+export function usePuffAnswers() {
+  const { isAdmin } = useAuth()
+  const { settings } = usePlatformSettings()
+  return Boolean(usePuffAvailable() && (isAdmin || settings?.featureFlags?.puffAnswersForTeachers === true))
+}
+
 export const usePuffPrefs = () => useSyncExternalStore(onPuffPrefs, puffPrefs, puffPrefs)

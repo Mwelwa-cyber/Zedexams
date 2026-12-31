@@ -493,6 +493,19 @@ export const INVENTORY = Object.freeze([
       + 'and its caller is Meta\'s webhook, not a waiting user.',
   },
   {
+    file: 'functions/puffAsk/puffAsk.js',
+    class: CLASSES.composite,
+    tier: null,
+    state: 'unmigrated',
+    entryPoint: 'askPuff (do: ask)',
+    clientSurface: 'Puff, the guide on every teacher page: "Ask about ZedExams"',
+    produces: 'A short answer about ZedExams, saved for every teacher who asks the same',
+    incompleteResultSaveable: false,
+    note: 'Has its own daily count (puffUsage), taken in a transaction before the call '
+      + 'and given back when no answer came. One question is one answer: while it is '
+      + 'being made, the same question from anybody waits for it.',
+  },
+  {
     file: 'functions/questionBankAnswers/answers.js',
     class: CLASSES.composite,
     tier: null,

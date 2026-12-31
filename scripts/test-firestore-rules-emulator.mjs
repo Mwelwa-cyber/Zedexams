@@ -3443,6 +3443,17 @@ async function main() {
     }
   })
 
+  await test('nobody can read or write Puff’s answers, their keys or the daily counts from a browser', async () => {
+    // A teacher who could write here could give themselves more questions, or
+    // change what Puff tells every other teacher.
+    for (const as of [parent, learnerA, admin]) {
+      for (const [col, id] of [['puffAnswers', 'answer1'], ['puffQuestionKeys', 'key1'], ['puffUsage', 'learnerA']]) {
+        await assertFails(getDoc(doc(as, col, id)))
+        await assertFails(setDoc(doc(as, col, id), { used: 0 }))
+      }
+    }
+  })
+
   await test('nobody can read or write guardianUnlinkRequests', async () => {
     // Not readable by the child — a request they could delete is a request
     // they could be MADE to delete — and not by the guardian, whose copy

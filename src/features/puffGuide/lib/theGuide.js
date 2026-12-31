@@ -1,5 +1,7 @@
 /** The one guide, with its voice. Made when Puff is first on a page. */
 import { createTalk } from '../../../shared/characters/voice/talk.js'
+import { askPuff, soundOf } from '../../../services/puffAsk.js'
+import { createAsking } from './asking.js'
 import { createGuide } from './guide.js'
 import { createLearned } from './learned.js'
 import { puffPrefs } from './puffPrefs.js'
@@ -27,6 +29,10 @@ export const talk = createTalk(voices, {
 })
 export const learned = createLearned()
 export const theGuide = createGuide({ talk, learned, silent: () => !puffPrefs().aloud })
+export const theAsking = createAsking({
+  guide: theGuide, server: askPuff, silent: () => !puffPrefs().aloud, ready: () => talk.ready?.(),
+  keep: (words, reply) => voices.keep(words, soundOf(reply), reply.seconds),
+})
 /** Fetches the recordings, only for someone who is about to hear them. */
 export function bringVoices({ mode, part }) {
   if (mode === 'corner') voices.bringFirst()

@@ -2597,6 +2597,23 @@ exports.getBlopHello = onCall(
     require('./blopName/blopName').getBlopHelloHandler,
 );
 
+// Puff answers a teacher's question about ZedExams: a saved answer when one
+// fits, or a new one from Claude, said in Puff's own voice. Behind
+// featureFlags.puffAnswersForTeachers; admins always. One function for all of
+// it, so that it takes one share of the project's Cloud Run CPU quota. The
+// rules (limits, matching, what may be saved) are in functions/puffAsk/.
+const elevenLabsApiKeyPuff = defineSecret("ELEVENLABS_API_KEY");
+exports.askPuff = onCall(
+    {
+      region: "us-central1",
+      memory: "512MiB",
+      timeoutSeconds: 120,
+      maxInstances: 5,
+      secrets: [anthropicApiKey, elevenLabsApiKeyPuff],
+    },
+    (request) => require('./puffAsk/puffAsk').askPuffHandler(request, {anthropicApiKey}),
+);
+
 // Website visitor tracker — unauthenticated beacon the SPA POSTs on each
 // route change. Records page-view docs + daily rollups for /admin/visitors.
 // See functions/visitorTracking.js (privacy posture + Firestore shape).

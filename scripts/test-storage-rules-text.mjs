@@ -523,6 +523,13 @@ test('welcome-audio needs only a verified sign-in, and blop-names is closed to e
   assert(/allow read, write:\s*if false;/.test(names) && (names.match(/allow /g) || []).length === 1, 'blop-names must refuse every read and write')
 })
 
+test('puff-answers is closed to every browser: a recording goes out through askPuff only', () => {
+  const start = rules.indexOf('match /puff-answers/{filePath=**}')
+  assert(start >= 0, 'puff-answers match block not found')
+  const body = rules.slice(start, rules.indexOf('match /', start + 10))
+  assert(/allow read, write:\s*if false;/.test(body) && (body.match(/allow /g) || []).length === 1, 'puff-answers must refuse every read and write')
+})
+
 test('teacher-books is closed to every browser: pages go out through apiTeacherBooks only', () => {
   const start = rules.indexOf('match /teacher-books/{filePath=**}')
   assert(start >= 0, 'teacher-books match block not found')

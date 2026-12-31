@@ -252,6 +252,10 @@ const COVERED = [
   'guardianLinkAudit',
   'guardianLinkClaims',
   'guardianUnlinkRequests',
+  // What Puff tells teachers, and how many questions each had today. Server-only.
+  'puffAnswers',
+  'puffQuestionKeys',
+  'puffUsage',
   // Server-only in both directions, admin-readable for support. Its emulator
   // tests are the money path: a learner who could write here could mark their
   // own request paid and unlock without paying.

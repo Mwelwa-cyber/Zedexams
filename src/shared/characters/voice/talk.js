@@ -85,7 +85,7 @@ export function createTalk(voices, { noVoice = () => {}, blocked = () => {}, mut
     player.play()?.then?.(() => { started = true }, () => { /* there was no tap: `blocked` tells when the recording is here */ })
   }
 
-  function playLine(who, words, wait) {
+  function playLine(who, words, wait, recorded) {
     player ??= new window.Audio()
     const lookUp = () => recordingsOf(voices.find, who, sentencesOf(words))
     const mine = { who, clip: player, mouth: '', list: lookUp(), n: 0, asked: false, late: false }
@@ -100,7 +100,10 @@ export function createTalk(voices, { noVoice = () => {}, blocked = () => {}, mut
       const said = list?.[n].line
       const rest = list ? list.slice(n).map((c) => c.words).join(' ') : words
       const coming = () => Boolean(said ? said.coming : voices.coming?.())
-      const instead = () => { if (isMine()) byDevice(who, rest, 0, coming) }
+      const instead = () => {
+        if (!isMine()) return
+        if (recorded) { quietLine(who, rest); cannotSpeak(coming) } else byDevice(who, rest, 0, coming)
+      }
       const url = said?.url()
       if (!url) {
         const waited = (clock() - asked) * 1000
@@ -185,13 +188,18 @@ export function createTalk(voices, { noVoice = () => {}, blocked = () => {}, mut
     else start()
   }
 
-  /** The friend says it. `wait` leaves room for the answer sound first, in milliseconds. */
-  function speak(who, words, wait = 0) {
+  const isRecorded = (who, words) => Boolean(recordingsOf(voices.find, who, sentencesOf(words)))
+  /**
+   * The friend says it. `wait` leaves room for the answer sound first, in milliseconds.
+   * `recorded`: in its own voice or not at all, never in the device's.
+   */
+  function speak(who, words, wait = 0, { recorded = false } = {}) {
     hush()
     if (!partsOf(words).length) return
     speaker = who
     if (muted()) { quietLine(who, words); return }
-    if (recordingsOf(voices.find, who, sentencesOf(words)) || voices.coming?.()) playLine(who, words, wait)
+    if (isRecorded(who, words) || (!recorded && voices.coming?.())) playLine(who, words, wait, recorded)
+    else if (recorded) quietLine(who, words)
     else byDevice(who, words, wait)
   }
 
@@ -256,6 +264,13 @@ export function createTalk(voices, { noVoice = () => {}, blocked = () => {}, mut
   return {
     speak,
     hush,
+    isRecorded,
+    /** Called from a tap, for a recording that comes later than the tap does. */
+    ready() {
+      if (muted() || line) return
+      player ??= new window.Audio()
+      startPlayer()
+    },
     /** True until the line has ended. A silent one ends by the clock, whether or not a face is asking. */
     isTalking() {
       if (line?.silent) wanted(clock())

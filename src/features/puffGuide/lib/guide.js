@@ -15,10 +15,14 @@
  *                  waits until the teacher keeps it or changes it, and it goes along when the teacher
  *                  presses the place of another step
  *         brief    one line, then back to the corner
+ *         answer   what a teacher asked, and what Puff says to it (asking.js): `asked`, `thinking`, `reply`
+ *   own      only Puff's own voice says this line, never the device's
  *   offer    in the corner, for a teacher who seems stuck: the part, and the step to begin with
  *   written  this line is not spoken
  */
 import { LINES } from './lines.js'
+import { ASK } from './askLines.js'
+import { hereIs } from './pageNames.js'
 import { findPlace, isAnswered, isPressed, isSeveral, opensAgain, pageNow, valueOf } from './findPlace.js'
 import { orElse, placeAt, restAt } from './looks.js'
 import { isAway, partAt, partOf } from './partAt.js'
@@ -50,7 +54,7 @@ const ACTS = ['pointerdown', 'keydown', 'wheel', 'touchmove', 'input']
 const MENUS = ['help', 'more', 'menu', 'end', 'rest', 'places', 'asks', 'steps']
 const SAMPLE = 'locked.unlock'
 
-const CORNER = { mode: 'corner', part: null, n: 0, words: '', act: 'done', place: null, scene: null, setupStep: null, paused: false, done: false, missing: false, chosen: false, offer: null, written: false }
+const CORNER = { mode: 'corner', part: null, n: 0, words: '', act: 'done', place: null, scene: null, setupStep: null, paused: false, done: false, missing: false, chosen: false, offer: null, written: false, asked: '', thinking: false, reply: null, own: false }
 
 /**
  * @param {object} o
@@ -93,6 +97,8 @@ export function createGuide({ talk, learned, silent = () => false, doc = () => d
 
   const toRead = (words) => words.split(/\s+/).length * READ
 
+  // An answer, and the lines round it, in Puff's own voice or not at all.
+  const speak = (words) => (state.own ? talk.speak('puff', words, 0, { recorded: true }) : talk.speak('puff', words))
   function say(words, act, next = null) {
     clearTimeout(timer)
     then = next
@@ -101,7 +107,7 @@ export function createGuide({ talk, learned, silent = () => false, doc = () => d
     readBy = Date.now() + (silent() ? toRead(words) : 0)
     from = Date.now()
     share = 0
-    talk.speak('puff', words)
+    speak(words)
     set({ words, act, paused: false, written: false })
   }
   /** A line that is only written: there is nothing to hear, and nothing comes after it. */
@@ -110,6 +116,12 @@ export function createGuide({ talk, learned, silent = () => false, doc = () => d
     then = null
     talk.hush()
     set({ words, act, paused: false, written: true })
+  }
+  /** Aloud when it is recorded, and otherwise only written: then it stays for as long as it takes to read. */
+  function sayIfRecorded(words, act, next = null) {
+    if (!silent() && talk.isRecorded?.('puff', words)) { say(words, act, next); return }
+    write(words, act)
+    if (next) later(Math.max(TO_SEE, toRead(words)), next)
   }
   /** The small lines between the buttons are the same each time, so they are spoken once a day. */
   function sayOnce(name, act) { if (silent() || learned.due(name)) say(LINES[name], act); else write(LINES[name], act) }
@@ -446,6 +458,28 @@ export function createGuide({ talk, learned, silent = () => false, doc = () => d
     },
     noOffer() { talk.hush(); learned.answered(state.offer.part.id, false); set({ offer: null }) },
     more() { set({ mode: 'more' }) },
+
+    /* ── Questions (asking.js) ─────────────────────────────────── */
+
+    think(asked) { clear(); set({ ...CORNER, mode: 'answer', part: stood, asked, thinking: true, own: true }); write(ASK.think, 'ponder') },
+    /** `aloud`: its recording is here. Without that a line is spoken only when it is one of the recorded ones. */
+    answer({ asked, words, act = 'check', reply = {}, aloud = false }) {
+      clear()
+      set({ ...CORNER, mode: 'answer', part: stood, asked, reply, own: true })
+      if (aloud) say(words, act); else sayIfRecorded(words, act)
+    },
+    /** The recording of the answer on the screen has come. */
+    aloud() { if (state.mode === 'answer') say(state.words, state.act) },
+    /** Goes to a page and says its name, then steps aside. No AI and no server. */
+    openPage(id, asked = '') {
+      const part = partOf(id)
+      clear()
+      set({ ...CORNER, mode: 'brief', asked, own: true })
+      go(part.route)
+      sayIfRecorded(hereIs(part), 'key', guide.corner)
+    },
+    stepsOf(id) { clear(); set({ ...CORNER, mode: 'menu', part: partOf(id) }); guide.steps() },
+
     /** Opens a part and says what it is for. */
     explain(id) {
       const part = partOf(id)
@@ -482,7 +516,7 @@ export function createGuide({ talk, learned, silent = () => false, doc = () => d
       talk.hush()
       clearTimeout(timer)
       lost = false
-      talk.speak('puff', words)
+      speak(words)
       then = kept
       set({ paused: false, written: false })
     },
@@ -491,7 +525,7 @@ export function createGuide({ talk, learned, silent = () => false, doc = () => d
       if (state.mode === 'look') { const s = LOOK[state.scene]; say(state.words, state.act, s.then ? () => scene(s.then) : null) } else step(state.n)
     },
     /** The sound was turned on or off. */
-    soundChanged() { if (state.words && !silent()) guide.again(); else talk.hush() },
+    soundChanged() { if (state.mode === 'answer') { talk.hush(); return } if (state.words && !silent()) guide.again(); else talk.hush() },
   }
   return guide
 }

@@ -52,6 +52,7 @@ const LIMITED = [
     file: "visualAiHandlers.js",
     check: 'action: "extractClassListPages"',
   },
+  {name: "askPuff", file: "puffAsk/puffAsk.js", check: 'action: "askPuff"'},
   {name: "checkShortAnswer", file: "quizAiHandlers.js", check: 'action: "checkShortAnswer"'},
   {name: "explainAnswer", file: "quizAiHandlers.js", check: 'action: "explainAnswer"'},
   {name: "editQuizQuestion", file: "quizAiHandlers.js", check: 'action: "editQuizQuestion"'},

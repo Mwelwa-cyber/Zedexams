@@ -134,3 +134,31 @@ describe('the lessons and Blop, who do not wait as long', () => {
     expect(told).toEqual(['blocked'])
   })
 })
+
+describe('an answer of Puff’s, in its own voice or not at all', () => {
+  const OWN = { recorded: true }
+  it('is never read by the device, whether there is no recording or it does not play', async () => {
+    pack = null
+    const { talk, told } = make({ ...PUFF, listComing: () => true })
+    press(() => talk.speak('puff', 'Open Assessments.', 0, OWN))
+    await pass(20000)
+    expect(talk.isRecorded('puff', 'Open Assessments.')).toBe(false)
+    expect(told).toEqual([])
+    pack = { coming: false, url: 'blob:a' }
+    press(() => talk.speak('puff', 'Open Assessments.', 0, OWN))
+    players[0].onerror()
+    await pass(3000)
+    expect(told).toEqual(['heard', 'unheard', 'noVoice'])
+    expect(spoken).toEqual([])
+  })
+  it('plays when it comes long after the press that asked for it', async () => {
+    pack = null
+    const { talk, told } = make(PUFF)
+    press(() => talk.ready())
+    await pass(9000)
+    pack = { coming: false, url: 'blob:a' }
+    talk.speak('puff', 'Open Assessments.', 0, OWN)
+    await pass(100)
+    expect(told).toEqual(['heard'])
+  })
+})

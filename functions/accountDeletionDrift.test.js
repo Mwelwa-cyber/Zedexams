@@ -57,6 +57,14 @@ function parseTopLevelCollections(src) {
 // consciously classified, so it does not fail the guard, but it is flagged for
 // an owner decision.
 const RETAINED = new Map([
+  ["puffAnswers",
+    "Puff's saved answers about ZedExams: a plain question, its answer and " +
+    "the page it is about, given to every teacher who asks the same. No uid " +
+    "is written, and a question that names somebody is never saved " +
+    "(functions/puffAsk). A teacher's daily count is `puffUsage`, which IS purged"],
+  ["puffQuestionKeys",
+    "A sha256 of a question's key words and the id of the saved answer that " +
+    "fits it. No uid and none of the words"],
   ["surveys",
     "An in-app survey an ADMIN wrote — a title, a short message, who it is " +
     "for and its questions. Shared by every learner or teacher it is sent " +

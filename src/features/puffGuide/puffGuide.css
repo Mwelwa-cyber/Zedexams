@@ -38,6 +38,24 @@
 .puff-panel .puff-keys button { flex: 1 1 auto; min-width: 0; min-height: 46px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; padding: 2px 4px; border-radius: 10px; font-size: 12.5px; line-height: 1.2; font-weight: 500; color: var(--zt-text-muted, #5b6270); }
 .puff-panel .puff-keys .is-strong { color: var(--zt-accent-text, #0b6b7d); font-weight: 600; }
 
+/* A question to Puff. */
+.puff-asked { width: fit-content; max-width: 84%; margin: 0 0 8px auto; padding: 7px 13px; border-radius: 16px 16px 4px 16px; background: #d8eef2; color: #07333c; font-size: 15px; line-height: 1.4; overflow-wrap: anywhere; }
+.puff-bubble.is-thinking { animation: puff-think 1.2s ease-in-out infinite; }
+@keyframes puff-think { 50% { opacity: .55; } }
+.puff-ask { margin: 8px 0 0; }
+.puff-ask__box { display: flex; align-items: flex-end; gap: 4px; padding: 2px; border: 1.5px solid #8a94a6; border-radius: 26px; background: var(--zt-card, #fff); }
+.puff-ask__box:focus-within { border-color: var(--puff); box-shadow: 0 0 0 3px rgba(106, 27, 154, .18); }
+.puff-panel .puff-ask textarea { display: block; flex: 1; min-width: 0; width: auto; height: 46px; max-height: 118px; min-height: 0; margin: 0; padding: 11px 0 11px 16px; border: 0; outline: 0; box-shadow: none; resize: none; background: none; color: inherit; font: inherit; font-size: 16px; line-height: 24px; }
+.puff-ask textarea::placeholder { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--zt-text-muted, #5b6270); opacity: 1; }
+.puff-panel .puff-ask button { flex: none; display: flex; align-items: center; justify-content: center; width: 46px; height: 46px; padding: 0; border-radius: 50%; }
+.puff-panel .puff-ask__mic { color: var(--puff); }
+.puff-panel .puff-ask__mic.is-on { background: var(--puff); color: #fff; animation: puff-think 1.4s infinite; }
+.puff-panel .puff-ask__send { background: var(--zt-accent-deep, #0b6b7d); color: var(--zt-on-accent, #fff); }
+.puff-panel .puff-ask__send:disabled { opacity: .5; cursor: default; }
+.puff-ask__note { min-height: 20px; margin: 5px 4px 0; font-size: 13.5px; line-height: 20px; font-weight: 500; text-align: center; color: var(--zt-text-muted, #5b6270); }
+.puff-ask__note.is-none { color: #8a3b00; }
+.puff-ask__note.is-mic { color: var(--puff); }
+
 /* The light. Presses go through it. */
 .puff-spot { position: fixed; z-index: 1250; border-radius: 14px; border: 2px solid #fff; box-shadow: 0 0 0 200vmax rgba(6, 20, 34, .45); pointer-events: none; }
 .puff-spot.is-done { border: 4px solid #2fbf71; }
@@ -46,6 +64,11 @@
 html.zx-kb-open { --puff-room: 0px !important; }
 .tshell-root > main { padding-bottom: var(--puff-room, 0px); }
 @media (max-width: 1023px) {
+  /* The keyboard takes the lower half: Puff goes to the top, with only what is needed to write. */
+  .puff-panel.is-typing, .puff-panel.is-typing[data-up] { top: calc(10px + env(safe-area-inset-top, 0px)); bottom: auto; max-height: none; }
+  .puff-panel.is-typing :is(.puff-answers, .puff-keys, .puff-asked) { display: none; }
+  .puff-panel.is-typing .puff-say__puff { width: 56px; height: 56px; }
+  .puff-panel.is-typing .puff-bubble { min-height: 44px; max-height: 92px; overflow: auto; align-items: flex-start; }
   .studio-theme .tset-tp-modal__overlay { padding-bottom: var(--puff-room, 0px); }
   .studio-theme .tset-tp-modal__overlay > .tset-tp-modal { max-height: calc(100% - 12px); }
 }
@@ -105,4 +128,4 @@ html.zx-kb-open { --puff-room: 0px !important; }
   .puff-corner { right: 14px; width: 76px; height: 76px; }
   .puff-offer { right: 100px; }
 }
-@media (prefers-reduced-motion: reduce) { .puff-corner, .puff-offer { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .puff-corner, .puff-offer, .puff-bubble.is-thinking, .puff-panel .puff-ask__mic.is-on { animation: none; } }

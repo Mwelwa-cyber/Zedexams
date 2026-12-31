@@ -146,7 +146,7 @@ async function getSubscription() {
  * back from — never throws, because the caller's fallback (Google) is a better
  * outcome for a learner than an error.
  */
-async function synthesize({text, voiceId, modelId = "eleven_multilingual_v2", stability, similarityBoost} = {}) {
+async function synthesize({text, voiceId, modelId = "eleven_multilingual_v2", stability, similarityBoost, outputFormat} = {}) {
   if (!text || !voiceId) {
     return {configured: isConfigured(), ok: false, error: "text and voiceId are required."};
   }
@@ -154,7 +154,8 @@ async function synthesize({text, voiceId, modelId = "eleven_multilingual_v2", st
   if (Number.isFinite(Number(stability))) voiceSettings.stability = Number(stability);
   if (Number.isFinite(Number(similarityBoost))) voiceSettings.similarity_boost = Number(similarityBoost);
 
-  const r = await elFetch(`/text-to-speech/${encodeURIComponent(voiceId)}`, {
+  const format = outputFormat ? `?output_format=${encodeURIComponent(outputFormat)}` : "";
+  const r = await elFetch(`/text-to-speech/${encodeURIComponent(voiceId)}${format}`, {
     method: "POST",
     accept: "audio/mpeg",
     timeoutMs: SYNTH_TIMEOUT_MS,

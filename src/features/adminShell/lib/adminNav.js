@@ -228,6 +228,7 @@ export const ADMIN_NAV_SECTIONS = [
           { to: '/admin/settings', label: 'Settings', keywords: 'config flags feature toggles maintenance close site switch off' },
           { to: '/admin/account', label: 'My account', keywords: 'my password security two factor two step sign in mfa authenticator notifications appearance theme colour night dark accessibility own profile' },
           { to: '/admin/voice', label: 'Voice & speech', keywords: 'tts text to speech elevenlabs google credits audio read aloud pronunciation cache' },
+          { to: '/admin/puff-answers', label: 'Puff’s answers', keywords: 'puff guide questions teachers ask answers saved correct remove limit microphone voice' },
           { to: '/admin/app-check', label: 'App Check', keywords: 'recaptcha play integrity security' },
         ],
       },

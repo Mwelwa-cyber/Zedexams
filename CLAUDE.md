@@ -1199,6 +1199,25 @@ It takes the place of the silent welcome card and the five-step tour, for those 
 - A page can help Puff: `data-puff-sample` (a tool that is only a sample on this plan),
   `data-puff-step` (which step of the setup is open).
 
+### Puff answers teachers' questions (2026-12-31)
+
+`functions/puffAsk`, `src/features/puffGuide`, `src/features/puffAnswers`. The whole of it, with the
+costs and the lines that wait for a recording: `docs/puff-answers.md`.
+
+- **Off for teachers** until Admin › Settings › Developer › "Puff answers teachers' questions"
+  (`featureFlags.puffAnswersForTeachers`); "Puff guides teachers" has to be on too. Admins can always ask.
+- **Opening a page never uses AI** (the owner's rule), nor the server, nor a question: the browser
+  matches the page's name in `lib/pageNames.js`. A new part needs its names there.
+- New answers a day: Free 5, trial 20, Pro 20, Max 50, from midnight in Zambia, counted in a transaction
+  before the AI is asked. A saved answer never counts and goes on at the limit. All of it is at the top of
+  `functions/puffAsk/askCore.js`, each number once.
+- **The same question gets the saved answer.** `meaningCore.js` decides by the words; the AI may only add
+  to that, and `canBeSame` checks it. Keep it strict: a wrong answer is worse than one more new one.
+- Puff answers only from `puffFacts.json`: after a change in `parts.js`, run `npm run puff:facts`.
+- Never save who asked, a question that names somebody, or any sound of a teacher.
+- Its own lines round a question (`lib/askLines.js`) are written only, until they are recorded in Puff's
+  voice. No other voice may read them or an answer (`recorded` in `voice/talk.js`).
+
 ### Blop welcomes a new learner aloud (2026-12-30)
 
 `src/features/blopWelcome`. Blop walks in beside the grade question (`/setup`), asks once on Home
