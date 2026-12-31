@@ -158,6 +158,7 @@ test('what Puff says when there is no answer', async () => {
   assert.doesNotMatch((await says({ status: 'limit', plan: 'pro', left: 0 })).words, /Pro/, 'only Free hears of a bigger plan')
   assert.equal((await says({ status: 'off', left: 3 })).words, ASK.off)
   assert.equal((await says({ status: 'unsure', left: 3 })).reply.part, 'help')
+  assert.deepEqual((await says({ status: 'unsure', part: 'schemes', left: 3 })).reply, { part: 'help', near: 'schemes' }, 'the page it knows comes first')
   const rests = await says({ status: 'resting', until: '1 January', left: 3 })
   assert.deepEqual([rests.words, rests.reply.until], [ASK.resting, '1 January'])
   assert.equal((await says(null)).words, ASK.later)

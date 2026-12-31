@@ -51,6 +51,10 @@ Only what stands in `functions/puffAsk/puffFacts.json`, which `npm run puff:fact
 (`src/features/puffGuide/lib/parts.js`). Change a part there and run it again; `test:puff-pages` fails until then. A saved
 answer whose part has changed is marked "Page changed" in the admin list.
 
+An answer is said only when it is short: 6 sentences and 480 letters at most. A right answer that is longer is asked for
+once more, shorter. If it is still too long, its first steps are kept and Puff offers to show the rest step by step, but
+only when nothing except steps is left out. When Puff is not sure but knows the page, it offers that page first.
+
 ## Lines that wait for a recording
 
 Until these are recorded they are only written, never read by another voice. Record them in Puff's voice (`VOICE` in

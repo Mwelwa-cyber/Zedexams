@@ -301,6 +301,68 @@ test("a teacher's words cannot change Puff's rules", async () => {
   }
 });
 
+/* ── A right answer that is too long ─────────────────────────────── */
+
+const HOW = {
+  "lesson-plans": "How do I create a lesson plan?", "assessment-papers": "How do I set a paper?", "schemes": "How do I make a scheme of work?",
+  "weekly-focus": "How do I make a weekly forecast?", "class-timetable": "How do I make a class timetable?", "class-list": "How do I add a class list?",
+};
+/** Every step of a part, one after another: all of it true, and far too long. */
+const everyStep = (id) => FACTS.find((p) => p.id === id).steps.join(" ");
+const inSentences = (text) => text.split(/(?<=[.!?])\s+/).length;
+
+test("'how do I create a lesson plan': too long is asked once more, and the shorter one is said and saved", async () => {
+  const short = "Open Lesson Plans and choose your class, your subject and how long your lesson is. Then choose the topic and the subtopic. Press Generate lesson plan and wait while it is written.";
+  const reply = {verdict: "answer", question: "How do I create a lesson plan?", part: "lesson-plans", uses: ["lesson-plans"], personal: false};
+  const w = world({ai: ({tooLong}) => ({...reply, answer: tooLong ? short : everyStep("lesson-plans")})});
+  const got = await w.ask("how do I create a lesson plan", {}, "lesson-plans");
+  assert.deepEqual([got.status, got.words, got.part, got.left], ["answer", short, "lesson-plans", 4], "and it counts as one");
+  assert.deepEqual(w.asked.map((a) => a.tooLong), [undefined, everyStep("lesson-plans")]);
+  assert.equal((await w.ask("How can I make lesson plans?", {uid: "teacher-2"})).words, short);
+  assert.equal(w.asked.length, 2);
+});
+
+test("every part with many steps gets an answer, though the AI never makes it shorter", async () => {
+  const many = FACTS.filter((p) => core.faultIn(p.steps.join(" "), FACTS) === "long").map((p) => p.id);
+  assert.ok(many.length >= 6 && many.includes("lesson-plans"), many.join());
+  for (const id of many) {
+    const question = HOW[id] || `How do I use ${FACTS.find((p) => p.id === id).name}?`;
+    const w = world({ai: () => ({verdict: "answer", question, answer: everyStep(id), part: id, uses: [id], personal: false})});
+    const got = await w.ask(question, {}, id);
+    assert.equal(w.asked.length, 2, id);
+    if (got.status === "unsure") {
+      // Something that a teacher must know stood in what would be left out.
+      assert.equal(got.part, id);
+      continue;
+    }
+    assert.equal(got.status, "answer", id);
+    assert.ok(got.words.length <= core.MOST_IN_ANSWER && inSentences(got.words) <= 6, id);
+    assert.ok(everyStep(id).startsWith(got.words.replace(" I can show you the rest step by step.", "")), `${id}: ${got.words}`);
+  }
+});
+
+test("the shorter one that fails leaves the first one, cut", async () => {
+  let n = 0;
+  const w = world({ai: () => {
+    if (n++) throw new Error("no net");
+    return {verdict: "answer", question: "How do I create a lesson plan?", answer: everyStep("lesson-plans"), part: "lesson-plans", uses: ["lesson-plans"], personal: false};
+  }});
+  assert.match((await w.ask("how do I create a lesson plan")).words, /^Choose the curriculum\. .* I can show you the rest step by step\.$/);
+});
+
+test("nothing that a teacher must know is cut away, and a long answer passes every other check", () => {
+  const steps = "Open Lesson Plans and choose your class. Choose your subject. Choose the topic. Choose the subtopic. Press Next: Check. Press Generate lesson plan.";
+  assert.ok(core.cutShort(steps, "lesson-plans", FACTS));
+  for (const end of ["You can only do this on Max.", "Do not close the page.", "Other teachers can copy your saved plans."]) {
+    assert.equal(core.cutShort(`${steps} ${end}`, "lesson-plans", FACTS), null, end);
+  }
+  assert.equal(core.cutShort(steps, null, FACTS), null, "no page, no steps to show");
+  const long = everyStep("lesson-plans");
+  assert.equal(core.faultIn(long, FACTS), "long");
+  assert.equal(core.faultIn(`${long} It costs 7391 kwacha.`, FACTS), "number");
+  assert.equal(core.faultIn(`${long} Go to www.bad.example now.`, FACTS), "marks");
+});
+
 test("a question has letters and is not too long", async () => {
   for (const bad of ["", "   ", "??!", "12345", "a".repeat(301), null, {a: 1}]) await assert.rejects(world().ask(bad), BadRequest);
 });

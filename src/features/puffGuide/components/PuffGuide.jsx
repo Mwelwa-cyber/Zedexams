@@ -77,13 +77,16 @@ function Key({ icon: Icon, onClick, strong = false, children }) {
 /** The buttons under what Puff says to a question. */
 function repliesFor({ part: here, thinking, reply }, openPicker) {
   if (thinking || !reply) return []
-  const about = reply.part && partOf(reply.part)
   if (reply.plans) return [['See the plans', () => guide.openPage('subscription'), true]]
   if (reply.list) return [['See all the pages', openPicker, true]]
   if (reply.again) return [['Ask again', () => asking.ask(reply.again, here?.id), true]]
-  if (!about) return []
-  if (about.id !== here?.id) return [[`Open ${about.name}`, () => guide.openPage(about.id), true]]
-  return about.steps.length ? [['Show me step by step', () => guide.stepsOf(about.id), true]] : []
+  // Not sure, but it knows the page: that one first, and a person in Help & Support beside it.
+  return [reply.near, reply.part].flatMap((id) => {
+    const about = id && partOf(id)
+    if (!about) return []
+    if (about.id !== here?.id) return [[`Open ${about.name}`, () => guide.openPage(about.id)]]
+    return about.steps.length ? [['Show me step by step', () => guide.stepsOf(about.id)]] : []
+  }).map(([label, what], i) => [label, what, i === 0])
 }
 
 /** The buttons under the bubble: [words, what it does, main?]. Two at most once a part is picked. */

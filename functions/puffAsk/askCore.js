@@ -115,13 +115,16 @@ Choose one verdict:
 
 The answer:
 - two to four short sentences, 350 letters at most, in simple English that a busy teacher can listen to
+- when the facts have many steps, do not say them one after another: put the choices together in one sentence, and end with the button that finishes it
 - say first what to do, and use the names of pages and buttons exactly as the facts write them
 - it is read aloud: no lists, no symbols, no headings, no links, no addresses, no numbers that are not in the facts
 - it is saved and given to other teachers who ask the same. So it must hold for everybody: no name of a person or a school, no phone number, nothing about one learner, no "you said"
 - a part of the menu is reached by its name in the menu. Never promise anything the facts do not say
 
+When the data has "tooLong", it is your own last answer to this question: right, but too long to listen to. Answer again in four short sentences. Leave out the small things, never something that a teacher must know first.
+
 "question" is the teacher's question in one plain, short sentence, as any teacher might ask it, with no name, number or other detail about a person or a school.
-"part" is the id of the page the teacher should open for this, or "none".
+"part" is the id of the page the teacher should open for this, or "none". Give it with "unsure" too, when the question is plainly about one page.
 "uses" are the ids of all the parts your answer was taken from.
 "personal" is true when the answer only fits this one teacher.
 
@@ -149,7 +152,7 @@ const toolFor = (facts) => ({
 });
 
 /** What is sent. The facts stand in the part that Anthropic keeps for five minutes. */
-function askFor({question, page, facts, near}) {
+function askFor({question, page, facts, near, tooLong}) {
   const at = facts.find((p) => p.id === page);
   return {
     model: MODEL,
@@ -162,6 +165,7 @@ function askFor({question, page, facts, near}) {
       question,
       ...(at ? {pageOnTheScreen: at.name} : {}),
       savedQuestions: near.map((a, i) => ({number: i + 1, question: a.question})),
+      ...(tooLong ? {tooLong} : {}),
     })}],
   };
 }
@@ -203,21 +207,53 @@ function strange(text, facts) {
 const tidy = (text) => String(text ?? "").replace(/\s+/g, " ").trim();
 const NOT_SPOKEN = /[*_#`<>{}[\]|\\^~=]|https?:|www\.|\S@\S|\.(?:com|org|net|zm)\b|\d{5,}/i;
 const MOST_IN_ANSWER = 480;
+const MOST_SENTENCES = 6;
+const sentencesIn = (text) => text.match(/.+?[.!?]+(?=\s|$)/g)?.map((s) => s.trim()) || [];
 
 /**
  * Why this may not be said, or null. The AI was asked for all of it; this is
  * for the time when it does not listen, or when a teacher's words talked it
  * into something: most words of a true answer stand on ZedExams' own pages.
+ * "long" comes last: nothing else is wrong with that one, and it can be made shorter.
  */
 function faultIn(answer, facts) {
-  if (answer.length < 12 || answer.length > MOST_IN_ANSWER) return "length";
+  if (answer.length < 12) return "length";
   if (NOT_SPOKEN.test(answer)) return "marks";
-  if ((answer.match(/[.!?](?=\s|$)/g) || []).length > 6) return "sentences";
   const {words} = vocabularyOf(facts);
   if (wordsOf(answer).some((w) => /^\d+$/.test(w) && !words.has(w))) return "number";
   const all = new Set(wordsOf(answer));
   const odd = strange(answer, facts);
-  return odd.length > 3 && odd.length / all.size > 0.15 ? "not from the facts" : null;
+  if (odd.length > 3 && odd.length / all.size > 0.15) return "not from the facts";
+  return answer.length > MOST_IN_ANSWER || sentencesIn(answer).length > MOST_SENTENCES ? "long" : null;
+}
+
+const THE_REST = "I can show you the rest step by step.";
+/** What says that something is not so, or not for everybody: that is never left out. */
+const LIMITS = /\b(?:not|never|only|but|unless|except|cannot|without|before|careful)\b|n['\u2019]t\b/i;
+/**
+ * The beginning of an answer that is too long, or null when it cannot be cut
+ * safely. Only steps of the page may be left out, and Puff offers to show them:
+ * the button for that stands under every answer of a page with steps.
+ */
+function cutShort(answer, part, facts) {
+  const steps = facts.find((p) => p.id === part)?.steps || [];
+  const all = sentencesIn(answer);
+  const kept = [];
+  for (const s of all) {
+    if (kept.length === MOST_SENTENCES - 2 || [...kept, s, THE_REST].join(" ").length > MOST_IN_ANSWER) break;
+    kept.push(s);
+  }
+  if (!steps.length || kept.length < 2) return null;
+  // It begins as a step of this page does ("Choose", "Press"), and its words are the ones of the steps.
+  const begins = (s) => wordsOf(s.replace(/^(?:then|next|now|finally|last|after that),? /i, ""))[0];
+  const known = new Set(wordsOf(steps.join(" ")).map(stem));
+  const starts = new Set(steps.flatMap(sentencesIn).map(begins));
+  const isAStep = (s) => {
+    const own = [...new Set(wordsOf(s))].filter((w) => !COMMON.has(w));
+    return !LIMITS.test(s) && starts.has(begins(s)) && own.filter((w) => known.has(stem(w))).length >= own.length * 0.6;
+  };
+  const short = [...kept, THE_REST].join(" ");
+  return all.slice(kept.length).every(isAStep) && !faultIn(short, facts) ? short : null;
 }
 
 /** Words of the teacher's own question that ZedExams never uses, such as a name: they may not be kept. */
@@ -229,6 +265,7 @@ function carriesOver(question, kept, facts) {
 /**
  * The AI's reply as something to act on.
  *   {verdict: 'same', id} | {verdict: 'answer', answer, question, part, uses, keep} | {verdict: 'off'} | {verdict: 'unsure', part}
+ *   {verdict: 'long', ...the same as an answer}: right, but it has to be shorter before it is said
  * `keep` false: it may be shown to this teacher, but not saved.
  */
 function readReply(raw, {question, page, facts, near}) {
@@ -247,14 +284,14 @@ function readReply(raw, {question, page, facts, near}) {
   if (r?.verdict !== "answer") return {verdict: "unsure", part};
   const answer = tidy(r.answer);
   const fault = faultIn(answer, facts);
-  if (fault) return {verdict: "unsure", part, fault};
+  if (fault && fault !== "long") return {verdict: "unsure", part, fault};
   const uses = [...new Set([...(Array.isArray(r.uses) ? r.uses : []), part])].filter((id) => facts.some((p) => p.id === id));
   const plain = tidy(r.question);
   const keep = r.personal !== true && !tookOut(question) && uses.length > 0 && !hangs(plain) &&
     plain.length >= 5 && plain.length <= 160 && !NOT_SPOKEN.test(plain) && strange(plain, facts).length <= 2 &&
     // What was asked and what is kept as the question have to be one thing, or the next teacher gets a wrong answer.
     (hangs(question) ? Boolean(page) : canBeSame(question, plain)) && !carriesOver(question, `${plain} ${answer}`, facts);
-  return {verdict: "answer", answer, question: plain, part, uses, keep};
+  return {verdict: fault || "answer", answer, question: plain, part, uses, keep};
 }
 
 /* ── The voice ───────────────────────────────────────────────────── */
@@ -294,6 +331,6 @@ function settleVoice(counts, {key, ok, nowMs}) {
 
 module.exports = {
   A_DAY, SAVED_AT_LIMIT, COUNTS, UNCOUNTED_A_DAY, VOICE, VOICE_LIMITS, MODEL, SWITCH, TOOL, MOST_LETTERS, MOST_IN_ANSWER,
-  cleanQuestion, dayOf, today, leftOf, take, settle, factsNow, partText, markOf, askFor, nearest, faultIn, strange, readReply,
+  cleanQuestion, dayOf, today, leftOf, take, settle, factsNow, partText, markOf, askFor, nearest, faultIn, cutShort, strange, readReply,
   voiceKey, voicePath, reserveVoice, settleVoice, keyOf, readQuestion,
 };
