@@ -13,12 +13,14 @@ import {
 } from '../../../shared/utils/welcomeFirstWinCore'
 import { capture } from '../../../utils/analytics'
 import { TeacherSetup } from '../../teacherSettings'
+import { NOTES } from '../lib/askLines'
 import { goesOnAlone } from '../lib/guide'
 import { LINES, firstNameOf, withName } from '../lib/lines'
-import { isAway, placesOf } from '../lib/partAt'
+import { isAway, partOf, placesOf } from '../lib/partAt'
 import { setPuffPref } from '../lib/puffPrefs'
-import { bringVoices, learned, onVoiceTrouble, theGuide as guide } from '../lib/theGuide'
-import { usePuffPrefs } from '../lib/usePuff'
+import { bringVoices, learned, onVoiceTrouble, talk, theAsking as asking, theGuide as guide } from '../lib/theGuide'
+import { usePuffAnswers, usePuffPrefs } from '../lib/usePuff'
+import PuffAsk from './PuffAsk'
 import PuffFigure, { PuffResting } from './PuffFigure'
 import PuffPicker from './PuffPicker'
 import PuffSpot from './PuffSpot'
@@ -26,6 +28,7 @@ import '../puffGuide.css'
 
 const LESSON_PLAN = '/teacher/lesson-plans/new'
 const BOTTOM_BARS = '.lpw-nav, .studio-sticky-bar, .quiz-action-bar'
+const ASKS = ['help', 'menu', 'end', 'rest', 'answer'] // where the box for a question is
 const FIRST_WORDS = 2500 // the page comes first
 const TROUBLE = {
   late: 'Puff’s voice is on its way. You can read the words here.',
@@ -71,9 +74,22 @@ function Key({ icon: Icon, onClick, strong = false, children }) {
   )
 }
 
+/** The buttons under what Puff says to a question. */
+function repliesFor({ part: here, thinking, reply }, openPicker) {
+  if (thinking || !reply) return []
+  const about = reply.part && partOf(reply.part)
+  if (reply.plans) return [['See the plans', () => guide.openPage('subscription'), true]]
+  if (reply.list) return [['See all the pages', openPicker, true]]
+  if (reply.again) return [['Ask again', () => asking.ask(reply.again, here?.id), true]]
+  if (!about) return []
+  if (about.id !== here?.id) return [[`Open ${about.name}`, () => guide.openPage(about.id), true]]
+  return about.steps.length ? [['Show me step by step', () => guide.stepsOf(about.id), true]] : []
+}
+
 /** The buttons under the bubble: [words, what it does, main?]. Two at most once a part is picked. */
 function answersFor(state, { navigate, openPicker, isAdmin }) {
   const { mode, part } = state
+  if (mode === 'answer') return repliesFor(state, openPicker)
   const steps = ['Step by step', guide.steps, true]
   const pick = ['Pick a part of ZedExams', openPicker]
   const another = ['Another part', openPicker]
@@ -130,6 +146,9 @@ export default function PuffGuide() {
   const state = useSyncExternalStore(guide.subscribe, guide.getState, guide.getState)
   const [picking, setPicking] = useState(false)
   const [trouble, setTrouble] = useState('') // why Puff is not heard (lib/theGuide.js), or ''
+  const [typing, setTyping] = useState(false) // in the box for a question
+  const heard = useSyncExternalStore(asking.subscribe, asking.getState, asking.getState)
+  const mayAsk = usePuffAnswers()
   const [covered, setCovered] = useState(false) // a dialog of the page is open
   const panel = useRef(null)
   const saved = useRef(false)
@@ -138,7 +157,7 @@ export default function PuffGuide() {
 
   // Before the page is looked at: what a teacher has learned is kept for each person.
   const uid = currentUser?.uid
-  useLayoutEffect(() => { learned.use(uid) }, [uid])
+  useLayoutEffect(() => { learned.use(uid); asking.use(uid) }, [uid])
   useLayoutEffect(() => guide.connect(navigate, () => at.current), [navigate])
   const byBack = useNavigationType() === 'POP'
   useEffect(() => { guide.moved({ byBack }) }, [pathname, search, byBack])
@@ -184,7 +203,7 @@ export default function PuffGuide() {
   useEffect(() => {
     if (was.current.on !== on) {
       if (on) { if (guide.getState().mode === 'corner') guide.brief('on', 'done') } else guide.brief('off')
-    } else if (was.current.aloud !== aloud) guide.soundChanged()
+    } else if (was.current.aloud !== aloud) { guide.soundChanged(); if (aloud) asking.hear() }
     was.current = { on, aloud }
   }, [on, aloud])
 
@@ -283,19 +302,26 @@ export default function PuffGuide() {
   const chips = mode === 'places'
   // Something is filled in there already: it is the teacher's to keep or to change.
   const keeps = inSteps && state.chosen && !state.done && !state.missing
+  const asks = mayAsk && ASKS.includes(mode)
+  const { thinking, reply } = state
+  // An answer has a recording. The lines round it have one only once they are recorded.
+  const canHearIt = !state.own || Boolean(reply?.id) || Boolean(!thinking && talk.isRecorded?.('puff', state.words))
   const pairs = answers.length === 2 && (mode === 'menu' || mode === 'end')
   return (
     <>
       {setup}
       {picker}
       {state.place && !picking && <PuffSpot panel={panel} done={state.done} />}
-      <section className={`puff-panel zx-hide-on-keyboard${mode === 'setup' ? ' is-low' : ''}`} data-puff="" aria-label="Puff, your guide" ref={panel}>
+      <section className={`puff-panel${typing ? ' is-typing' : ' zx-hide-on-keyboard'}${mode === 'setup' ? ' is-low' : ''}`} data-puff="" aria-label="Puff, your guide" ref={panel}>
+        {state.asked && <p className="puff-asked">{state.asked}</p>}
         <div className="puff-say">
           <PuffFigure act={state.act} said={words} className="puff-say__puff" />
-          <p className="puff-bubble" role="status" aria-live="polite">{words}</p>
+          <p className={`puff-bubble${thinking ? ' is-thinking' : ''}`} role="status" aria-live="polite">{words}</p>
         </div>
         {inSteps && <p className="puff-count">Step {state.n + 1} of {part.steps.length}</p>}
         {inSteps && state.missing && !state.done && <p className="puff-note">I can’t see this on the page now. Do the step before it first, or press Next.</p>}
+        {reply?.until && <p className="puff-note">New questions open again on {reply.until}.</p>}
+        {reply?.id && aloud && NOTES[heard.voice] && <p className="puff-note">{NOTES[heard.voice]}</p>}
         {trouble && aloud && !state.written && <p className="puff-note">{TROUBLE[trouble]}</p>}
         {keeps && <p className="puff-note">Filled in already. Keep it, or change it.</p>}
         {answers.length > 0 && (
@@ -305,11 +331,12 @@ export default function PuffGuide() {
             ))}
           </div>
         )}
+        {asks && <PuffAsk page={part?.id ?? null} busy={thinking} onTyping={setTyping} />}
         {mode !== 'brief' && (
           <div className="puff-keys">
             {pauses && (state.paused ? <Key icon={Play} strong onClick={guide.goOn}>Go on</Key> : <Key icon={Pause} onClick={guide.pause}>Pause</Key>)}
             {inSteps && state.n > 0 && <Key icon={ArrowLeft} onClick={guide.back}>Back</Key>}
-            <Key icon={RotateCcw} onClick={guide.again}>{state.written ? 'Hear it' : 'Hear again'}</Key>
+            {canHearIt && <Key icon={RotateCcw} onClick={reply?.id ? asking.hear : guide.again}>{state.written ? 'Hear it' : 'Hear again'}</Key>}
             {!inSteps && <Key icon={aloud ? Volume2 : VolumeX} onClick={() => setPuffPref('aloud', !aloud)}>{aloud ? 'Sound on' : 'Sound off'}</Key>}
             {((inSteps && !keeps) || (mode === 'look' && pauses)) && <Key icon={ArrowRight} strong onClick={guide.next}>Next</Key>}
             {mode === 'help' && <Key icon={Ellipsis} onClick={guide.more}>More</Key>}

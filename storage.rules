@@ -653,6 +653,13 @@ service firebase.storage {
       allow read, write: if false;
     }
 
+    // ── puff-answers: Puff's saved answers in its voice (2026-12) ────
+    // Nobody reads or lists these from a browser: a recording goes out as the
+    // answer of askPuff (functions/puffAsk), which also makes it.
+    match /puff-answers/{filePath=**} {
+      allow read, write: if false;
+    }
+
     // ── teacher-books: ZedExams' own books (2026-12) ─────────────────
     // Nobody reads or writes these from a browser, an admin included. A page is
     // part of a paid book, and a download link would open it for whoever holds

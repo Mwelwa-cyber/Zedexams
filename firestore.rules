@@ -3567,6 +3567,20 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
+    // ── Puff's answers (2026-12, functions/puffAsk) ──
+    // SERVER-ONLY. askPuff gives a teacher one answer at a time and admins the
+    // list. A page that could write here could put words in Puff's mouth for
+    // every teacher, or give itself more questions a day.
+    match /puffAnswers/{answerId} {
+      allow read, write: if false;
+    }
+    match /puffQuestionKeys/{keyId} {
+      allow read, write: if false;
+    }
+    match /puffUsage/{uid} {
+      allow read, write: if false;
+    }
+
     // ── guardianUnlinkRequests (a child asking to remove a guardian) ──
     //
     // SERVER-ONLY. Written by requestGuardianUnlink, read by support. Not

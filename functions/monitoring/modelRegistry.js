@@ -60,7 +60,8 @@ const MODEL_REGISTRY = Object.freeze([
     model: "claude-haiku-4-5",
     usedBy: "the Haiku-primary teacher tools (flashcards, worksheet, rubric, " +
       "suggest-answer, revise-question, question regeneration, section " +
-      "revision, lesson count), picture naming and the image safety gate",
+      "revision, lesson count), picture naming, the image safety gate and " +
+      "Puff's answers to teachers",
   },
   {
     provider: "anthropic",

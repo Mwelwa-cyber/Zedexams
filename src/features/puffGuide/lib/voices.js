@@ -4,7 +4,11 @@
  * sound of a part only when that part is asked about, then kept on the device.
  */
 import { createVoices } from '../../../services/friendVoices.js'
+import { keyOf, sentencesOf } from '../../../shared/characters/voice/linesCore.js'
+import { trackOf } from '../../../shared/characters/voice/mouths.js'
 import { GUIDE, WELCOME } from './voices/welcome.js'
+
+const MOST_KEPT = 12
 
 /**
  * @param {() => Promise<Record<string, {packs: string[], lines: object}>>} [load] the list of the parts' recordings
@@ -13,6 +17,7 @@ import { GUIDE, WELCOME } from './voices/welcome.js'
 export function createPuffVoices(load = () => import('./voices/parts.js').then((m) => m.default), make = createVoices) {
   const sets = { guide: GUIDE, welcome: WELCOME }
   const made = new Map()
+  const kept = new Map() // the answers that were just heard (lib/asking.js), by their words
   let last = null // the part that was asked about: a line that two parts share is taken from its sound
   let listed = null
   let here = false
@@ -41,8 +46,15 @@ export function createPuffVoices(load = () => import('./voices/parts.js').then((
     bringPart(part) { last = part; return bring(part, 'shared') },
     /** The list of the parts' lines is still on its way: a line that is not found yet may be in it. */
     coming: () => Boolean(listed) && !here,
+    /** An answer to a teacher's question, whose recording came from the server. The last few are kept. */
+    keep(words, audio, seconds) {
+      const url = URL.createObjectURL(audio)
+      kept.set(keyOf(words), { mouth: trackOf(sentencesOf(words), seconds), coming: false, url: () => url })
+      if (kept.size > MOST_KEPT) { const [first] = kept.keys(); URL.revokeObjectURL(kept.get(first).url()); kept.delete(first) }
+    },
     /** Looking for a line also brings its sound, and brings it again when it did not come before. */
     find(who, key) {
+      if (kept.has(key)) return kept.get(key)
       const has = (id) => Boolean(sets[id]?.lines[who]?.[key])
       const id = [last, 'guide', 'welcome', ...Object.keys(sets)].find((s) => s && has(s))
       if (id) voicesOf(id).bring()

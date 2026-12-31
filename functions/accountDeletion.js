@@ -43,6 +43,8 @@ const UID_DOC_COLLECTIONS = [
   "usageMeters", // + periods subcollection
   "notifications", // + feed subcollection
   "questionBankFavourites", // + items subcollection
+  // How many new answers Puff gave this teacher today. Doc id is the uid.
+  "puffUsage",
   "badges",
   "dailyStreaks",
   "duelQueue", // live-challenge matchmaking entry (grade + queue time), doc id is the uid

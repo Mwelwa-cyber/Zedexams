@@ -24,6 +24,7 @@ const SETTING = {
   'featureFlags.universalDrafts': 'studio drafts',
   'featureFlags.booksForTeachers': 'books open to teachers',
   'featureFlags.puffForTeachers': 'Puff guides teachers',
+  'featureFlags.puffAnswersForTeachers': 'Puff answers teachers’ questions',
 }
 const shown = (v) => {
   if (v === true) return 'on'

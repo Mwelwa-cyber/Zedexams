@@ -233,6 +233,7 @@ async function main() {
     // Blop's recorded lines, and one learner's name in its voice.
     await uploadBytes(ref(st, 'welcome-audio/seed.mp3'), PDF_BYTES, { contentType: 'audio/mpeg' })
     await uploadBytes(ref(st, 'blop-names/seed.mp3'), PDF_BYTES, { contentType: 'audio/mpeg' })
+    await uploadBytes(ref(st, 'puff-answers/seed.mp3'), PDF_BYTES, { contentType: 'audio/mpeg' })
     // A single-file mark scheme, named the way uploadPaperPdf names one
     // (`{paperId}/mark-scheme-{filename}`) — the fixture the P0 entitlement
     // gate now applies to specifically, once the question paper itself is
@@ -685,6 +686,13 @@ async function main() {
       await assertFails(getBytes(ref(storage, 'blop-names/seed.mp3')))
       await assertFails(uploadBytes(ref(storage, 'blop-names/spoof.mp3'), PDF_BYTES, { contentType: 'audio/mpeg' }))
       await assertFails(uploadBytes(ref(storage, 'welcome-audio/spoof.mp3'), PDF_BYTES, { contentType: 'audio/mpeg' }))
+    }
+  })
+
+  await test('nobody can read or change Puff’s recorded answers from a browser', async () => {
+    for (const storage of [learnerAStorage, teacherAStorage, adminStorage]) {
+      await assertFails(getBytes(ref(storage, 'puff-answers/seed.mp3')))
+      await assertFails(uploadBytes(ref(storage, 'puff-answers/spoof.mp3'), PDF_BYTES, { contentType: 'audio/mpeg' }))
     }
   })
 
