@@ -75,14 +75,19 @@ function asDoc(value) {
   }
 }
 
-/** What the studio's own nodes hold: a formula, a fraction, a sum set out in columns, a number in a base. */
-const NODE_WORDS = ["latex", "whole", "num", "den", "operator", "lines", "answer", "number", "base"];
+/** What the studio's own nodes hold: a formula, a sum set out in columns, a number in a base. */
+const NODE_WORDS = ["latex", "operator", "lines", "answer", "number", "base"];
+
+/** The words of one node that is not text. A fraction reads as it is typed: 1 1/2. */
+function nodeWords({num, den, whole, ...attrs}) {
+  const held = NODE_WORDS.map((k) => attrs[k]).filter((v) => v != null && String(v) !== "").map((v) => ` ${[v].flat().join("/")}/`);
+  return [...(num == null && den == null ? [] : [` ${whole || ""} ${num == null ? "" : num}/${den == null ? "" : den}`]), ...held].join("");
+}
 
 /** Every word and formula of a document. Not its pictures: the bank keeps its own copy of those. */
 function docWords(node) {
   if (!node || typeof node !== "object") return "";
-  const held = NODE_WORDS.map((k) => (node.attrs || {})[k]).filter((v) => v != null && String(v) !== "").map((v) => ` ${[v].flat().join("/")}/`);
-  return [node.text || "", ...held, ...(node.content || []).map(docWords), node.type === "text" ? "" : " "].join("");
+  return [node.text || "", nodeWords(node.attrs || {}), ...(node.content || []).map(docWords), node.type === "text" ? "" : " "].join("");
 }
 
 /**
@@ -190,4 +195,4 @@ function findSharedParts(rows, papers) {
   return out;
 }
 
-module.exports = {sharedPartOf, askKey, paperQuestion, findSharedParts};
+module.exports = {sharedPartOf, asDoc, docWords, plain, askKey, paperQuestion, findSharedParts};
