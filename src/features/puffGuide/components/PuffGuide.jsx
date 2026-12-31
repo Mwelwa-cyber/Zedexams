@@ -1,5 +1,5 @@
 import { Suspense, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
-import { useLocation, useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate, useNavigationType } from 'react-router-dom'
 import { ArrowLeft, ArrowRight, Ellipsis, Pause, Play, RotateCcw, Volume2, VolumeX, X } from 'lucide-react'
 import { useAuth } from '../../../contexts/AuthContext'
 import useConsentAnswered from '../../../shared/hooks/useConsentAnswered'
@@ -14,10 +14,10 @@ import {
 import { capture } from '../../../utils/analytics'
 import { TeacherSetup } from '../../teacherSettings'
 import { goesOnAlone } from '../lib/guide'
-import { firstNameOf, withName } from '../lib/lines'
+import { LINES, firstNameOf, withName } from '../lib/lines'
 import { isAway, placesOf } from '../lib/partAt'
 import { setPuffPref } from '../lib/puffPrefs'
-import { bringVoices, onVoiceTrouble, theGuide as guide } from '../lib/theGuide'
+import { bringVoices, learned, onVoiceTrouble, theGuide as guide } from '../lib/theGuide'
 import { usePuffPrefs } from '../lib/usePuff'
 import PuffFigure, { PuffResting } from './PuffFigure'
 import PuffPicker from './PuffPicker'
@@ -78,6 +78,8 @@ function answersFor(state, { navigate, openPicker, isAdmin }) {
   const pick = ['Pick a part of ZedExams', openPicker]
   const another = ['Another part', openPicker]
   if (mode === 'help') {
+    // What this teacher has heard already is not in front any more, but it can always be asked for again.
+    if (part && !isAway(part) && learned.knows(part.id)) return [steps, [`Explain ${part.name} again`, () => guide.explain(part.id)], pick]
     return [
       part && [part.id === 'home' ? 'Explain this page' : `Explain ${part.name}`, () => guide.explain(part.id), true],
       part ? pick : [...pick, true],
@@ -87,6 +89,7 @@ function answersFor(state, { navigate, openPicker, isAdmin }) {
   if (mode === 'more') {
     return [
       ['Go over my profile', guide.setup],
+      ['Show me where things are', guide.lookAround],
       ['See the welcome again', guide.welcome],
       // An admin's own Settings are the learner ones, which have no Puff in them.
       isAdmin ? ['Turn Puff off', () => setPuffPref('on', false)] : ['Turn Puff off', () => { guide.corner(); navigate('/settings/puff') }],
@@ -133,7 +136,12 @@ export default function PuffGuide() {
   const at = useRef({ pathname, search })
   at.current = { pathname, search }
 
+  // Before the page is looked at: what a teacher has learned is kept for each person.
+  const uid = currentUser?.uid
+  useLayoutEffect(() => { learned.use(uid) }, [uid])
   useLayoutEffect(() => guide.connect(navigate, () => at.current), [navigate])
+  const byBack = useNavigationType() === 'POP'
+  useEffect(() => { guide.moved({ byBack }) }, [pathname, search, byBack])
   useEffect(() => onVoiceTrouble(setTrouble), [])
   const { mode, part } = state
   const words = withName(state.words, firstNameOf(userProfile?.displayName || currentUser?.displayName))
@@ -254,9 +262,18 @@ export default function PuffGuide() {
   if (quiet) {
     if (!on || covered) return null
     return (
-      <button type="button" className="puff-corner zx-hide-on-keyboard" data-puff="" aria-label="Puff, your guide" onClick={guide.help}>
-        <PuffResting className="puff-corner__puff" />
-      </button>
+      <>
+        {state.offer && (
+          <div className="puff-offer zx-hide-on-keyboard" data-puff="" role="status">
+            <p>{LINES.offer}</p>
+            <button type="button" className="puff-main" onClick={guide.takeOffer}>Yes, show me</button>
+            <button type="button" onClick={guide.noOffer}>No, thanks</button>
+          </div>
+        )}
+        <button type="button" className="puff-corner zx-hide-on-keyboard" data-puff="" aria-label="Puff, your guide" onClick={guide.help}>
+          <PuffResting className="puff-corner__puff" />
+        </button>
+      </>
     )
   }
 
@@ -279,7 +296,7 @@ export default function PuffGuide() {
         </div>
         {inSteps && <p className="puff-count">Step {state.n + 1} of {part.steps.length}</p>}
         {inSteps && state.missing && !state.done && <p className="puff-note">I can’t see this on the page now. Do the step before it first, or press Next.</p>}
-        {trouble && aloud && <p className="puff-note">{TROUBLE[trouble]}</p>}
+        {trouble && aloud && !state.written && <p className="puff-note">{TROUBLE[trouble]}</p>}
         {keeps && <p className="puff-note">Filled in already. Keep it, or change it.</p>}
         {answers.length > 0 && (
           <div className={`puff-answers${chips ? ' is-chips' : ''}${pairs ? ' is-pairs' : ''}`}>
@@ -292,7 +309,7 @@ export default function PuffGuide() {
           <div className="puff-keys">
             {pauses && (state.paused ? <Key icon={Play} strong onClick={guide.goOn}>Go on</Key> : <Key icon={Pause} onClick={guide.pause}>Pause</Key>)}
             {inSteps && state.n > 0 && <Key icon={ArrowLeft} onClick={guide.back}>Back</Key>}
-            <Key icon={RotateCcw} onClick={guide.again}>Hear again</Key>
+            <Key icon={RotateCcw} onClick={guide.again}>{state.written ? 'Hear it' : 'Hear again'}</Key>
             {!inSteps && <Key icon={aloud ? Volume2 : VolumeX} onClick={() => setPuffPref('aloud', !aloud)}>{aloud ? 'Sound on' : 'Sound off'}</Key>}
             {((inSteps && !keeps) || (mode === 'look' && pauses)) && <Key icon={ArrowRight} strong onClick={guide.next}>Next</Key>}
             {mode === 'help' && <Key icon={Ellipsis} onClick={guide.more}>More</Key>}

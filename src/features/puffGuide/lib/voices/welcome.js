@@ -2,7 +2,7 @@
 // lines: who says it, the words, then [which pack, first byte, last byte, the mouth 25 times a second].
 // The packs are in the locked Storage folder note-audio/, like the lessons' (services/friendVoices.js).
 export const GUIDE = {
-  packs: ['puff-guide-1-b6457249.mp3'],
+  packs: ['puff-guide-1-b6457249.mp3', 'puff-guide-2-47710293.mp3'],
   lines: {
     puff: {
       'im here what would you like': [0, 0, 9549, 'raxfxjxloaoaqjqjtrtrtrtoigrarararararararabibnrzpjrspixhrpbjpmxkxixhxfrara'],
@@ -13,6 +13,8 @@ export const GUIDE = {
       'no problem ill stay quiet in this corner press me whenever you want help': [0, 77553, 102438, 'rapipjhuhyhyhsraoaijhyhyoaoapjtltjtioarararararaxgxjxjpivdpitqxkrabgbjbnxixixiplraxjxjpkpkxhvdqeqehphsihpiphthtgrararararararararaoaijtptlvdraoatptobjbktotnphtitmqetmiiraxirsbiblbnrzpkphqftmtmtlpgrarara'],
       'all right im off you can bring me back here in settings': [0, 102438, 123219, 'rarnrwrzrzpmijijxlxjxgqeqerararararaxhxkxkoaoahxhuhqhmrarararararararararaxgxhbgqgrvrtoaihxhqgoatptmoaoarzrzruraraqftktltkifraraxfxhpjpivdtmtrtrtophxexerarararararara'],
       'im back press me whenever you want help': [0, 123219, 137952, 'raxfxjxkoaoaoaoarzrzrtrararararararararararaoaijtrtntkvdoaoatptobkbltotlpgtjqetntliiraxirrbibmbnrzpkpiqgtmtntmpgrarara'],
+      'you know this part already what would you like to do here': [1, 0, 18621, 'raraxfxhrqbjqjpmrzrzbnrapixjxivdrararrrzrzijpkrzrzrxpkpkiixgxfxfpiphxerararararararararabibnrzpjbnbnpjxjrrpmxlxkqfpihtpipkhxhwhvqiqitptqtptltjierarara'],
+      'want me to show you how': [1, 18621, 25794, 'rabhblrzrwpjoatqplhwvertrzbnxkxkrtbiqirzrzrwbjbhrarara'],
     },
   },
 }

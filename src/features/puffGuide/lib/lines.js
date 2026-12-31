@@ -31,6 +31,8 @@ export const LINES = {
   places: 'What are you looking for? Press its name, and I will put a light on it.',
   asks: 'What would you like to know?',
   more: 'That is how it works. What would you like now?',
+  known: 'You know this part already. What would you like to do here?',
+  offer: 'Want me to show you how?',
 }
 
 const TITLES = /^(mr|mrs|ms|miss|dr|sir|madam|tr|teacher|rev|fr|sr|bro)\.?$/i

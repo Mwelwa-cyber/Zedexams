@@ -1,6 +1,6 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { useState } from 'react'
-import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
+import { Link, MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const auth = vi.hoisted(() => ({ now: {} }))
@@ -19,12 +19,13 @@ vi.mock('../../shared/characters/voice/talk.js', () => ({
 vi.mock('../../services/friendVoices.js', () => ({ createVoices: (sets) => ({ bring: async () => { brought.push(...sets[0].packs) }, find: () => null }) }))
 
 const { default: PuffGuide } = await import('./components/PuffGuide')
-const { theGuide } = await import('./lib/theGuide')
+const { learned, theGuide } = await import('./lib/theGuide')
 const { setPuffPref } = await import('./lib/puffPrefs')
 const { usePuffAvailable } = await import('./lib/usePuff')
 const { findPlace, isChosen, pageNow } = await import('./lib/findPlace')
 const { createLamp } = await import('./lib/lamp')
 const { LINES } = await import('./lib/lines')
+const { createLearned } = await import('./lib/learned')
 const { partOf } = await import('./lib/partAt')
 const { PARTS } = await import('./lib/parts')
 
@@ -42,6 +43,7 @@ function show(path, studio = null) {
     <MemoryRouter initialEntries={[path]}>
       <div className="tshell-root"><main><Routes><Route path="*" element={studio} /></Routes></main></div>
       <Where />
+      <nav><Link to="/teacher/generate/weekly-forecast">Weekly Forecast</Link><Link to="/teacher/generate/scheme-of-work">Schemes of Work</Link><Link to="/teacher">Home</Link></nav>
       <PuffGuide />
     </MemoryRouter>,
   )
@@ -59,6 +61,7 @@ const Scheme = () => (
 beforeEach(() => {
   vi.useFakeTimers()
   localStorage.clear()
+  learned.use(null)
   auth.now = OLD
   talk.said = []; talk.talking = false; talk.share = 0
   window.CSS ??= {}
@@ -252,6 +255,144 @@ describe('Puff in the corner', () => {
   })
 })
 
+describe('Puff and another studio', () => {
+  const open = (name) => { fireEvent.click(screen.getByRole('link', { name })); pass(400) }
+  it('goes along with its box open, explains a new part once, and then only on request', () => {
+    show('/teacher/generate/scheme-of-work', <Scheme />)
+    press('Puff, your guide'); press('Explain Schemes of Work'); pass(2000)
+    open('Weekly Forecast')
+    expect(bubble()).toBe(partOf('weekly-focus').what)
+    pass(2000)
+    talk.said.length = 0
+    open('Schemes of Work')
+    expect(bubble()).toBe(LINES.known)
+    expect(talk.said).toEqual([LINES.known]) // and that only once a day
+    open('Weekly Forecast')
+    expect(bubble()).toBe(LINES.known)
+    expect(talk.said).toEqual([LINES.known])
+    open('Schemes of Work')
+    act(() => talk.tell.late())
+    expect(document.querySelector('.puff-note')).toBeNull() // no voice is awaited for a line that is only written
+    press('Explain Schemes of Work again')
+    expect(talk.said).toEqual([LINES.known, partOf('schemes').what])
+  })
+  it('leaves the steps of the studio that was left', () => {
+    show('/teacher/generate/scheme-of-work', <Scheme />)
+    press('Puff, your guide'); press('Explain Schemes of Work'); press('Step by step')
+    open('Weekly Forecast')
+    expect(screen.queryByText(/^Step \d/)).toBeNull()
+    expect(bubble()).toBe(partOf('weekly-focus').what)
+  })
+  it('stays with its steps when the button it asked for opens the page, or the page opens by itself', () => {
+    show('/teacher/generate/scheme-of-work', <div><Scheme /><Link to="/teacher/library">Open it</Link></div>)
+    press('Puff, your guide'); press('Explain Schemes of Work'); press('Step by step')
+    pass(9000)
+    act(() => theGuide.connect(() => {}, () => ({ pathname: '/teacher/library', search: '' })))
+    expect(screen.getByText('Step 1 of 8')).toBeInTheDocument()
+  })
+  it('says nothing by itself from its corner', () => {
+    show('/teacher/generate/scheme-of-work', <Scheme />)
+    open('Weekly Forecast')
+    expect(talk.said).toEqual([])
+    press('Puff, your guide')
+    expect(screen.getByRole('button', { name: 'Explain Weekly Forecast' })).toBeInTheDocument()
+  })
+  it('speaks its small lines once a day', () => {
+    show('/teacher')
+    press('Puff, your guide'); press('Close'); press('Puff, your guide')
+    expect(talk.said).toEqual([LINES.help])
+    expect(bubble()).toBe(LINES.help)
+    press('Hear it')
+    expect(talk.said).toEqual([LINES.help, LINES.help])
+    press('Close')
+    vi.setSystemTime(Date.now() + 26 * 3600000)
+    press('Puff, your guide')
+    expect(talk.said).toHaveLength(3)
+  })
+  it('remembers for each person who signs in on the device', () => {
+    learned.use('a'); learned.learn('schemes', 'what'); learned.use('b')
+    expect(learned.knows('schemes')).toBe(false)
+    learned.use('a')
+    expect(learned.knows('schemes')).toBe(true)
+  })
+})
+
+describe('a teacher who is stuck', () => {
+  const offer = () => screen.queryByText(LINES.offer)
+  const start = () => show('/teacher/generate/scheme-of-work', <Scheme />)
+  it('is offered help on a form that stays empty, without a sound, and is shown the first empty box', () => {
+    start()
+    pass(30000)
+    expect(offer()).toBeNull()
+    pass(17000)
+    expect(offer()).toBeInTheDocument()
+    expect(talk.said).toEqual([])
+    press('Yes, show me')
+    expect(bubble()).toBe('Choose your class.')
+  })
+  it('hears the offer only soon after Puff was heard, and never with the sound off', () => {
+    start()
+    act(() => talk.tell.heard())
+    pass(46000)
+    expect(talk.said).toEqual([LINES.offer])
+    cleanup(); pass(4000); localStorage.clear(); learned.use(null); talk.said.length = 0
+    start()
+    act(() => { talk.tell.heard(); setPuffPref('aloud', false) })
+    pass(46000)
+    expect(offer()).toBeInTheDocument()
+    expect(talk.said).toEqual([])
+  })
+  it('is left alone while working, and once it is filled in', () => {
+    start()
+    for (let i = 0; i < 6; i += 1) { fireEvent.wheel(document.body); pass(20000) }
+    expect(offer()).toBeNull()
+    document.getElementById('g').value = 'G5'; document.getElementById('s').value = 'M'
+    pass(120000)
+    expect(offer()).toBeNull()
+  })
+  it('is not asked again after a no, nor every time', () => {
+    start()
+    pass(46000); press('No, thanks'); pass(300000)
+    expect(offer()).toBeNull()
+    vi.setSystemTime(Date.now() + 3 * 86400000); pass(100000)
+    expect(offer()).toBeNull()
+  })
+  it('loses the offer when the form is begun, or after a minute, and has it once a day', () => {
+    start()
+    pass(46000)
+    expect(offer()).toBeInTheDocument()
+    fireEvent.input(document.getElementById('g'), { target: { value: 'G5' } }); pass(200)
+    expect(offer()).toBeNull()
+    pass(200000)
+    expect(offer()).toBeNull()
+    vi.setSystemTime(Date.now() + 86400000); pass(46000)
+    expect(offer()).toBeInTheDocument()
+    pass(61000)
+    expect(offer()).toBeNull()
+  })
+  it('is not offered what they do alone', () => {
+    start()
+    fireEvent.click(screen.getByRole('button', { name: 'Review term topics' }))
+    expect(learned.knows('schemes', 'steps')).toBe(false) // it is not the last button
+    page('<div class="tshell-root"></div>')
+    learned.learn('schemes', 'steps')
+    pass(100000)
+    expect(offer()).toBeNull()
+  })
+  it('gets three offers a day at the most, and none for a month after three noes', () => {
+    let time = 100 * 86400000
+    const one = createLearned({ now: () => time })
+    one.use('x')
+    for (const id of ['a', 'b', 'c']) { expect(one.mayOffer(id)).toBe(true); one.offered(id); one.answered(id, false) }
+    expect(one.mayOffer('d')).toBe(false)
+    time += 2 * 86400000
+    expect(one.mayOffer('d')).toBe(false)
+    time += 30 * 86400000
+    expect(one.mayOffer('d')).toBe(true)
+    expect(one.mayOffer('a')).toBe(false)
+  })
+})
+
 describe('Puff’s voice on a slow network', () => {
   const note = () => document.querySelector('.puff-note')?.textContent
   it('says that it is on its way, or did not come, and takes that back as soon as Puff is heard', () => {
@@ -283,7 +424,7 @@ describe('Puff’s voice on a slow network', () => {
     pass(2000)
     expect(brought).toEqual([])
     pass(1000)
-    expect(brought).toEqual([expect.stringMatching(/^puff-guide-/)])
+    expect(brought).toEqual([expect.stringMatching(/^puff-guide-1-/), expect.stringMatching(/^puff-guide-2-/)])
     brought.length = 0
     act(() => setPuffPref('aloud', false))
     pass(9000)

@@ -15,6 +15,8 @@
  *                  waits until the teacher keeps it or changes it, and it goes along when the teacher
  *                  presses the place of another step
  *         brief    one line, then back to the corner
+ *   offer    in the corner, for a teacher who seems stuck: the part, and the step to begin with
+ *   written  this line is not spoken
  */
 import { LINES } from './lines.js'
 import { findPlace, isAnswered, isPressed, isSeveral, opensAgain, pageNow, valueOf } from './findPlace.js'
@@ -40,17 +42,24 @@ const READ = 330 // for each word, when nothing is heard
 const WAITS_FOR_PAGE = 2500 // then Puff says that the place is not here
 
 const ANSWERS = ['select', 'choice', 'box', 'toggle'] // what a teacher fills in, and what may be filled in already
+const OPENED = 3000 // a page that comes this soon after a press was opened by it
+const IDLE = 45000 // so long without a touch on a form that is still empty: Puff offers its help
+const OFFER_STAYS = 60000
+const LISTENS = 300000 // so long after Puff was heard its offer is spoken too. Otherwise a class may be listening.
+const ACTS = ['pointerdown', 'keydown', 'wheel', 'touchmove', 'input']
+const MENUS = ['help', 'more', 'menu', 'end', 'rest', 'places', 'asks', 'steps']
 const SAMPLE = 'locked.unlock'
 
-const CORNER = { mode: 'corner', part: null, n: 0, words: '', act: 'done', place: null, scene: null, setupStep: null, paused: false, done: false, missing: false, chosen: false }
+const CORNER = { mode: 'corner', part: null, n: 0, words: '', act: 'done', place: null, scene: null, setupStep: null, paused: false, done: false, missing: false, chosen: false, offer: null, written: false }
 
 /**
  * @param {object} o
  * @param {{speak: Function, hush: Function, isTalking: () => boolean}} o.talk
  * @param {() => boolean} o.silent  nothing is heard, because the sound is off. For one line that is not heard: unheard()
+ * @param {ReturnType<import('./learned.js').createLearned>} o.learned  what this teacher knows already
  * @param {() => Document} [o.doc]
  */
-export function createGuide({ talk, silent = () => false, doc = () => document }) {
+export function createGuide({ talk, learned, silent = () => false, doc = () => document }) {
   let state = CORNER
   let go = () => {} // to another page
   let here = () => ({ pathname: '/', search: '' })
@@ -71,6 +80,12 @@ export function createGuide({ talk, silent = () => false, doc = () => document }
   let timer = 0
   let beat = 0
   let leaving = 0
+  let stood = null // the part whose page the teacher is on
+  let pressedAt = 0 // the last press on the page,
+  let asAsked = false // and whether it was on what Puff had asked for
+  let actedAt = 0 // the last sign of the teacher
+  let offeredAt = 0
+  let heardAt = -Infinity
   const listeners = new Set()
 
   const set = (next) => { state = { ...state, ...next }; listeners.forEach((tell) => tell()) }
@@ -87,8 +102,17 @@ export function createGuide({ talk, silent = () => false, doc = () => document }
     from = Date.now()
     share = 0
     talk.speak('puff', words)
-    set({ words, act, paused: false })
+    set({ words, act, paused: false, written: false })
   }
+  /** A line that is only written: there is nothing to hear, and nothing comes after it. */
+  function write(words, act) {
+    clearTimeout(timer)
+    then = null
+    talk.hush()
+    set({ words, act, paused: false, written: true })
+  }
+  /** The small lines between the buttons are the same each time, so they are spoken once a day. */
+  function sayOnce(name, act) { if (silent() || learned.due(name)) say(LINES[name], act); else write(LINES[name], act) }
 
   /* ── The light ───────────────────────────────────────────────── */
 
@@ -139,6 +163,7 @@ export function createGuide({ talk, silent = () => false, doc = () => document }
 
   function tick() {
     look()
+    if (state.mode === 'corner') watch()
     if (state.mode === 'setup') followSetup()
     if (then && !state.paused && !talk.isTalking() && Date.now() >= readBy) {
       const next = then
@@ -203,14 +228,19 @@ export function createGuide({ talk, silent = () => false, doc = () => document }
   }
 
   function onClick(e) {
-    if (state.mode !== 'steps' || !(e.target instanceof Element) || e.target.closest('[data-puff]')) return
+    if (!(e.target instanceof Element) || e.target.closest('[data-puff]')) return
+    pressedAt = Date.now()
+    asAsked = false
+    if (state.mode === 'corner') onOwn(e.target)
+    if (state.mode !== 'steps') return
     const page = pageNow(doc(), inBars())
     const mine = isPressed(el, e.target)
     const alike = !mine && [...(looks ?? [])].some((name, i) => i % 2 === 0 && state.part.places[name] && isPressed(findPlace(page, state.part.places[name]), e.target))
     // In a part of the page that is only shown there may be the box of another step.
     const other = mine && (kindOf() === 'button' || ANSWERS.includes(kindOf())) ? null : !alike && stepOf(e.target)
-    if (other && (!mine || (other.answer && other.found !== el && el.contains(other.found)))) { goTo(other); return }
+    if (other && (!mine || (other.answer && other.found !== el && el.contains(other.found)))) { asAsked = true; goTo(other); return }
     if (!mine && !alike) return
+    asAsked = true
     if (state.done) {
       // Still at it: the teacher is not hurried on. The click that comes with a change is not another one.
       if (!ANSWERS.includes(kindOf()) || Date.now() - doneAt < 300) return
@@ -244,8 +274,46 @@ export function createGuide({ talk, silent = () => false, doc = () => document }
     if (state.mode === 'steps' && !state.done && el === e.target && kindOf() === 'box' && el.value?.trim() && el.value !== before) done()
   }
 
+  /* ── A teacher who works alone, or is stuck ──────────────────── */
+
+  /** The first box or choice of this part that is on the page and still empty. */
+  function emptyStep(part) {
+    const page = pageNow(doc())
+    return part.steps.findIndex(([name, , how]) => {
+      const kind = part.places[name][0]
+      if (how === 'go' || !['select', 'choice', 'box'].includes(kind)) return false
+      const found = findPlace(page, part.places[name])
+      return found && !found.disabled && !isAnswered(found, kind)
+    })
+  }
+  /** Whoever presses the last button of the steps without Puff knows how it goes. */
+  function onOwn(target) {
+    const last = stood?.steps.filter(([name, , how]) => how !== 'go' && stood.places[name][0] === 'button').at(-1)
+    if (last && isPressed(findPlace(pageNow(doc()), stood.places[last[0]]), target)) learned.learn(stood.id, 'steps')
+  }
+  function watch() {
+    if (state.offer) { if (Date.now() - offeredAt > OFFER_STAYS) set({ offer: null }); return }
+    if (doc().hidden || !stood || isAway(stood) || Date.now() - actedAt < IDLE) return
+    actedAt = Date.now() // it is looked at once in a while, not at every beat
+    if (!learned.mayOffer(stood.id) || doc().querySelector('[aria-modal=true], [data-puff-sample]')) return
+    const n = emptyStep(stood)
+    if (n < 0) return
+    offeredAt = Date.now()
+    learned.offered(stood.id)
+    set({ offer: { part: stood, n } })
+    if (!silent() && Date.now() - heardAt < LISTENS) talk.speak('puff', LINES.offer)
+  }
+  function onAct(e) {
+    if (e.target instanceof Element && e.target.closest('[data-puff]')) return
+    actedAt = Date.now()
+    if (e.type === 'keydown' && e.key === 'Enter') { pressedAt = actedAt; asAsked = false }
+    // Whoever begins to fill it in needs no offer.
+    if (state.offer && e.type === 'input') { talk.hush(); set({ offer: null }) }
+  }
+
   function start() {
     if (beat) return
+    ACTS.forEach((how) => doc().addEventListener(how, onAct, { capture: true, passive: true }))
     beat = setInterval(tick, BEAT)
     // In the capture phase: a button may be gone from the page once its own click has been handled.
     doc().addEventListener('click', onClick, true)
@@ -255,6 +323,8 @@ export function createGuide({ talk, silent = () => false, doc = () => document }
   function stop() {
     clearInterval(beat)
     beat = 0
+    stood = null
+    ACTS.forEach((how) => doc().removeEventListener(how, onAct, { capture: true }))
     doc().removeEventListener('click', onClick, true)
     doc().removeEventListener('change', onChange, true)
     doc().removeEventListener('focusout', onLeaveBox, true)
@@ -289,8 +359,9 @@ export function createGuide({ talk, silent = () => false, doc = () => document }
   const next = () => step(state.n + 1)
   function ending() {
     clear()
+    learned.learn(state.part.id, 'steps')
     set({ mode: 'end', place: null, chosen: false })
-    say(LINES.more, 'done')
+    sayOnce('more', 'done')
   }
 
   /* ── The setup and the look around ───────────────────────────── */
@@ -325,6 +396,7 @@ export function createGuide({ talk, silent = () => false, doc = () => document }
       clearTimeout(leaving)
       go = navigate
       here = where
+      guide.moved()
       start()
       // The shell comes back within a moment when a teacher goes to another page. If not, they have left.
       return () => { go = () => {}; leaving = setTimeout(() => { guide.corner(); stop() }, 3000) }
@@ -333,9 +405,11 @@ export function createGuide({ talk, silent = () => false, doc = () => document }
     lit: () => lamp,
     /** The line that Puff says now is not heard after all: there has to be time to read it. */
     unheard() { lost = true; readBy = Math.max(readBy, from + toRead(saying)) },
+    /** Puff's voice is heard now. */
+    heard() { heardAt = Date.now() },
     destroy() { clear(); clearTimeout(leaving); stop(); listeners.clear() },
     /** Says one of its lines over what is on the screen. */
-    say(name) { clear(); say(LINES[name], 'ponder') },
+    say(name) { clear(); sayOnce(name, 'ponder') },
 
     corner() { clear(); set(CORNER) },
     brief(name, act = 'remember') { clear(); set({ ...CORNER, mode: 'brief' }); say(LINES[name], act, guide.corner) },
@@ -344,7 +418,33 @@ export function createGuide({ talk, silent = () => false, doc = () => document }
     /** The profile is saved: on to a lesson plan with everything filled in. `early`: nursery or reception. */
     setupSaved({ early = false } = {}) { scene('plan', early ? LINES.planEce : LINES.plan) },
     lookAround() { scene('planning') },
-    help() { clear(); set({ ...CORNER, mode: 'help', part: partAt(here().pathname, here().search) }); say(LINES.help, 'done') },
+    help() { clear(); set({ ...CORNER, mode: 'help', part: partAt(here().pathname, here().search) }); sayOnce('help', 'done') },
+    /**
+     * The teacher is on another page. With its box open Puff goes along: to a part that is new to this
+     * teacher with its explanation, to another one with a question.
+     */
+    moved({ byBack = false } = {}) {
+      const part = partAt(here().pathname, here().search)
+      if (part === stood) return
+      stood = part
+      actedAt = Date.now()
+      if (state.offer) set({ offer: null })
+      if (!part || !MENUS.includes(state.mode) || state.part === part) return
+      // A page that opens by itself, or by the very button Puff asked for, is still part of the same work.
+      if (!byBack && (asAsked || Date.now() - pressedAt > OPENED)) return
+      if (!learned.knows(part.id)) { guide.explain(part.id); return }
+      clear()
+      set({ ...CORNER, mode: 'help', part })
+      sayOnce('known', 'done')
+    },
+    takeOffer() {
+      const { part, n } = state.offer
+      learned.answered(part.id, true)
+      clear()
+      set({ ...CORNER, mode: 'steps', part })
+      step(n)
+    },
+    noOffer() { talk.hush(); learned.answered(state.offer.part.id, false); set({ offer: null }) },
     more() { set({ mode: 'more' }) },
     /** Opens a part and says what it is for. */
     explain(id) {
@@ -354,12 +454,13 @@ export function createGuide({ talk, silent = () => false, doc = () => document }
       if (!isAway(part) && partAt(pathname, search)?.id !== id) go(part.route)
       set({ ...CORNER, mode: 'menu', part })
       say(part.what, 'done', () => {
+        learned.learn(id, 'what')
         const more = isSample() ? sampleWords(part) : part.fills
         if (more) say(more, 'remember')
       })
     },
-    menu() { clear(); set({ mode: 'menu', place: null }); say(LINES.asks, 'ponder') },
-    list(mode) { clear(); set({ mode, place: null }); say(mode === 'places' ? LINES.places : LINES.asks, 'ponder') },
+    menu() { clear(); set({ mode: 'menu', place: null }); sayOnce('asks', 'ponder') },
+    list(mode) { clear(); set({ mode, place: null }); sayOnce(mode === 'places' ? 'places' : 'asks', 'ponder') },
     /** One box or button, or one question: the light on it, and its words. */
     tell(name, words) {
       clear()
@@ -370,6 +471,7 @@ export function createGuide({ talk, silent = () => false, doc = () => document }
     },
     steps() {
       clear()
+      learned.learn(state.part.id, 'what')
       if (isSample()) { point(state.part.places[SAMPLE]); say(sampleWords(state.part), 'remember') } else step(0)
     },
     next() { clear(); if (state.mode === 'look') scene(LOOK[state.scene].then ?? 'finish'); else next() },
@@ -382,7 +484,7 @@ export function createGuide({ talk, silent = () => false, doc = () => document }
       lost = false
       talk.speak('puff', words)
       then = kept
-      set({ paused: false })
+      set({ paused: false, written: false })
     },
     pause() { talk.hush(); clearTimeout(timer); set({ paused: true }) },
     goOn() {
