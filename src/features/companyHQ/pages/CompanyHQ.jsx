@@ -58,7 +58,7 @@ const ACCENT = {
 const STATUS_TONE = {
   healthy: { chip: 'bg-emerald-100 text-emerald-800', label: 'Self-funding', icon: CheckCircleIcon },
   tight: { chip: 'bg-amber-100 text-amber-800', label: 'Budget tight', icon: AlertTriangle },
-  over: { chip: 'bg-rose-100 text-rose-800', label: 'Over the limit, AI is stopped', icon: AlertTriangle },
+  over: { chip: 'bg-rose-100 text-rose-800', label: 'More than income covers', icon: AlertTriangle },
   bootstrapping: { chip: 'bg-blue-100 text-blue-800', label: 'Bootstrapping', icon: Zap },
   idle: { chip: 'bg-slate-100 text-slate-700', label: 'Idle', icon: Clock },
 }
@@ -508,7 +508,7 @@ export function CompanyHQ() {
         <div className="rounded-2xl border-2 border-emerald-200 bg-emerald-50/60 p-4 text-sm text-emerald-900">
           <p className="font-bold">How the AI pays for itself</p>
           <p className="mt-1 leading-relaxed">
-            Each month the AI may spend only a part of what people really paid that month. AI stops when spending reaches this limit.
+            Each month the AI may spend only a part of what people really paid that month. An admin can type another limit on AI costs, and that one is then used instead.
           </p>
           <p className="mt-2 rounded-lg bg-white/70 px-3 py-2 font-mono text-[13px] text-emerald-800">
             AI budget = revenue&nbsp;×&nbsp;{fmtPct(t.reinvestRatio)} &nbsp;=&nbsp; {fmtUsd(t.revenueUsd)}&nbsp;×&nbsp;{fmtPct(t.reinvestRatio)} &nbsp;=&nbsp; <b>{fmtUsd(t.derivedBudgetUsd)}</b>

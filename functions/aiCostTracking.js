@@ -49,6 +49,7 @@ const {
   sumShardDocs,
 } = require("./shardedCounter");
 const reservation = require("./aiBudgetReservation");
+const {LIMIT_DOC, storedLimitUsd} = require("./aiMonthlyLimitCore");
 const {keptZMW} = require("./paymentMoneyCore");
 
 // All rates in USD per million tokens.
@@ -533,8 +534,9 @@ async function writeUsageRollups({
 
 // ── Monthly spend ceiling (the "auto-pause" guardrail) ────────────────
 //
-// Off by default. The project owner arms it by setting the
-// AI_MONTHLY_BUDGET_USD env var (a positive USD amount) on the Cloud
+// Off by default. An admin's own number from /admin/ai-costs
+// (settings/aiMonthlyLimit) comes first; without one the project owner arms it
+// by setting the AI_MONTHLY_BUDGET_USD env var (a positive USD amount) on the Cloud
 // Functions runtime. When the month-to-date *tracked* spend reaches the
 // ceiling, getBudgetStatus() reports overBudget=true and the AI
 // chokepoints (callAnthropic / callAnthropicStream / callClaude) refuse
@@ -736,13 +738,54 @@ function evaluateBudget({monthCostUsd, budgetUsd} = {}) {
   };
 }
 
+// The limit an admin typed (settings/aiMonthlyLimit). Asked before every AI
+// call, so it is kept for a minute. A read that fails keeps the last number
+// seen: a hiccup must not swap a typed limit for another one.
+let adminLimitCache = {expiresAt: 0, limitUsd: null};
+
+async function getAdminLimitUsd() {
+  const nowMs = Date.now();
+  if (nowMs < adminLimitCache.expiresAt) return adminLimitCache.limitUsd;
+  try {
+    const snap = await getFirestore().collection("settings").doc(LIMIT_DOC).get();
+    adminLimitCache = {
+      expiresAt: nowMs + BUDGET_CACHE_TTL_MS,
+      limitUsd: storedLimitUsd(snap.exists ? snap.data() : null),
+    };
+  } catch (err) {
+    console.warn("[aiCostTracking] admin limit read failed", err?.message || err);
+    adminLimitCache = {...adminLimitCache, expiresAt: nowMs + BUDGET_READ_ERROR_TTL_MS};
+  }
+  return adminLimitCache.limitUsd;
+}
+
+/** Makes the next status read the admin's limit again: after a change, and for the admin page. */
+function forgetAdminLimit() {
+  adminLimitCache = {...adminLimitCache, expiresAt: 0};
+}
+
 /**
- * Live budget status. Never throws. Picks the ceiling by AI_BUDGET_MODE:
+ * Live budget status: the ceiling every AI call is held to. Never throws.
+ * A limit an admin typed is the ceiling as it stands, and does not rise with
+ * revenue. Without one the automatic rule applies.
+ */
+async function getBudgetStatus() {
+  const limitUsd = await getAdminLimitUsd();
+  if (!limitUsd) return getAutomaticBudgetStatus();
+  return {
+    ...evaluateBudget({monthCostUsd: await getMonthToDateCostUsd(), budgetUsd: limitUsd}),
+    monthKey: monthKeyUtc(),
+    mode: "admin",
+  };
+}
+
+/**
+ * The automatic ceiling, from the env file. Never throws. By AI_BUDGET_MODE:
  *   - 'static' (default): the fixed AI_MONTHLY_BUDGET_USD env ceiling.
  *   - 'revenue_linked':   monthRevenueUsd × reinvestRatio (self-funding).
  * Both fail OPEN — any read error degrades to "allow the call".
  */
-async function getBudgetStatus() {
+async function getAutomaticBudgetStatus() {
   if (getBudgetMode() === "revenue_linked") {
     return getRevenueLinkedBudgetStatus();
   }
@@ -1000,6 +1043,7 @@ function _resetBudgetCache() {
   budgetCache = {expiresAt: 0, monthKey: null, monthCostUsd: 0};
   revenueCache = {expiresAt: 0, monthKey: null, revenueUsd: null};
   fxCache = {expiresAt: 0, rate: null};
+  adminLimitCache = {expiresAt: 0, limitUsd: null};
 }
 
 module.exports = {
@@ -1026,6 +1070,8 @@ module.exports = {
   getResolvedZmwPerUsd,
   evaluateBudget,
   getBudgetStatus,
+  getAutomaticBudgetStatus,
+  forgetAdminLimit,
   BUDGET_WARN_RATIO,
   MONTHLY_COLLECTION,
   // Reservation-based hard gate (see aiBudgetReservation.js).

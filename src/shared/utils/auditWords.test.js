@@ -14,6 +14,8 @@ assert.equal(line({ action: 'payment.refund', targetType: 'payment', targetId: '
   'Chola Helper marked K15 as given back to Gift Moyo and ended the plan')
 assert.equal(line({ action: 'settings.update', targetType: 'settings', targetId: 'global', before: { maintenanceMode: false }, after: { maintenanceMode: true } }),
   'Chola Helper changed the settings (maintenance mode: off to on)')
+assert.equal(line({ action: 'ai.limit_change', targetType: 'settings', targetId: 'aiMonthlyLimit', before: { limitUsd: 27.428, automatic: true }, after: { limitUsd: 35, automatic: false } }),
+  'Chola Helper changed the monthly AI limit from $27.43 (automatic) to $35')
 // A person who starts their own trial did it, nobody did it to them.
 assert.deepEqual(auditParts({ action: 'learner_trial_activated', actorUid: 'g', targetType: 'user', targetId: 'g' }, names).person, null)
 // Names are not on screen as ids, and an action nobody has worded is still shown.

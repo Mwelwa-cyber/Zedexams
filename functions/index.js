@@ -303,6 +303,7 @@ const {aiCostDailySummary} = require("./aiCostDailySummary");
 const {reclaimAiBudgetReservations} = require("./aiBudgetReclaim");
 // Admin read model for the /admin/ai-costs budget-enforcement panel.
 const {getAiBudgetEnforcement} = require("./aiBudgetEnforcement");
+const {setAiMonthlyLimit} = require("./aiMonthlyLimit");
 // Class Register Studio — the single authoritative attendance mutation
 // (term-from-date + lock + roster eligibility + per-record validation +
 // server-recomputed counts). Direct client writes to attendance days are
@@ -2157,6 +2158,9 @@ exports.reclaimAiBudgetReservations = reclaimAiBudgetReservations;
 // reservation breakdown) for /admin/ai-costs. The reservation buckets are
 // server-only, so the dashboard reads them through this callable.
 exports.getAiBudgetEnforcement = getAiBudgetEnforcement;
+
+// The same page's "Change the limit": admin only, written to the admin log.
+exports.setAiMonthlyLimit = setAiMonthlyLimit;
 
 // A3 PR 1 — parent portal. Learner self-issues a share link that
 // renders a 30-day progress summary at /parent/:token (no parent

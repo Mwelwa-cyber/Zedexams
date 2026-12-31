@@ -14,8 +14,8 @@ const SETTING = {
   supportEmail: 'the support email',
   maintenanceMode: 'maintenance mode',
   maintenanceMessage: 'the maintenance message',
-  aiDailyBudgetUsd: 'the daily AI budget',
-  aiMonthlyBudgetUsd: 'the monthly AI budget',
+  aiDailyBudgetUsd: 'the daily AI warning',
+  aiMonthlyBudgetUsd: 'the 30-day AI warning',
   aiCostAlertsEnabled: 'AI cost alerts',
   androidLatestBuild: 'the Android version number',
   androidMinBuild: 'the oldest app version still allowed',
@@ -37,6 +37,8 @@ function settingChanges(row) {
     `${SETTING[key] || lower(key.split('.').pop())}: ${shown(row.before?.[key])} to ${shown(row.after?.[key])}`
   ))
 }
+
+const aiLimit = (side) => `$${Math.round((Number(side?.limitUsd) || 0) * 100) / 100}${side?.automatic ? ' (automatic)' : ''}`
 
 const kwacha = (n) => (Number(n) > 0 ? `K${Number(n).toLocaleString('en-GB')}` : '')
 const plan = (id) => (id ? `the ${lower(id)} plan` : 'a plan')
@@ -80,6 +82,10 @@ const ACTIONS = {
       const n = (Number(r.after?.created) || 0) + (Number(r.after?.extended) || 0)
       return `gave ${plan(r.metadata?.plan)} to ${n} account${n === 1 ? '' : 's'}${r.after?.failed ? `, ${r.after.failed} failed` : ''}`
     },
+  },
+  'ai.limit_change': {
+    label: 'AI limit changed',
+    say: (r) => `changed the monthly AI limit from ${aiLimit(r.before)} to ${aiLimit(r.after)}`,
   },
   learner_trial_activated: { label: 'Learner started a free trial', about: 'self', say: () => 'started a free trial' },
   existing_teacher_trial_activated: { label: 'Teacher started their free papers', about: 'self', say: () => 'started their free papers (or, before 27 December 2026, the 3-day trial)' },

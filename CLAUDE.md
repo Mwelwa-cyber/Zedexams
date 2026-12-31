@@ -2734,6 +2734,12 @@ Tests: `test:studio-guide`, `test:lesson-example`, `StudioGuide.spec.jsx`,
 - **Developer switches (`settings/global.featureFlags`) are for super admins only**,
   held in `firestore.rules`, so a save must write only the fields that changed. Every
   settings change is logged by `auditSettingsOnWrite`.
+- **The limit that stops the AI** is the number an admin types on `/admin/ai-costs`
+  (`settings/aiMonthlyLimit`), read by `aiCostTracking.getBudgetStatus`; without one it
+  is the automatic rule in `functions/.env.examsprepzambia`. Only `setAiMonthlyLimit`
+  writes it ($10 to $300, whole dollars; over twice the limit now is typed twice;
+  logged as `ai.limit_change`). `aiDailyBudgetUsd` and `aiMonthlyBudgetUsd` in Settings
+  only show a warning.
 - **A deleted syllabus row** is a `syllabusOverrides` record with `deleted: true`;
   `restoreSyllabusRow` brings it back. A row an admin added is gone for good.
 - A bar fixed to the bottom starts at `--admin-sidebar-w`. In Night `bg-white` is dark.

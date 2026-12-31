@@ -29,7 +29,7 @@ const FUNCTIONS = join(fileURLToPath(new URL('.', import.meta.url)), '..', 'func
 export const ADMIN_CAPPED = [
   'importBuiltInCbcTopics', 'importBuiltInAssessmentFormats', 'importCurriculumModules',
   'backfillKbSourceRefs', 'upsertSyllabusRow', 'deleteSyllabusRow', 'restoreSyllabusRow',
-  'activateSyllabusVersion', 'rollbackSyllabusVersion', 'getAiBudgetEnforcement',
+  'activateSyllabusVersion', 'rollbackSyllabusVersion', 'getAiBudgetEnforcement', 'setAiMonthlyLimit',
   'backfillReferralCodes', 'getTtsControlRoom',
   'adminSetUserStatus', 'adminSetUserRole', 'adminGetUserSignIns', 'tidyQuestionBank',
   'questionBankTopics', 'questionBankAnswers', 'openBankPictures', 'resetAdminMfa',

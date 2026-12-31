@@ -146,7 +146,7 @@ collections into memory (see below).
 
 ## Usage / AI budget
 
-`getAiBudgetEnforcement` (admin read model), `reclaimAiBudgetReservations` (cron 60m), `aiCostDailySummary` (cron 02:00). Per-user daily caps are inline via `assertDailyLimit` (`aiService.js`), not standalone functions.
+`getAiBudgetEnforcement` (admin read model), `setAiMonthlyLimit` (admin + MFA, writes `settings/aiMonthlyLimit`), `reclaimAiBudgetReservations` (cron 60m), `aiCostDailySummary` (cron 02:00). Per-user daily caps are inline via `assertDailyLimit` (`aiService.js`), not standalone functions.
 
 ## Notifications / messaging
 

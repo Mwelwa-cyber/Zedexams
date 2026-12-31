@@ -1054,17 +1054,20 @@ service cloud.firestore {
       return changed.hasOnly(['deletedSeedKeys'])
         || request.resource.data.get('writtenAt', null) == request.time;
     }
+    // aiMonthlyLimit is the limit that stops the AI. It costs real money, so only
+    // setAiMonthlyLimit (functions/aiMonthlyLimit.js) writes it: that checks the
+    // number and puts the change in the admin log.
     match /settings/{settingId} {
       allow read: if isPublicSettingsDoc(settingId) || isAdmin();
-      allow create: if isAdmin() && (settingId != 'global' || (signsSettingsChange()
+      allow create: if isAdmin() && settingId != 'aiMonthlyLimit' && (settingId != 'global' || (signsSettingsChange()
         && (!('featureFlags' in request.resource.data) || isSuperAdmin())))
         && (settingId != 'notesSeedSync' || currentSeedSyncWrite(request.resource.data.keys().toSet()));
-      allow update: if isAdmin() && (settingId != 'global' || (signsSettingsChange()
+      allow update: if isAdmin() && settingId != 'aiMonthlyLimit' && (settingId != 'global' || (signsSettingsChange()
         && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['featureFlags'])
           || isSuperAdmin())))
         && (settingId != 'notesSeedSync'
           || currentSeedSyncWrite(request.resource.data.diff(resource.data).affectedKeys()));
-      allow delete: if isAdmin() && (settingId != 'global' || isSuperAdmin());
+      allow delete: if isAdmin() && settingId != 'aiMonthlyLimit' && (settingId != 'global' || isSuperAdmin());
     }
 
     // ── examTimetables (official ECZ exam schedules, per grade+year) ──

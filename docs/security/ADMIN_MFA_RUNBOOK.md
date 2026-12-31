@@ -144,6 +144,7 @@ MFA (second-factor) is now required by these privileged callables:
 | `adminRefundPayment` | `adminPayments.js` | records a refund, can end the plan |
 | `adminGrantPremium` / `adminRevokePremium` | `adminPayments.js` | subscription grants/revokes |
 | `getAiBudgetEnforcement` | `aiBudgetEnforcement.js` | AI financial report |
+| `setAiMonthlyLimit` | `aiMonthlyLimit.js` | changes the monthly limit that stops the AI |
 | `bulkGrantDemoTrials` | `index.js` | bulk account creation |
 | `classifyQuestionGrades` | `index.js` | bulk content classification |
 | `activateSyllabusVersion` / `rollbackSyllabusVersion` | `teacherTools/` | publish/rollback global curriculum |

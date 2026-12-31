@@ -197,6 +197,11 @@ AI calls once spend reaches the ceiling, pointing that ceiling at
 `derivedBudgetUsd` instead of a fixed env number makes spend *structurally
 incapable of outrunning income*. The company self-funds.
 
+**An admin's own limit comes first.** A number typed on `/admin/ai-costs`
+(`settings/aiMonthlyLimit`, written only by `setAiMonthlyLimit`) is the ceiling
+while it is set and does not move with revenue; taking it off brings the rule
+above back.
+
 **Key numbers the HQ surfaces** (all from `computeTreasury`):
 
 | Metric | Meaning |

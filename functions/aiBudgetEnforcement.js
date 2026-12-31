@@ -11,6 +11,7 @@
  *   - the live ceiling status (mode, budget, month-to-date, over/warning)
  *   - the total currently held in the budget buckets (open holds + settled
  *     actuals — what the hard gate is actually enforcing against)
+ *   - the limit an admin typed, the automatic one, and the range allowed
  *   - a per-provider breakdown of reservations: enforced settled spend and
  *     in-flight open holds, plus month-wide released/expired counts
  *
@@ -26,7 +27,12 @@
 const {onCall, HttpsError} = require("firebase-functions/v2/https");
 const {AggregateField, getFirestore} = require("firebase-admin/firestore");
 const {requireAdminMfa} = require("./security/requireAdminMfa");
-const {getBudgetStatus, monthKeyUtc} = require("./aiCostTracking");
+const {
+  getBudgetStatus, getAutomaticBudgetStatus, forgetAdminLimit, monthKeyUtc,
+} = require("./aiCostTracking");
+const {
+  LIMIT_DOC, MIN_LIMIT_USD, MAX_LIMIT_USD, BIG_JUMP, storedLimitUsd,
+} = require("./aiMonthlyLimitCore");
 const {getReservedTotalUsd} = require("./aiBudgetReservation");
 
 const ADMIN_ROLES = new Set(["admin", "superAdmin"]);
@@ -121,20 +127,55 @@ async function readEnforcementSummary(db, {month}) {
   };
 }
 
+/**
+ * What the "Change the limit" box needs: the typed limit (null when automatic),
+ * who set it and when, what the automatic rule gives today, and the rules the
+ * box checks before it asks the server. Null when it cannot be read, and the
+ * page then shows no box rather than a wrong number in it.
+ */
+async function readLimitSetting(db) {
+  try {
+    const [snap, automatic] = await Promise.all([
+      db.collection("settings").doc(LIMIT_DOC).get(),
+      getAutomaticBudgetStatus(),
+    ]);
+    const saved = snap.exists ? snap.data() || {} : {};
+    const setUsd = storedLimitUsd(saved);
+    return {
+      setUsd,
+      setAtMs: setUsd && saved.setAt?.toMillis ? saved.setAt.toMillis() : null,
+      setByEmail: setUsd ? saved.setByEmail || null : null,
+      automaticUsd: automatic.budgetUsd,
+      // The share of revenue it follows, or null when it is a fixed number.
+      automaticShare: automatic.reinvestRatio || null,
+      minUsd: MIN_LIMIT_USD,
+      maxUsd: MAX_LIMIT_USD,
+      bigJump: BIG_JUMP,
+    };
+  } catch (err) {
+    console.warn("[aiBudgetEnforcement] limit setting read failed", err?.message || err);
+    return null;
+  }
+}
+
 const getAiBudgetEnforcement = onCall(
     {maxInstances: 2, region: "us-central1", timeoutSeconds: 30},
     async (request) => {
       await assertCallerIsAdmin(request);
       const db = getFirestore();
       const month = monthKeyUtc();
-      const [budget, summary, reservedNowUsd] = await Promise.all([
+      // The page is opened to see the limit, often right after changing it.
+      forgetAdminLimit();
+      const [budget, limit, summary, reservedNowUsd] = await Promise.all([
         getBudgetStatus(),
+        readLimitSetting(db),
         readEnforcementSummary(db, {month}),
         getReservedTotalUsd(db, {month}),
       ]);
       return {
         month,
         budget,
+        limit,
         reservedNowUsd,
         enforcedProviders: ENFORCED_PROVIDERS,
         ...summary,
