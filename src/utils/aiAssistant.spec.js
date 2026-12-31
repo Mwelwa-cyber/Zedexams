@@ -40,7 +40,7 @@ describe('aiAssistant', () => {
     await expect(explainQuizAnswer({})).rejects.toThrow(/35 seconds/)
 
     fail('Paused.', { reason: 'monthly_budget_exhausted' })
-    await expect(explainQuizAnswer({})).rejects.toThrow(/paused for now/)
+    await expect(explainQuizAnswer({})).rejects.toThrow(/The AI is resting until/)
 
     fail('resource-exhausted')
     await expect(explainQuizAnswer({})).rejects.toThrow('Too many requests in a short time. Please try again shortly.')
