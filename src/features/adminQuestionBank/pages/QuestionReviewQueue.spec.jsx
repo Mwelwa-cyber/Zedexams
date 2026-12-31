@@ -325,8 +325,11 @@ describe('QuestionReviewQueue', () => {
       await userEvent.click(within(box).getByRole('button', { name: 'Look for them' }))
       expect(await within(box).findByText(/^2 questions in the bank/)).toBeInTheDocument()
       expect(within(box).getByText('Numbers quiz: questions 3, 4')).toBeInTheDocument()
-      expect(await within(box).findByText('Factor of 12 (m1)? A. 5 B. 4', {}, { timeout: 5000 })).toBeInTheDocument()
-      expect(await within(box).findByText('Factor of 12 (m1)?')).toBeInTheDocument()
+      // Looked up again each time: the plain words are swapped for the formatted ones once those are ready.
+      await waitFor(() => {
+        expect(within(box).getByText('Factor of 12 (m1)? A. 5 B. 4')).toBeInTheDocument()
+        expect(within(box).getByText('Factor of 12 (m1)?')).toBeInTheDocument()
+      }, { timeout: 5000 })
       expect(within(box).getByText('Its copy changes with it.')).toBeInTheDocument()
       expect(typed.takeOut).not.toHaveBeenCalled()
 
