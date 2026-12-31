@@ -184,7 +184,7 @@ describe('QuestionReviewQueue', () => {
     renderPage()
     expect(await screen.findByText(/Check the marked answer/)).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Approve under this topic' }))
-    expect(mockApprove).toHaveBeenCalledWith('a', 'admin1', 'Nutrition')
+    expect(mockApprove).toHaveBeenCalledWith('a', 'admin1', 'Nutrition', null) // no grade: nobody has said which one teaches it
   })
 
   it('clears the waiting list only after asking, and says what is left', async () => {
