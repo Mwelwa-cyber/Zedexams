@@ -11,13 +11,16 @@ const back = shared => shared.pictures + shared.words
 
 /** The findings, one line each. */
 function linesOf({ refused, shared }) {
-  const unsettled = shared.unsure + shared.lost
+  const { unsure, lost, read } = shared
   return [
     refused.pictures > 0 && `${pictures(refused.pictures)} in ${questions(refused.questions)} can be opened again${refused.papers ? ` (${n(refused.papers)} of them in copied papers)` : ''}.`,
     refused.gone > 0 && `${pictures(refused.gone)} cannot be opened, because the file is no longer there.`,
     back(shared) > 0 && `${questions(back(shared))} can get back the map, picture or passage shared with other questions.`,
     shared.alone > 0 && `${questions(shared.alone)} stood alone in the paper, so nothing is missing there.`,
-    unsettled > 0 && `${questions(unsettled)} may have lost one, but the paper is gone or has changed. They are never counted as copies.`,
+    unsure > 0 && `${questions(unsure)} may have lost one, but the papers they are in do not agree.`,
+    lost > 0 && `${questions(lost)} may have lost one, but no paper has the same question now.`,
+    unsure + lost > 0 && 'Those are never counted as copies.',
+    unsure + lost > 0 && read && `The words were compared with ${questions(read.questions)} in ${n(read.papers)} paper${read.papers === 1 ? '' : 's'}.`,
   ].filter(Boolean)
 }
 

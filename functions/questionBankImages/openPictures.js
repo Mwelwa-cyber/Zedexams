@@ -25,9 +25,9 @@ const {parseStoragePathFromUrl} = require("../storageCleanup/helpers");
 const {BANK_IMAGE_PREFIX, questionImageUrls} = require("./bankImageOwnershipCore");
 const {urlToken} = require("../assessmentCopy/duplicateAssessmentCore");
 const {remember} = require("../questionBankTidy/bankRows");
-const {countShared, bringShared, undoShared} = require("./sharedParts");
+const {eachAtOnce, countShared, bringShared, undoShared} = require("./sharedParts");
 
-const LIMITS = Object.freeze({page: 500, atOnce: 20});
+const LIMITS = Object.freeze({page: 500, atOnce: 60});
 const TYPES = {png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", webp: "image/webp", gif: "image/gif"};
 
 const isNotFound = (err) => Boolean(err) && (err.code === 404 || err.statusCode === 404);
@@ -51,10 +51,16 @@ function picturesIn(folder, question, bucketName) {
   return [...found.values()];
 }
 
-async function eachAtOnce(items, work) {
-  for (let i = 0; i < items.length; i += LIMITS.atOnce) {
-    await Promise.all(items.slice(i, i + LIMITS.atOnce).map(work));
+/** Every file in a folder and its label, by path. One call reads 1,000, where asking for each took minutes. */
+async function filesIn(bucket, prefix) {
+  const files = new Map();
+  let query = {prefix, autoPaginate: false, maxResults: 1000};
+  while (query) {
+    const [page, next] = await bucket.getFiles(query);
+    for (const file of page) files.set(file.name, file.metadata || {});
+    query = next;
   }
+  return files;
 }
 
 /** Every document a query finds, a page at a time. */
@@ -71,14 +77,17 @@ async function* pagesOf(query, orderField) {
 }
 
 /** 'open' | 'refused' | 'gone' for one file. `fix` puts the token on a refused one. */
-async function settle(bucket, {path, token}, fix) {
+async function settle(bucket, files, {path, token}, fix) {
   const file = bucket.file(path);
-  let meta;
-  try {
-    [meta] = await file.getMetadata();
-  } catch (err) {
-    if (isNotFound(err)) return "gone";
-    throw err;
+  let meta = files.get(path);
+  if (!meta) {
+    // Not in the list: it can be a file of a copied paper, or one saved a moment ago.
+    try {
+      [meta] = await file.getMetadata();
+    } catch (err) {
+      if (isNotFound(err)) return "gone";
+      throw err;
+    }
   }
   if (meta.metadata && meta.metadata.firebaseStorageDownloadTokens) return "open";
   if (fix) {
@@ -113,12 +122,14 @@ async function openBankPictures({db, bucket, data, documentId, uid, serverTimest
   const tally = () => ({questions: 0, pictures: 0, gone: 0, failed: 0});
   const out = {bank: tally(), papers: tally()};
 
+  const files = await filesIn(bucket, BANK_IMAGE_PREFIX);
+
   const settleAll = async (count, items) => {
     await eachAtOnce(items, async (pictures) => {
       let refused = 0;
       for (const picture of pictures) {
         try {
-          const state = await settle(bucket, picture, fix);
+          const state = await settle(bucket, files, picture, fix);
           if (state === "refused") refused += 1;
           if (state === "gone") count.gone += 1;
         } catch (err) {

@@ -15,6 +15,8 @@ const doc = (text) => JSON.stringify({type: "doc", content: [{type: "paragraph",
 const pic = (n) => `https://firebasestorage.googleapis.com/v0/b/b.app/o/${encodeURIComponent(`quiz-images/t/1786826589675-${n}.png`)}?alt=media&token=k`;
 const q = (text, over = {}) => ({type: "mcq", text: doc(text), options: ["Kitwe", "Ndola"], correctAnswer: 0, ...over});
 const stored = (text, over = {}) => ({text: `<p>${text}</p>`, textJSON: JSON.parse(doc(text)), options: ["Kitwe", "Ndola"], correctAnswer: 1, ...over});
+/** As the studio saves it: the words, already a document's JSON, wrapped once more. */
+const saved = (text, over = {}) => stored(text, {text: doc(text), textJSON: JSON.parse(doc(doc(text))), ...over});
 const row = (question, over = {}) => ({
   ownerId: "t", source: "quiz_studio", reviewStatus: "needs_admin", createdAt: at(5), hasDiagram: false, data: JSON.stringify(question), ...over,
 });
@@ -91,7 +93,7 @@ const tests = {
   "looking counts and writes nothing": async () => {
     const db = fakeDb(bank());
     const before = JSON.stringify([...db.docs]);
-    assert.deepEqual(await ask(db, "lookShared"), {pictures: 1, words: 0, alone: 1, unsure: 0, lost: 1});
+    assert.deepEqual(await ask(db, "lookShared"), {pictures: 1, words: 0, alone: 1, unsure: 0, lost: 1, read: {papers: 1, questions: 2}});
     assert.equal(JSON.stringify([...db.docs]), before);
   },
 
@@ -104,7 +106,7 @@ const tests = {
     assert.equal(db.docs.get("questionBank/a").reviewStatus, "needs_admin");
     for (const id of ["c", "d", "e", "f"]) assert.deepEqual(db.docs.get(`questionBank/${id}`), bank()[`questionBank/${id}`] && {...bank()[`questionBank/${id}`], createdAt: db.docs.get(`questionBank/${id}`).createdAt});
     assert.equal(db.control.shared.count, 1);
-    assert.deepEqual(await ask(db, "lookShared"), {pictures: 0, words: 0, alone: 0, unsure: 0, lost: 1});
+    assert.deepEqual(await ask(db, "lookShared"), {pictures: 0, words: 0, alone: 0, unsure: 0, lost: 1, read: {papers: 1, questions: 2}});
 
     assert.deepEqual(await ask(db, "undoShared"), {back: 2, done: true});
     const {updatedAt, createdAt: _c, ...now} = db.docs.get("questionBank/a");
@@ -151,6 +153,45 @@ const tests = {
     const theirs = (over) => fakeDb({"questionBank/a": row(q(words)), ...paper("x", [MAP], [stored(words, {passageId: "p1"})], {createdBy: "other", ...over})});
     assert.equal((await ask(theirs({}), "lookShared")).lost, 1);
     assert.equal((await ask(theirs({isPublished: true}), "lookShared")).pictures, 1);
+  },
+
+  "a paper saved in the studio is found, though its words are wrapped twice": async () => {
+    const words = "Which town is “north” of the river …?";
+    const db = fakeDb({
+      "questionBank/a": row(q(words)), "questionBank/b": row(q("What is 5 − 3?")), "questionBank/c": row(q("What is 53?")),
+      ...paper("one", [MAP], [
+        saved(words, {passageId: "p1"}),
+        // Another build wrapped it again, and an older one left the JSON in the words themselves.
+        stored("What is 5 - 3?", {textJSON: JSON.parse(doc(doc(doc("What is 5 - 3?"))))}),
+        stored("", {textJSON: null, text: `<p>${doc("What is 53?").replace(/"/g, "&quot;")}</p>`, passageId: "p1"}),
+      ]),
+    });
+    const {read, ...counted} = await ask(db, "lookShared");
+    assert.deepEqual([counted, read], [{pictures: 2, words: 0, alone: 1, unsure: 0, lost: 0}, {papers: 1, questions: 3}]);
+    await ask(db, "bringShared");
+    assert.deepEqual(["a", "b", "c"].map((id) => Boolean(question(db, id).passage)), [true, false, true]);
+  },
+
+  "the words find it however they are stored, and other words or numbers do not": async () => {
+    const key = (text, options = ["Kitwe", "Ndola"]) => core.askKey({text, options});
+    const same = key("Name the town.");
+    for (const text of ["<p>Name the&nbsp;town .</p>", "name  the town", doc("Name the town."), doc(doc("Name the town.")), JSON.parse(doc("Name the town."))]) {
+      assert.equal(key(text), same, JSON.stringify(text));
+    }
+    assert.equal(key("Name the town.", ["Ndola", doc("Kitwe"), ""]), same, "the choices in any order");
+    const fraction = (num, den) => ({type: "doc", content: [{type: "paragraph", content: [{type: "text", text: "Add "}, {type: "fraction", attrs: {den, num, id: null}}]}]});
+    const all = ["Name the city.", "1.5 + 2", "15 + 2", "15 - 2", "15 × 2", "152", fraction(1, 2), fraction(1, 3), fraction(2, 1), fraction(1, 12), fraction(11, 2)].map((t) => key(t));
+    assert.equal(new Set([...all, same, key("Name the town.", ["Kitwe", "Lusaka"])]).size, all.length + 2);
+    for (const nothing of ["", "<p> </p>", "…", doc(""), '{"type":"doc", cut off']) assert.equal(key(nothing), null, nothing);
+    assert.equal(core.askKey({textJSON: JSON.parse(doc("")), text: "Name the town.", options: ["Kitwe", "Ndola"]}), same, "an empty document does not hide the words");
+  },
+
+  "one map saved in two papers is one map": async () => {
+    const words = "Which town is north of the river?";
+    const again = {...MAP, id: "p9", title: "Section B", passageText: `<p>Use the map.</p>`, imageDiagram: null};
+    const two = (other) => fakeDb({"questionBank/a": row(q(words)), ...paper("one", [MAP], [saved(words, {passageId: "p1"})]), ...paper("two", [other], [saved(words, {passageId: "p9"})])});
+    assert.equal((await ask(two(again), "lookShared")).pictures, 1);
+    assert.equal((await ask(two({...again, imageUrl: pic("other")}), "lookShared")).unsure, 1);
   },
 
   "a press with no name is refused": async () => {

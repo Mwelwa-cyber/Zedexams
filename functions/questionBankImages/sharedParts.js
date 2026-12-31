@@ -11,7 +11,7 @@
 const core = require("./sharedPartsCore");
 const {knowsShared} = require("../agents/questionSweepCore");
 
-const LIMITS = Object.freeze({page: 500, atOnce: 20, undoPerCall: 400});
+const LIMITS = Object.freeze({page: 500, atOnce: 60, undoPerCall: 400});
 const SKIPPED = new Set(["merged", "rejected", "pending_review"]); // gone, or being read by the checker now
 const ROW_FIELDS = ["ownerId", "source", "createdAt", "reviewStatus", "data", "hasDiagram"];
 const QUESTION_FIELDS = ["text", "textJSON", "options", "passageId", "imageUrl", "images", "optionMedia"];
@@ -24,11 +24,18 @@ function readJson(text) {
   }
 }
 
+/** Does the work on each item, `atOnce` at a time, and answers in the same order. */
 async function eachAtOnce(items, work) {
-  const results = [];
-  for (let i = 0; i < items.length; i += LIMITS.atOnce) {
-    results.push(...await Promise.all(items.slice(i, i + LIMITS.atOnce).map(work)));
-  }
+  const results = new Array(items.length);
+  let next = 0;
+  const worker = async () => {
+    while (next < items.length) {
+      const i = next;
+      next += 1;
+      results[i] = await work(items[i]);
+    }
+  };
+  await Promise.all(Array.from({length: Math.min(LIMITS.atOnce, items.length)}, worker));
   return results;
 }
 
@@ -62,16 +69,22 @@ async function readPapers({db, documentId, owners}) {
   return papers.filter(Boolean);
 }
 
-/** What each row that does not know its shared part would get: [{row, result}]. */
+/**
+ * What each row that does not know its shared part would get: {items: [{row, result}], read}.
+ * `read` is how many papers and questions they were compared with.
+ */
 async function plan({db, documentId}) {
   const rows = (await readAll(db.collection("questionBank").select(...ROW_FIELDS), documentId))
     .map((d) => ({...d.data(), id: d.id})).filter((r) => !SKIPPED.has(r.reviewStatus))
     .map((r) => ({...r, question: readJson(r.data), savedAt: r.createdAt && r.createdAt.toMillis ? r.createdAt.toMillis() : 0}))
     .filter((r) => r.question && !knowsShared(r.question, r.source));
-  if (!rows.length) return [];
+  if (!rows.length) return {items: [], read: {papers: 0, questions: 0}};
   const papers = await readPapers({db, documentId, owners: new Set(rows.map((r) => r.ownerId))});
   const results = core.findSharedParts(rows, papers);
-  return rows.map((row) => ({row, result: results.get(row.id)}));
+  return {
+    items: rows.map((row) => ({row, result: results.get(row.id)})),
+    read: {papers: papers.length, questions: papers.reduce((n, p) => n + p.questions.filter(Boolean).length, 0)},
+  };
 }
 
 const hasPicture = (part) => Boolean(part.imageUrl || part.imageDiagram);
@@ -87,11 +100,12 @@ function countPlan(items) {
 }
 
 async function countShared(deps) {
-  return countPlan(await plan(deps));
+  const {items, read} = await plan(deps);
+  return {...countPlan(items), read};
 }
 
 async function bringShared({db, documentId, run, serverTimestamp}) {
-  const items = (await plan({db, documentId})).filter(({result}) => result.state === "found" || result.state === "none");
+  const items = (await plan({db, documentId})).items.filter(({result}) => result.state === "found" || result.state === "none");
   const saved = await eachAtOnce(items, ({row, result}) => db.runTransaction(async (tx) => {
     const ref = db.collection("questionBank").doc(row.id);
     const now = await tx.get(ref);
@@ -133,4 +147,4 @@ async function undoShared({db, run, serverTimestamp, deleteField}) {
   return {back: docs.length, done};
 }
 
-module.exports = {LIMITS, countShared, bringShared, undoShared};
+module.exports = {LIMITS, eachAtOnce, countShared, bringShared, undoShared};
