@@ -21,7 +21,7 @@ const {knowsShared, questionIdentity, words} = require("./questionSweepCore");
 
 /** The fields of an earlier row these rules read. */
 const REPEAT_FIELDS = Object.freeze([
-  "ownerId", "sourceRef", "data", "type", "topic", "subtopic", "reviewStatus", "masterEligible", "autoReview",
+  "ownerId", "sourceRef", "data", "type", "topic", "subtopic", "topicGrade", "reviewStatus", "masterEligible", "autoReview",
   "fingerprint", "captureKey", "version", "createdAt", "source",
 ]);
 
@@ -115,6 +115,8 @@ function learnedFromRepeat(of, row) {
   if (row.topic && row.topic !== of.topic && (!of.topic || sameSource)) {
     out.topic = row.topic;
     out.subtopic = row.subtopic || "";
+    // The grade belongs to the topic it was given for.
+    if (of.topicGrade) out.topicGrade = {old: "", new: ""};
   }
   if (mine && row.captureKey && row.captureKey !== of.captureKey) out.captureKey = row.captureKey;
   if (mine && row.sourceRef && !of.sourceRef) out.sourceRef = row.sourceRef;
@@ -147,6 +149,7 @@ function editUpdate(of, row, {serverTimestamp, deleteField}) {
   return {
     ...content,
     ...(row.topic ? {topic: row.topic, subtopic: row.subtopic || ""} : {}),
+    ...(row.topic && row.topic !== of.topic && of.topicGrade ? {topicGrade: {old: "", new: ""}} : {}),
     ...(row.difficulty ? {difficulty: row.difficulty} : {}),
     version: (Number(of.version) || 1) + 1,
     updatedAt: serverTimestamp(),

@@ -4,6 +4,7 @@ import ConfirmDialog from '../../../shared/components/ConfirmDialog'
 import ShowMore, { useShowMore } from '../../../shared/components/ShowMore'
 import { useToast } from '../../../shared/components/Toast'
 import { parseBankQuestion } from '../../../utils/questionBankService'
+import { gradeName } from '../../../utils/topicGrade'
 import { askClaudeForTopics, askGroups, fileTopics, suggestTopics, undoTopics } from '../lib/bankTopicsService'
 import { gradeLabel, readableLabel } from '../lib/reviewQueueCore'
 import BankQuestionView from './BankQuestionView'
@@ -27,6 +28,19 @@ function byTopic(questions) {
   return [...groups.values()].sort((a, b) => b.questions.length - a.questions.length)
 }
 
+const hasGrade = q => Boolean(q.topicGrade?.old || q.topicGrade?.new)
+
+/** 'Grade 5: 6, Grade 4: 3, not clear: 2'. The old syllabus's grade, or the new one's where only that is known. */
+function gradesIn(items) {
+  const counts = new Map()
+  for (const q of items) {
+    const name = gradeName(q.topicGrade?.old || q.topicGrade?.new) || 'not clear'
+    counts.set(name, (counts.get(name) || 0) + q.ids.length)
+  }
+  const order = name => (name === 'not clear' ? -1 : Number(name.split(' ')[1]))
+  return [...counts].sort((a, b) => order(b[0]) - order(a[0])).map(([name, count]) => `${name}: ${n(count)}`).join(', ')
+}
+
 /** The question with its pictures and choices, read only when it is opened. */
 function WholeQuestion({ id }) {
   const { row, status } = useBankQuestion(id)
@@ -45,7 +59,7 @@ function OneQuestion({ q, lists, busy, onChange, onFile }) {
       </p>
       {q.byClaude && <p className="text-xs font-bold text-purple-700">Claude suggests this topic</p>}
       <TopicBox
-        id={q.ids[0]} topic={q.topic} subtopic={q.subtopic} topics={lists[q.list]}
+        id={q.ids[0]} topic={q.topic} subtopic={q.subtopic} topicGrade={q.topicGrade} topics={lists[q.list]}
         onChange={next => onChange(q, next)}
       />
       <div className="flex flex-wrap gap-2">
@@ -66,6 +80,7 @@ function TopicGroup({ group, lists, busy, onChange, onFile }) {
       <div className="flex flex-wrap items-center gap-2">
         <p className="min-w-0 flex-1 basis-48 text-sm text-gray-700">
           <span className="font-black text-gray-800">{group.topic}</span> · {group.where} · {questionsOf(rowsIn(group.questions))}
+          {' '}<span className="block text-xs text-gray-600">Topic taught in {gradesIn(group.questions)}</span>
         </p>
         <Button variant="secondary" size="sm" aria-expanded={open} onClick={() => setOpen(o => !o)}>{open ? 'Hide' : 'See them'}</Button>
         <Button variant="primary" size="sm" disabled={busy} onClick={() => onFile(group.questions)}>Save {n(rowsIn(group.questions))}</Button>
@@ -84,7 +99,7 @@ function TopicGroup({ group, lists, busy, onChange, onFile }) {
  * @param {{last?: object, disabled: boolean, onBusy: (busy: boolean) => void, onPlan: (plan: object) => void, onFiled: (topics: Map<string, object> | null) => void}} props
  *   `last` is agentControl/qix.topics: the last filing, while it can be undone.
  *   `onPlan` gets the suggestions, so the cards below can show them too.
- *   `onFiled` gets { topic, subtopic } by question id, or null to read again.
+ *   `onFiled` gets { topic, subtopic, topicGrade } by question id, or null to read again.
  */
 export default function TopicsPanel({ last, disabled, onBusy, onPlan, onFiled }) {
   const toast = useToast()
@@ -155,19 +170,19 @@ export default function TopicsPanel({ last, disabled, onBusy, onPlan, onFiled })
     toast.success(`${questionsOf(result.filed)} now ${result.filed === 1 ? 'has' : 'have'} a topic.`)
     const saved = new Set(ready.map(q => q.ids[0]))
     setPlan(p => ({ ...p, rows: p.rows - all, questions: p.questions.filter(q => !saved.has(q.ids[0])) }))
-    onFiled(new Map(ready.flatMap(q => q.ids.map(id => [id, { topic: q.topic, subtopic: q.subtopic }]))))
+    onFiled(new Map(ready.flatMap(q => q.ids.map(id => [id, { topic: q.topic, subtopic: q.subtopic, topicGrade: q.topicGrade }]))))
   }
 
   async function askClaude() {
     await work(`Asking Claude about ${questionsOf(toAsk)}. Keep this page open.`, async () => {
-      const { topics, failed } = await askClaudeForTopics(calls, {
+      const { topics, grades = {}, failed } = await askClaudeForTopics(calls, {
         onProgress: done => setDoing(`Claude has read ${n(done)} of ${n(calls.length)} parts. Keep this page open.`),
         shouldStop: () => stop.current,
       })
       setPlan(p => ({
         ...p,
         questions: p.questions.map(q => (topics[q.ids[0]] && !q.sure
-          ? { ...q, topic: topics[q.ids[0]], subtopic: q.topic === topics[q.ids[0]] ? q.subtopic : '', byClaude: true }
+          ? { ...q, topicGrade: grades[q.ids[0]], topic: topics[q.ids[0]], subtopic: q.topic === topics[q.ids[0]] ? q.subtopic : '', byClaude: true }
           : q)),
       }))
       const found = Object.keys(topics).length
@@ -192,7 +207,7 @@ export default function TopicsPanel({ last, disabled, onBusy, onPlan, onFiled })
       <ConfirmDialog
         open={asking === 'all'} variant="primary"
         title={`Save topics on ${questionsOf(rowsIn(sure))}?`}
-        message="Each question gets the topic shown on it. The questions stay where they are, and no quiz or paper changes. You can undo this."
+        message={`Each question gets the topic shown on it, and the topic’s grade on ${n(rowsIn(sure.filter(hasGrade)))} where it is clear. The question’s own grade stays, and no quiz or paper changes. You can undo this.`}
         confirmLabel={`Save ${n(rowsIn(sure))}`} onConfirm={() => save(sure)} onCancel={() => setAsking(null)}
       />
       <ConfirmDialog
@@ -212,9 +227,9 @@ export default function TopicsPanel({ last, disabled, onBusy, onPlan, onFiled })
         <div className="min-w-0 flex-1 basis-72 space-y-1 text-sm text-gray-600" role="status">
           <p className="font-black text-gray-800">Topics</p>
           {doing ? <p>{doing}</p> : !plan ? (
-            <p>Suggest a topic for every question that has none, from the old and the new syllabus. This uses no AI and changes nothing.</p>
+            <p>Suggest a topic for every question that has none, from the old and the new syllabus, with the grade it is taught in. This uses no AI and changes nothing.</p>
           ) : plan.rows ? (
-            <p>{questionsOf(plan.rows)} without a topic. {n(rowsIn(sure))} clearly fit one, and {n(rowsIn(unsure))} need a look.</p>
+            <p>{questionsOf(plan.rows)} without a topic. {n(rowsIn(sure))} clearly fit one, and {n(rowsIn(unsure))} need a look. The topic’s grade is clear for {n(rowsIn(questions.filter(hasGrade)))}.</p>
           ) : <p>Every question here has a topic.</p>}
         </div>
         {!plan && <Button variant="primary" size="md" disabled={busy} onClick={look}>Suggest topics</Button>}

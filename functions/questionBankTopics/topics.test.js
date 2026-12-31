@@ -15,6 +15,8 @@ Module._load = function(name, ...rest) {
 const {getCurriculumDataTopics} = require("../teacherTools/syllabiCurriculumData");
 const {questionBankTopics} = require("./topics");
 const core = require("./topicMatchCore");
+const grades = require("./topicGradeCore");
+const {CUES_BY_SUBJECT} = require("./gradeCues");
 const {CUES, OWN_TOPICS} = require("./topicCues");
 Module._load = load;
 
@@ -153,6 +155,50 @@ const tests = {
     ["If two oranges cost K24.00, what is the cost of one?", "Reasoning Problems", false],
   ]),
 
+  "every grade cue names a real sub-topic of the syllabus": async () => {
+    for (const [subject, cues] of Object.entries(CUES_BY_SUBJECT)) {
+      for (const syllabus of ["old", "new"]) {
+        const known = new Set(grades.unitsOf(await both, {subject, syllabus, level: {grade: 7}}).map((u) => u.code));
+        for (const cue of cues) if (cue[syllabus]) assert.ok(known.has(cue[syllabus]), `${subject} ${syllabus}: ${cue[syllabus]}`);
+      }
+    }
+  },
+
+  "a topic is given the grade that teaches what the question asks, in each syllabus": async () => {
+    const from = async (subject, question, grade = "7") => {
+      const {topic, sure} = await topicOf(subject, question, grade);
+      const {old, new: now} = grades.gradeOf(grades.indexGrades(await both, {subject, grade}), {topic, sure, question});
+      return `${topic}: ${old || "-"} ${now || "-"}`;
+    };
+    for (const [text, expected] of [
+      ["2/9 + 4/9 =", "Fractions: G4 G4"], ["3/5 + 1/3 =", "Fractions: G5 G5"], ["4/9 × 3/8 =", "Fractions: G6 G5"], ["2/3 ÷ 4 =", "Fractions: G6 G6"],
+      ["Express 0.15 as a percentage.", "Percentages: G7 G6"], ["Change 43 to a number in base 5.", "Number Bases: G7 -"],
+      ["What is the Highest Common Factor of 12, 18 and 24?", "Factors and Multiples: G5 G4"],
+      ["In the fraction 7/9, which number is the numerator?", "Fractions: - -"], // four grades teach it: nobody guesses
+    ]) assert.equal(await from("Mathematics", mcq(text, "")), expected, text);
+    assert.equal(await from("Integrated Science", digestion), "The Human Body: G7 G6");
+    assert.equal(await from("Integrated Science", mcq("What is the outer layer of the skin called?", "epidermis")), "The Human Body: G4 -");
+    assert.equal(await from("Social Studies", mcq("Which arm of government is the judiciary?", "courts")), "Governance: G7 G6");
+    // A Grade 6 paper never asks Grade 7 work, and a Form has one grade.
+    assert.equal(await from("Integrated Science", digestion, "6"), "The Human Body: - G6");
+    const form = grades.indexGrades(await both, {subject: "Physics", grade: "Form 2"});
+    assert.deepEqual([...new Set(form.new.units.map((u) => u.grade))], ["F2"]);
+    assert.equal(form.old.units.length, 0);
+  },
+
+  "Grade 5 lines the table put under Grade 4 are Grade 5": async () => {
+    const units = grades.unitsOf(await both, {subject: "Integrated Science", syllabus: "old", level: {grade: 7}});
+    assert.deepEqual([...new Set(units.filter((u) => u.code === "5.2.3").map((u) => u.grade))], ["G5"]);
+  },
+
+  "a guess at the topic does not become a grade": async () => {
+    const byGrade = grades.indexGrades(await both, {subject: "Expressive Arts", grade: "7"});
+    const question = mcq("How many colours are on the wheel?", "12");
+    const single = core.topicList(await both, {grade: "7", subject: "Expressive Arts"}).find(({label}) => grades.gradesOf(byGrade, label).old.length === 1);
+    assert.equal(grades.gradeOf(byGrade, {topic: single.label, question, sure: false}).old, "");
+    assert.equal(grades.gradeOf(byGrade, {topic: single.label, question, sure: true}).old, grades.gradesOf(byGrade, single.label).old[0]);
+  },
+
   "the plan asks once about copies, leaves out what has a topic, and writes nothing": async () => {
     const db = fakeDb({
       a: row(digestion), b: row(digestion, {reviewStatus: "duplicate"}), s: row(puzzle, {reviewStatus: "approved", masterEligible: true}),
@@ -164,24 +210,27 @@ const tests = {
     const [first] = plan.questions.filter((q) => q.ids.includes("a"));
     assert.deepEqual([first.ids, first.topic, first.subtopic, first.sure, first.answer], [["a", "b"], "The Human Body", "The Digestive System", true, "mouth"]);
     assert.deepEqual(plan.questions.filter((q) => !q.ids.includes("a")).map((q) => q.sure), [false, false]);
-    assert.ok(plan.lists[first.list].some((t) => t.label === "Health"));
+    assert.deepEqual(first.topicGrade, {old: "G7", new: "G6"});
+    assert.deepEqual(plan.lists[first.list].find((t) => t.label === "Health").grades, {old: ["G7", "G6", "G5", "G4", "G3"], new: ["G6", "G5", "G4"]});
     assert.equal(JSON.stringify([...db.rows]), before);
   },
 
   "filing writes what a person confirmed, never over a topic, and can be undone": async () => {
     const bank = {a: row(digestion), b: row(digestion, {topic: "Set by a teacher"}), c: row(puzzle)};
     const db = fakeDb(bank);
-    const items = [{ids: ["a", "b"], topic: " The Human  Body ", subtopic: "The Digestive System"}, {ids: ["c"], topic: "Health"}];
+    const items = [{ids: ["a", "b"], topic: " The Human  Body ", subtopic: "The Digestive System", topicGrade: {old: "G7", new: "G6"}}, {ids: ["c"], topic: "Health"}];
     assert.deepEqual(await ask(db, {action: "file", run: RUN, items}), {filed: 2, failed: 0});
     assert.deepEqual(["a", "b", "c"].map((id) => [db.rows.get(id).topic, db.rows.get(id).reviewStatus]),
       [["The Human Body", "needs_admin"], ["Set by a teacher", "needs_admin"], ["Health", "needs_admin"]]);
+    // The topic's grade is kept beside it. The question's own grade does not change.
+    assert.deepEqual(["a", "b", "c"].map((id) => [db.rows.get(id).topicGrade, db.rows.get(id).grade]), [[{old: "G7", new: "G6"}, "7"], [undefined, "7"], [undefined, "7"]]);
     assert.deepEqual([db.control.topics.run, db.control.topics.count], [RUN, 2]);
     assert.deepEqual(await ask(db, {action: "undo", run: RUN}), {back: 2, done: true});
     for (const id of ["a", "c"]) {
       const {updatedAt: _at, ...now} = db.rows.get(id);
       assert.deepEqual(now, bank[id]);
     }
-    for (const bad of [[], [{ids: ["a"], topic: " "}], [{ids: [], topic: "Health"}], [{ids: ["a/b"], topic: "Health"}]]) {
+    for (const bad of [[], [{ids: ["a"], topic: " "}], [{ids: [], topic: "Health"}], [{ids: ["a/b"], topic: "Health"}], [{ids: ["a"], topic: "Health", topicGrade: {old: "G13"}}]]) {
       await assert.rejects(ask(db, {action: "file", run: RUN, items: bad}));
     }
   },
@@ -191,7 +240,7 @@ const tests = {
     let sent;
     const reply = {topics: [{id: "a", topic: "materials and energy"}, {id: "b", topic: "Cooking"}, {id: "zz", topic: "Health"}]};
     const got = await ask(db, {action: "ask", ids: ["a", "b"]}, async (p) => { sent = p; return `\`\`\`json\n${JSON.stringify(reply)}\n\`\`\``; });
-    assert.deepEqual(got, {topics: {a: "Materials and Energy"}});
+    assert.deepEqual(got, {topics: {a: "Materials and Energy"}, grades: {a: {old: "", new: ""}}});
     assert.match(sent.messages[0].content, /- The Human Body \(.*The Digestive System/);
     assert.match(sent.messages[0].content, /Marked answer: mouth/);
     assert.equal(db.rows.get("a").topic, undefined);

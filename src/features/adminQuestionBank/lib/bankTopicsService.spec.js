@@ -24,9 +24,9 @@ describe('bankTopicsService', () => {
   })
 
   it('keeps what Claude answered, and stops once it keeps failing', async () => {
-    call.mockResolvedValueOnce({ data: { topics: { 1: 'Sets' } } }).mockRejectedValue(new Error('budget'))
+    call.mockResolvedValueOnce({ data: { topics: { 1: 'Sets' }, grades: { 1: { old: 'G4', new: '' } } } }).mockRejectedValue(new Error('budget'))
     const out = await askClaudeForTopics([[q('1')], [q('2')], [q('3')], [q('4')]])
-    expect(out).toEqual({ topics: { 1: 'Sets' }, failed: 2 })
+    expect(out).toEqual({ topics: { 1: 'Sets' }, grades: { 1: { old: 'G4', new: '' } }, failed: 2 })
     expect(call).toHaveBeenCalledTimes(3)
   })
 })

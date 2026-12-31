@@ -49,6 +49,7 @@ import { placementTypeLabel } from '../lib/questionBankPlacement'
 import { useCachedQuery } from '../hooks/useCachedQuery.js'
 import { getSearchCache, CACHE_TTL } from '../../../utils/cache/searchCache.js'
 import { createSearchCacheKey } from '../../../utils/cache/cacheKeys.js'
+import { topicWithGrade } from '../../../utils/topicGrade'
 import DiagramSvg from '../../../curriculum/diagrams/DiagramSvg'
 import ActionMenu from '../../../shared/components/ActionMenu'
 import BankSharedPart from '../../../curriculum/diagrams/BankSharedPart'
@@ -142,7 +143,7 @@ function BankCard({ row, mine, fav, busy, useLabel, usedAs, onPreview, onUse, on
       <div className="flex gap-1.5 flex-wrap items-center">
         {row.grade && <Badge tone="green">Gr {row.grade}</Badge>}
         {row.subject && <Badge tone="blue">{row.subject}</Badge>}
-        {row.topic && <Badge>{row.topic}</Badge>}
+        {row.topic && <Badge>{topicWithGrade(row)}</Badge>}
         {row.type && <Badge tone="purple">{placementTypeLabel(row.type)}</Badge>}
         {row.difficulty && <Badge tone="indigo">{row.difficulty}</Badge>}
         <Badge>{row.marks || 1} mark{Number(row.marks) === 1 ? '' : 's'}</Badge>
@@ -253,7 +254,7 @@ function PreviewModal({ row, onClose, onUse, useLabel }) {
         <div className="flex gap-1.5 flex-wrap text-[11px] text-gray-500 pt-2 border-t theme-border">
           {row.grade && <span>Grade {row.grade}</span>}
           {row.subject && <span>· {row.subject}</span>}
-          {row.topic && <span>· {row.topic}</span>}
+          {row.topic && <span>· {topicWithGrade(row)}</span>}
           {row.subtopic && <span>· {row.subtopic}</span>}
           {row.difficulty && <span>· {row.difficulty}</span>}
           <span>· {row.marks || 1} marks</span>

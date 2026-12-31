@@ -4,15 +4,18 @@
  *
  *   {action: 'plan'}                              a suggestion for each. No AI, writes nothing.
  *   {action: 'ask', subject, grade, ids}          Claude's suggestion for up to 30. Writes nothing.
- *   {action: 'file', run, items}                  items: [{ids, topic, subtopic}], what a person confirmed
+ *   {action: 'file', run, items}                  items: [{ids, topic, subtopic, topicGrade}], what a person confirmed
  *   {action: 'undo', run}                         takes one press back
  *
  * Only `file` writes, and only to a question that still has no topic, so a topic
  * a teacher gave is never replaced. An AI topic counts only once a person files it.
- * Rules: topicMatchCore.js, topicCues.js, topicAskCore.js.
+ * `topicGrade` is the grade the TOPIC is taught in, {old: 'G5', new: 'G4'} (the two
+ * syllabuses), '' where nobody has said. The question's own grade never changes.
+ * Rules: topicMatchCore.js, topicCues.js, topicGradeCore.js, gradeCues.js, topicAskCore.js.
  */
 
 const match = require("./topicMatchCore");
+const grades = require("./topicGradeCore");
 const {ASK_AT_ONCE, MOST_PER_CALL_USD, REPLY_TOKENS, buildAsk, readAnswers} = require("./topicAskCore");
 const {WAITING, identityOf, marked} = require("../questionBankTidy/tidyCore");
 const rowsOf = require("../questionBankTidy/bankRows");
@@ -32,11 +35,13 @@ function parse(data) {
   }
 }
 
-/** Every topic list these rows need, each worked out once. */
+/** Every topic list these rows need, each worked out once: {topics, index, byGrade}. */
 function listsFor(rows, syllabus) {
   const lists = new Map();
   for (const row of rows) {
-    if (!lists.has(listKey(row))) lists.set(listKey(row), match.topicList(syllabus, row));
+    if (lists.has(listKey(row))) continue;
+    const topics = match.topicList(syllabus, row);
+    lists.set(listKey(row), {topics, index: match.indexTopics(topics), byGrade: grades.indexGrades(syllabus, row)});
   }
   return lists;
 }
@@ -48,7 +53,6 @@ async function plan({bank, documentId, syllabus}) {
   ]);
   const rows = [...new Map([...shared, ...waiting].map((r) => [r.id, r])).values()].filter((r) => !hasTopic(r));
   const lists = listsFor(rows, syllabus);
-  const indexes = new Map([...lists].map(([key, topics]) => [key, match.indexTopics(topics)]));
 
   // Copies of one question are asked about once and filed together.
   const once = new Map();
@@ -60,16 +64,18 @@ async function plan({bank, documentId, syllabus}) {
   const questions = [...once.values()].map(({ids, row}) => {
     const question = parse(row.data);
     const read = match.readableQuestion(question);
-    const idea = question && match.suggestTopic(indexes.get(listKey(row)), {subject: row.subject, question});
+    const idea = question && match.suggestTopic(lists.get(listKey(row)).index, {subject: row.subject, question});
     return {
       ids, list: listKey(row), subject: String(row.subject || ""), grade: String(row.grade || ""),
       text: (read.stem || "(no words)").slice(0, 200), answer: read.answer.slice(0, 80),
       topic: idea ? idea.topic : "", subtopic: idea ? idea.subtopic : "", sure: Boolean(idea && idea.sure),
+      topicGrade: idea ? grades.gradeOf(lists.get(listKey(row)).byGrade, {topic: idea.topic, question, sure: idea.sure}) : {old: "", new: ""},
     };
   });
   return {
     rows: rows.length, questions, askAtOnce: ASK_AT_ONCE, mostPerCallUsd: MOST_PER_CALL_USD,
-    lists: Object.fromEntries([...lists].map(([key, topics]) => [key, topics.map(({label, subtopics}) => ({label, subtopics}))])),
+    lists: Object.fromEntries([...lists].map(([key, {topics, byGrade}]) =>
+      [key, topics.map(({label, subtopics}) => ({label, subtopics, grades: grades.gradesOf(byGrade, label)}))])),
   };
 }
 
@@ -78,14 +84,27 @@ async function ask({db, bank, data, syllabus, askClaude}) {
   const snaps = await db.getAll(...ids.map((id) => bank.doc(id)), {fieldMask: ["data", "subject", "grade"]});
   const rows = snaps.filter((s) => s.exists).map((s) => ({...s.data(), id: s.id}));
   if (new Set(rows.map(listKey)).size > 1) throw new BadRequest("Ask about one subject and grade at a time.");
-  const topics = rows.length ? match.topicList(syllabus, rows[0]) : [];
-  if (!topics.length) return {topics: {}};
+  const {topics, byGrade} = (rows.length && listsFor([rows[0]], syllabus).get(listKey(rows[0]))) || {topics: []};
+  if (!topics.length) return {topics: {}, grades: {}};
   const {systemPrompt, messages} = buildAsk({
     subject: rows[0].subject, grade: rows[0].grade, topics,
     questions: rows.map((r) => ({id: r.id, ...match.readableQuestion(parse(r.data))})),
   });
   const reply = await askClaude({systemPrompt, messages, maxTokens: REPLY_TOKENS});
-  return {topics: readAnswers(reply, {ids, topics})};
+  const answers = readAnswers(reply, {ids, topics});
+  return {
+    topics: answers,
+    grades: Object.fromEntries(rows.filter((r) => answers[r.id])
+      .map((r) => [r.id, grades.gradeOf(byGrade, {topic: answers[r.id], question: parse(r.data), sure: true})])),
+  };
+}
+
+const GRADE = /^(G([1-9]|1[0-2])|F[1-4])$/;
+/** {old, new} as sent, each a grade or ''. Anything else is refused. */
+function gradesSaid(value) {
+  const said = {old: String((value && value.old) || ""), new: String((value && value.new) || "")};
+  if ([said.old, said.new].some((g) => g && !GRADE.test(g))) throw new BadRequest("That is not a grade.");
+  return said;
 }
 
 const label = (value) => String(value || "").replace(/\s+/g, " ").trim().slice(0, LIMITS.topicChars);
@@ -107,15 +126,15 @@ async function questionBankTopics({db, uid, data, syllabus, askClaude, documentI
   const items = (Array.isArray(data.items) ? data.items : []).map((item) => {
     const topic = label(item && item.topic);
     if (!topic) throw new BadRequest("Every question needs a topic.");
-    return {ids: idsOf(item.ids, rowsOf.LIMITS.idsPerGroup, 1), topic, subtopic: label(item.subtopic)};
+    return {ids: idsOf(item.ids, rowsOf.LIMITS.idsPerGroup, 1), topic, subtopic: label(item.subtopic), topicGrade: gradesSaid(item.topicGrade)};
   });
   if (!items.length || items.length > LIMITS.itemsPerCall || items.reduce((n, i) => n + i.ids.length, 0) > rowsOf.LIMITS.idsPerCall) {
     throw new BadRequest(`Send 1 to ${LIMITS.itemsPerCall} questions.`);
   }
   const stamp = {run, uid, serverTimestamp};
-  const results = await eachOf(items, ({ids, topic, subtopic}) => settleGroup({
+  const results = await eachOf(items, ({ids, topic, subtopic, topicGrade}) => settleGroup({
     db, bank, ids, counts: () => true,
-    writesFor: (rows) => rows.filter((r) => !hasTopic(r)).map((r) => ({id: r.id, update: marked(r, {topic, subtopic}, stamp)})),
+    writesFor: (rows) => rows.filter((r) => !hasTopic(r)).map((r) => ({id: r.id, update: marked(r, {topic, subtopic, ...(topicGrade.old || topicGrade.new ? {topicGrade} : {})}, stamp)})),
   }));
   const failed = results.filter((r) => r.status === "rejected");
   if (failed.length) console.warn("[question bank topics] not saved", failed.length, failed[0].reason && failed[0].reason.message);
