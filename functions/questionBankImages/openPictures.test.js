@@ -28,7 +28,14 @@ function fakeDb(store) {
 
 function fakeBucket(files) {
   const store = new Map(Object.entries(files));
-  return {name: B, store, file: (p) => ({
+  // As Storage does: a folder's files a page at a time, each with its label.
+  const getFiles = async ({prefix, pageToken = 0, ...query}) => {
+    const all = [...store.keys()].filter((p) => p.startsWith(prefix)).sort();
+    const page = all.slice(pageToken, pageToken + query.maxResults).map((name) => ({name, metadata: store.get(name)}));
+    const next = pageToken + query.maxResults;
+    return [page, next < all.length ? {prefix, pageToken: next, ...query} : null];
+  };
+  return {name: B, store, getFiles, file: (p) => ({
     async getMetadata() {
       if (!store.has(p)) throw Object.assign(new Error("No such object"), {code: 404});
       return [store.get(p)];
@@ -97,13 +104,20 @@ const tests = {
     const ids = Array.from({length: LIMITS.page + 3}, (_, i) => `r${String(i).padStart(4, "0")}`);
     const db = fakeDb(Object.fromEntries(ids.map((id) => [`questionBank/${id}`, bankRow({imageUrl: url(own(id))})])));
     const bucket = fakeBucket(Object.fromEntries(ids.map((id) => [own(id), file()])));
+    let asked = 0;
+    const {getFiles} = bucket;
+    bucket.getFiles = (q) => {
+      asked += 1;
+      return getFiles({...q, maxResults: 200});
+    };
     const fileOf = bucket.file;
-    bucket.file = (p) => (p === own("r0001") ? {getMetadata: async () => {
+    bucket.file = (p) => (p === own("r0001") ? {setMetadata: async () => {
       throw new Error("busy");
     }} : fileOf(p));
     const warn = console.warn;
     console.warn = () => {};
     assert.deepEqual((await ask(db, bucket, "open")).bank, {questions: ids.length - 1, pictures: ids.length - 1, gone: 0, failed: 1});
+    assert.equal(asked, 3, "the files are read from the folder's list, every page of it");
     console.warn = warn;
   },
 

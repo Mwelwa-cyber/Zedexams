@@ -13,7 +13,6 @@
  * No Firebase, so it tests under plain node.
  */
 
-const {words} = require("../agents/questionSweepCore");
 const {questionImageUrls} = require("./bankImageOwnershipCore");
 const {pictureKey} = require("../agents/questionRepeatCore");
 
@@ -63,32 +62,80 @@ function sharedPartOf(passage) {
   };
 }
 
-/** Every word and formula in a stored field, however it was stored, without spaces. */
-function bare(value) {
-  const inDoc = (node) => {
-    if (!node || typeof node !== "object") return "";
-    const attrs = Object.entries(node.attrs || {}).filter(([k, v]) => /^(latex|num|den|whole|src)$/.test(k) && v != null);
-    return [node.text || "", ...attrs.map(([, v]) => String(v)), ...(node.content || []).map(inDoc)].join("");
-  };
-  let doc = value;
-  if (typeof value === "string" && value.trim().startsWith("{")) {
-    try {
-      doc = JSON.parse(value);
-    } catch {
-      doc = value;
-    }
+const ENTITIES = {nbsp: " ", quot: "\"", apos: "'", amp: "&", lt: "<", gt: ">"};
+
+function asDoc(value) {
+  if (value && typeof value === "object") return value;
+  if (typeof value !== "string" || !value.trim().startsWith("{")) return null;
+  try {
+    const doc = JSON.parse(value);
+    return doc && doc.type === "doc" ? doc : null;
+  } catch {
+    return null;
   }
-  const text = doc && typeof doc === "object" ? inDoc(doc) :
-    words(String(value == null ? "" : value).replace(/<[^<>]*>/g, (tag) => (/data-latex="([^"]*)"/.exec(tag) || [])[1] || " "));
-  return text.replace(/\s+/g, "");
+}
+
+/** What the studio's own nodes hold: a formula, a sum set out in columns, a number in a base. */
+const NODE_WORDS = ["latex", "operator", "lines", "answer", "number", "base"];
+
+/** The words of one node that is not text. A fraction reads as it is typed: 1 1/2. */
+function nodeWords({num, den, whole, ...attrs}) {
+  const held = NODE_WORDS.map((k) => attrs[k]).filter((v) => v != null && String(v) !== "").map((v) => ` ${[v].flat().join("/")}/`);
+  return [...(num == null && den == null ? [] : [` ${whole || ""} ${num == null ? "" : num}/${den == null ? "" : den}`]), ...held].join("");
+}
+
+/** Every word and formula of a document. Not its pictures: the bank keeps its own copy of those. */
+function docWords(node) {
+  if (!node || typeof node !== "object") return "";
+  return [node.text || "", nodeWords(node.attrs || {}), ...(node.content || []).map(docWords), node.type === "text" ? "" : " "].join("");
+}
+
+/**
+ * Every word and formula in a stored field, however it was stored.
+ *
+ * The studio keeps a question's words as a document's JSON in `text`, and
+ * saving writes `textJSON` as a document whose only words are that JSON, so the
+ * same question is wrapped once in the bank and twice in its paper. Each layer
+ * is opened here, as the pages do when they show it (unwrapNestedTiptapDoc).
+ * Words that are still a document after that could not be read: "".
+ */
+function bare(value, depth = 0) {
+  const doc = asDoc(value);
+  const text = doc ? docWords(doc) :
+    String(value == null ? "" : value)
+      .replace(/<[^<>]*>/g, (tag) => (/data-latex="([^"]*)"/.exec(tag) || [])[1] || " ")
+      .replace(/&(nbsp|quot|apos|amp|lt|gt);/g, (_m, name) => ENTITIES[name]);
+  if (depth < 8 && asDoc(text)) return bare(text, depth + 1);
+  return /^\s*\{\s*"(type|content)"/.test(text) ? "" : text;
+}
+
+/**
+ * The same words typed or stored with other spaces, capitals, dots or quotation
+ * marks are the same here. Signs that change a sum stay. This only finds a
+ * question's place in a paper: what is a copy is decided elsewhere.
+ */
+function plain(value) {
+  return bare(value).normalize("NFKC").toLowerCase()
+    .replace(/[\u2010-\u2015\u2212]/g, "-").replace(/(\d)\s*-|-\s*(?=\d)/g, "$1~").replace(/(\d)\.(?=\d)/g, "$1¤")
+    .replace(/[^\p{L}\p{N}~¤+=<>%×÷√°/]/gu, "");
 }
 
 /** What a question asks, for finding it in a paper: its words and choices, not its answer. */
 function askKey(question) {
   const q = question || {};
-  const stem = bare(q.textJSON || q.text);
+  const stem = plain(q.textJSON) || plain(q.text);
   if (!stem) return null;
-  return JSON.stringify([stem, (Array.isArray(q.options) ? q.options : []).map(bare).filter(Boolean).sort()]);
+  return JSON.stringify([stem, (Array.isArray(q.options) ? q.options : []).map(plain).filter(Boolean).sort()]);
+}
+
+/** The same map or passage saved in two papers is one, whatever its spaces or the order its fields came in. */
+function partKey(part) {
+  if (!part) return String(part);
+  const {libraryKey, params} = part.imageDiagram || {};
+  return JSON.stringify([
+    plain(part.instructions), plain(part.text), part.imageUrl ? pictureKey(part.imageUrl) : "",
+    libraryKey || "", Object.entries(params || {}).sort(([a], [b]) => (a < b ? -1 : 1)),
+  ]);
 }
 
 const picturesOf = (q) => questionImageUrls({...q, passage: null}).map(pictureKey).sort().join("|");
@@ -138,7 +185,7 @@ function findSharedParts(rows, papers) {
       const same = found.filter(({q}) => q.pictures === picturesOf(item.row.question));
       if (same.length) found = same;
       const most = Math.max(0, ...found.map(({paper}) => holds.get(paper)));
-      const parts = new Map(found.filter(({paper}) => holds.get(paper) === most).map(({q}) => [JSON.stringify(q.part), q.part]));
+      const parts = new Map(found.filter(({paper}) => holds.get(paper) === most).map(({q}) => [partKey(q.part), q.part]));
       const [part] = parts.values();
       out.set(item.row.id, !found.length ? {state: "lost"} :
         parts.size > 1 || part === undefined ? {state: "unsure"} :
@@ -148,4 +195,4 @@ function findSharedParts(rows, papers) {
   return out;
 }
 
-module.exports = {sharedPartOf, askKey, paperQuestion, findSharedParts};
+module.exports = {sharedPartOf, asDoc, docWords, plain, askKey, paperQuestion, findSharedParts};

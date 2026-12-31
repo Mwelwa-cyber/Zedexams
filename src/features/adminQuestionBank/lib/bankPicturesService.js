@@ -27,10 +27,11 @@ const inBoth = ({ bank, papers }) => ({
  * `refused`: pictures the site refuses to show. `shared`: questions that lost a
  * map or passage they shared ({pictures, words}), stood `alone`, or cannot be
  * settled (`unsure`: papers disagree, `lost`: no paper holds it any more).
+ * `shared.read`: how many papers and questions they were compared with.
  */
 export async function lookForPictures() {
-  const refused = inBoth(await ask({ action: 'look' }))
-  return { refused, shared: await ask({ action: 'lookShared' }) }
+  const [refused, shared] = await Promise.all([ask({ action: 'look' }), ask({ action: 'lookShared' })])
+  return { refused: inBoth(refused), shared }
 }
 
 /** Bring it all back. Answers in the same shape, with what was done. */

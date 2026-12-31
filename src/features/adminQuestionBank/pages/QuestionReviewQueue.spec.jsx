@@ -305,7 +305,7 @@ describe('QuestionReviewQueue', () => {
   describe('pictures', () => {
     const found = {
       refused: { papers: 2, pictures: 42, questions: 39, gone: 1, failed: 0 },
-      shared: { pictures: 6, words: 1, alone: 300, unsure: 2, lost: 3, failed: 0 },
+      shared: { pictures: 6, words: 1, alone: 300, unsure: 2, lost: 3, failed: 0, read: { papers: 160, questions: 5593 } },
     }
     beforeEach(() => {
       pictures.look = vi.fn(async () => found)
@@ -318,7 +318,9 @@ describe('QuestionReviewQueue', () => {
       await userEvent.click(await screen.findByRole('button', { name: 'Look for pictures' }))
       expect(await screen.findByText('42 pictures in 39 questions can be opened again (2 of them in copied papers).')).toBeInTheDocument()
       expect(screen.getByText('7 questions can get back the map, picture or passage shared with other questions.')).toBeInTheDocument()
-      expect(screen.getByText(/^5 questions may have lost one/)).toBeInTheDocument()
+      expect(screen.getByText('2 questions may have lost one, but the papers they are in do not agree.')).toBeInTheDocument()
+      expect(screen.getByText('3 questions may have lost one, but no paper has the same question now.')).toBeInTheDocument()
+      expect(screen.getByText('The words were compared with 5,593 questions in 160 papers.')).toBeInTheDocument()
       await userEvent.click(screen.getByRole('button', { name: 'Bring them back' }))
       expect(pictures.bring).not.toHaveBeenCalled()
       await userEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Bring them back' }))
