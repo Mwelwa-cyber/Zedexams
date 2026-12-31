@@ -22,6 +22,7 @@
 
 const {HttpsError} = require("firebase-functions/v2/https");
 const {repairLatexEscapes} = require("./repairLatexEscapes");
+const {aiPausedError} = require("../aiPause");
 const {anthropicFetch} = require("../anthropicFetch");
 const {buildSystemBlocks} = require("./systemBlocks");
 
@@ -209,7 +210,7 @@ async function holdBudgetForAll(calls) {
   if (holds.every((hold) => hold.allowed)) return holds;
   await Promise.all(holds.filter((hold) => hold.allowed).map((hold) =>
     budgetGate.releaseAiCall({reservation: hold.reservation})));
-  throw new HttpsError("resource-exhausted", budgetGate.BUDGET_PAUSED_MESSAGE);
+  throw aiPausedError();
 }
 
 async function callClaude(apiKey, opts = {}) {
@@ -267,7 +268,7 @@ async function callClaude(apiKey, opts = {}) {
     provider: "anthropic",
   });
   if (!reservationGate.allowed) {
-    throw new HttpsError("resource-exhausted", budgetGate.BUDGET_PAUSED_MESSAGE);
+    throw aiPausedError();
   }
 
   // Validate mode + required params up front so config errors fail fast and

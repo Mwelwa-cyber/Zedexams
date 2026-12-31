@@ -17,6 +17,7 @@
 
 import { getFunctions, httpsCallable } from 'firebase/functions'
 import app from '../../../firebase/config'
+import { aiPauseMessage, isAiPause } from '../../../utils/aiPause'
 
 const functions = getFunctions(app, 'us-central1')
 const suggestAnswerCallable = httpsCallable(functions, 'suggestAnswer')
@@ -27,6 +28,7 @@ const SUGGEST_TIMEOUT_MS = 50000
 function messageFromError(error) {
   const code = error?.code || ''
   const msg = error?.message || ''
+  if (isAiPause(error)) return aiPauseMessage()
   // usageMeter throws failed-precondition for quota; resource-exhausted
   // is only thrown by the daily AI cap in aiService.
   if (code.includes('failed-precondition') && /quota|limit|used/i.test(msg)) {

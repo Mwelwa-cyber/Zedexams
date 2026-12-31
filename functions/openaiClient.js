@@ -27,6 +27,7 @@
  */
 
 const {HttpsError} = require("firebase-functions/v2/https");
+const {aiPausedError} = require("./aiPause");
 
 const OPENAI_ENDPOINT = "https://api.openai.com/v1/images/generations";
 // Flare and Sunburst bill at the same per-token rate (OpenAI's pricing page), so
@@ -116,7 +117,7 @@ async function callOpenAIImage(apiKey, opts = {}) {
     provider: "openai",
   });
   if (!gate.allowed) {
-    throw new HttpsError("resource-exhausted", budgetGate.BUDGET_PAUSED_MESSAGE);
+    throw aiPausedError();
   }
   const releaseGate = () => budgetGate.releaseAiCall({reservation: gate.reservation})
       .catch((e) => console.warn("[openaiClient] budget release failed", e));

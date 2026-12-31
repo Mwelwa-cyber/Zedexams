@@ -10,6 +10,7 @@ import { useStudioLessonCss } from '../hooks/useStudioLessonCss'
 import { resolveLessonFormat } from '../../../utils/lessonPlanFormat'
 import { printHtml, printSavesPdf } from '../../../utils/printDocument'
 import { cleanSubjectName } from '../../../shared/utils/subjectName'
+import { aiRestsUntil, isAiPause } from '../../../utils/aiPause'
 
 /**
  * Wrap the rendered lesson-plan HTML (renderPlanHtml output, already escaped)
@@ -104,6 +105,7 @@ function SaveControl({ status, dirty, hasSavedCopy, error, onSave, onSaveCopy, o
  *   generationError    — string | null  shown in the error state
  *   planMayBeReady     — the internet dropped while the plan was being written
  *   onRetry            — sends the same request again; no button without it
+ *   onWriteByHand      — opens an empty plan to fill in, while the AI is paused
  *
  * Note: lessonDetails and topicData are reserved for the lesson kit bar
  * (Task 13 — StudioShell) and are not consumed here yet.
@@ -114,6 +116,7 @@ export function StudioCanvas({
   generationError,
   planMayBeReady = false,
   onRetry,
+  onWriteByHand,
   onStop,
   onExportWord,
   // Called before Print / Save as PDF; returning false stops it (the
@@ -223,6 +226,7 @@ export function StudioCanvas({
   const isLoading = generationStatus === 'loading'
   const isError   = generationStatus === 'error'
   const isEditing = viewMode === 'edit'
+  const aiPaused  = isError && !planMayBeReady && isAiPause(generationError)
   const canEdit   = isDone && !!planJson && typeof onPlanChange === 'function'
 
   // The plan now, for an AI edit that answers after its editor has closed.
@@ -582,8 +586,31 @@ export function StudioCanvas({
 
         {isDone && (isEditing || revealDone || !planJson) && footer}
 
-        {/* 4. Error state */}
-        {isError && (
+        {/* 4. The AI is paused until the 1st: no error, and nothing to try again */}
+        {isError && aiPaused && (
+          <div className="mt-12 flex w-full max-w-sm flex-col items-center rounded-3xl border border-[#e5ddd0] bg-white/70 px-8 py-10 text-center lps-soft-shadow lps-section-enter md:mt-20">
+            <div className="mb-3 text-[40px] leading-none" aria-hidden="true">🌙</div>
+            <p role="status" className="text-[15px] font-semibold text-[#3d3530] mb-1">
+              The AI is resting until {aiRestsUntil()}
+            </p>
+            <p className="text-[13px] text-[#6b6452] mt-1">
+              It starts again by itself. What you chose is saved, so you can come back and
+              finish then, or write this lesson plan yourself now.
+            </p>
+            {typeof onWriteByHand === 'function' && (
+              <button
+                type="button"
+                onClick={onWriteByHand}
+                className="lps-lift mt-5 min-h-[48px] rounded-xl px-6 text-[14px] font-bold text-white lps-brand-gradient lps-soft-shadow"
+              >
+                Write it myself
+              </button>
+            )}
+          </div>
+        )}
+
+        {/* 5. Error state */}
+        {isError && !aiPaused && (
           <div className="mt-12 flex w-full max-w-sm flex-col items-center rounded-3xl border border-red-100 bg-white/70 px-8 py-10 text-center lps-soft-shadow lps-section-enter md:mt-20">
             <div className="mb-4 text-red-500">
               <svg

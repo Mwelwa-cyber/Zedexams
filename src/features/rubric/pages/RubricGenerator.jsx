@@ -423,6 +423,7 @@ export default function RubricGenerator() {
               docTitle={rubric?.header?.title}
               title="Designing your rubric…"
               errorMessage={errorMessage}
+              choicesSaved
               savedToLibrary={Boolean(generationId)}
               onStop={() => { runRef.current += 1; setStatus('idle') }}
               onRegenerate={() => onGenerate()}

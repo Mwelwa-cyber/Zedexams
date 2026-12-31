@@ -436,6 +436,7 @@ export default function FlashcardGenerator() {
               title="Making your flashcards…"
               emptyState={<EmptyState />}
               errorMessage={errorMessage}
+              choicesSaved
               savedToLibrary={Boolean(generationId)}
               onStop={() => { runRef.current += 1; setStatus('idle') }}
               onRegenerate={() => onGenerate()}

@@ -32,6 +32,7 @@ const {
   decideReservationOutcome,
   classifyProviderError,
 } = require("./aiOperationsCore");
+const {isAiPaused} = require("./aiPause");
 
 const COLLECTION = "aiOperations";
 
@@ -219,7 +220,8 @@ async function failAiOperation({idempotencyKey, err, usageCharged = 0, preflight
     errorCode: classified.code,
     errorMessage: classified.message,
     retryable: classified.retryable,
-    preflight: preflight === true,
+    // A pause until the 1st is no failed try: the first one after it must run.
+    preflight: preflight === true || isAiPaused(err),
     usageCharged,
     updatedAt: FieldValue.serverTimestamp(),
   });

@@ -199,7 +199,7 @@ Module._load = function (request, ...rest) {
       holdBudgetForAll: async (wanted) => {
         calls.held.push(wanted);
         if (budgetRefuses) {
-          throw new HttpsError("resource-exhausted", "The monthly AI budget has been reached.");
+          throw new HttpsError("resource-exhausted", "The AI is resting until 1 January.");
         }
         return wanted.map((w, i) => ({allowed: true, reservation: {id: `hold-${i}`}}));
       },

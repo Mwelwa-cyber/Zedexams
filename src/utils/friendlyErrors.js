@@ -37,6 +37,8 @@
  * Plus `friendlyMessage(error, fallback)` for the common case where a call
  * site only wants the message string (drop-in upgrade for getErrorMessage).
  */
+import { aiPauseMessage, isAiPause } from './aiPause.js'
+
 
 // ── Semantic action keys ────────────────────────────────────────────────
 // The UI (ErrorState) maps each key to a label + handler. Keeping them as
@@ -218,6 +220,17 @@ export const TEMPLATES = Object.freeze({
     title: 'Daily Limit Reached',
     message:
       "You've reached today's AI usage limit. Please try again tomorrow.",
+    actions: [ACTIONS.GO_BACK],
+  },
+
+  // The whole site's AI is paused until the 1st (aiPause.js). The day is
+  // worked out when the message is shown, in toFriendlyError.
+  aiResting: {
+    category: 'ai',
+    severity: SEVERITY.INFO,
+    icon: '🌙',
+    title: 'The AI Is Resting',
+    message: 'The AI is resting for now.',
     actions: [ACTIONS.GO_BACK],
   },
 
@@ -528,6 +541,8 @@ export function toFriendlyError(error, options = {}) {
   // 1. Connectivity always wins — never show a server/permission card to a
   //    device that simply lost its connection.
   if (looksOffline(error, { online })) return finalize('network')
+
+  if (isAiPause(error)) return finalize('aiResting', { message: aiPauseMessage() })
 
   // 2. Exact Firebase Auth codes.
   if (AUTH_CODE_TEMPLATES[c]) return finalize(AUTH_CODE_TEMPLATES[c])

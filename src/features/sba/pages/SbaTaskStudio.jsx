@@ -15,6 +15,7 @@ import { noteStudioItemMade } from '../../studioFeedback'
 import { useEffect, useMemo, useState, useRef } from 'react'
 import { Link } from 'react-router-dom'
 import { generateSbaTask, TEACHER_LANGUAGES } from '../../../utils/teacherTools'
+import { isAiPause } from '../../../utils/aiPause'
 import { SBA_CTS_COMPONENTS, SBA_BLOOM_LEVELS } from '../../../config/sba'
 import { getSbaCbcMarkOptions } from '../../../config/sbaCbc'
 import { SBA_CURRICULUM_CBC, SBA_CURRICULUM_OBC, getSbaCurriculum } from '../../../config/sbaCurriculum'
@@ -377,7 +378,7 @@ export default function SbaTaskStudio() {
       setStatus('error')
       setErrorMessage(res.error || 'We could not make the SBA task. Please try again.')
       setErrorDetail(
-        [res.code && `code: ${res.code}`, res.rawMessage && `detail: ${res.rawMessage}`]
+        isAiPause(res.error) ? '' : [res.code && `code: ${res.code}`, res.rawMessage && `detail: ${res.rawMessage}`]
           .filter(Boolean).join(' · '),
       )
       return
@@ -680,6 +681,7 @@ export default function SbaTaskStudio() {
                   </div>
                 }
                 errorMessage={[errorMessage, errorDetail].filter(Boolean).join(' — ')}
+                choicesSaved
                 savedToLibrary={Boolean(generationId)}
                 onStop={() => { runRef.current += 1; setStatus('idle') }}
                 onRegenerate={() => onGenerate()}

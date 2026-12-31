@@ -21,6 +21,7 @@
 
 import { getFunctions, httpsCallable } from 'firebase/functions'
 import app from '../firebase/config'
+import { aiPauseMessage, isAiPause } from './aiPause'
 
 const functions = getFunctions(app, 'us-central1')
 const aiLessonCountCallable = httpsCallable(functions, 'aiLessonCount')
@@ -31,6 +32,7 @@ const LESSON_COUNT_TIMEOUT_MS = 50000
 function messageFromError(error) {
   const code = error?.code || ''
   const msg = error?.message || ''
+  if (isAiPause(error)) return aiPauseMessage()
   if (code.includes('resource-exhausted')) {
     return msg || 'Daily AI limit reached. Please try again tomorrow.'
   }

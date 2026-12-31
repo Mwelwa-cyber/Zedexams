@@ -8,6 +8,7 @@
 import { noteStudioItemMade } from '../../studioFeedback'
 import { useEffect, useMemo, useState, useRef, useSyncExternalStore } from 'react'
 import { generateAssessment, planAssessment } from '../../../utils/teacherTools'
+import { aiRestsUntil, isAiPause } from '../../../utils/aiPause'
 import { normalizeChoiceCount } from '../../../utils/mcqChoices'
 import { paywall } from '../../../engines/payment-engine/paywall'
 import { useAuth } from '../../../contexts/AuthContext'
@@ -213,6 +214,28 @@ function writeNotice({ isFree, starterOffered, credits, usage, seePlans, seeLimi
 const SOURCE_WORDS = { scheme: 'scheme of work', record: 'record of work' }
 
 // What ticking from the teacher's own plans did, in one or two sentences.
+/** What went wrong, or that the AI is paused: then the way on is by hand. */
+function PaperError({ text, onBuild }) {
+  if (isAiPause(text)) {
+    return (
+      <div className="sv-cpm-kept" role="status">
+        <span>
+          <strong>🌙 The AI is resting until {aiRestsUntil()}.</strong>
+          {' '}It starts again by itself. You can still build this paper yourself now.
+        </span>
+        <button type="button" className="sv-btn sv-btn-outline sv-btn-sm" onClick={onBuild}>
+          Build it myself
+        </button>
+      </div>
+    )
+  }
+  return (
+    <div style={{ borderRadius: 10, border: '1px solid #fca5a5', background: '#fef2f2', color: '#991b1b', padding: '8px 12px', fontSize: 13 }}>
+      ⚠️ {text}
+    </div>
+  )
+}
+
 function planTopicsNote({ found, ticked, cap, term }) {
   if (found.sources.length === 0) {
     return `You have no saved scheme of work or record of work for this class, subject and Term ${term}.`
@@ -1340,9 +1363,7 @@ export default function CreatePaperModal({
             </label>
 
             {status === 'error' && (
-              <div style={{ borderRadius: 10, border: '1px solid #fca5a5', background: '#fef2f2', color: '#991b1b', padding: '8px 12px', fontSize: 13 }}>
-                ⚠️ {error}
-              </div>
+              <PaperError text={error} onBuild={requestClose} />
             )}
 
             <button type="button" className="sv-btn sv-btn-primary sv-btn-full"
@@ -1358,9 +1379,7 @@ export default function CreatePaperModal({
         {(status === 'plan' || status === 'generating') && (
           <div style={{ marginTop: 14, display: 'flex', flexDirection: 'column', gap: 14 }}>
             {error && (
-              <div style={{ borderRadius: 10, border: '1px solid #fca5a5', background: '#fef2f2', color: '#991b1b', padding: '8px 12px', fontSize: 13 }}>
-                ⚠️ {error}
-              </div>
+              <PaperError text={error} onBuild={requestClose} />
             )}
             {status === 'generating' && (
               <LiveGenerationCanvas

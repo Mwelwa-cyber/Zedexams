@@ -7,6 +7,7 @@ import {
 } from './liveGenerationSections'
 import LiveGenerationSectionValue from './LiveGenerationSectionValue'
 import { useLiveReveal } from '../../hooks/useLiveReveal'
+import { aiRestsUntil, isAiPause } from '../../utils/aiPause'
 
 /**
  * LiveGenerationCanvas — the shared "watch it being built" preview for every AI
@@ -35,6 +36,8 @@ import { useLiveReveal } from '../../hooks/useLiveReveal'
  *   title/subtitle  — canvas headline + optional secondary line.
  *   emptyState      — node shown when idle.
  *   errorMessage    — shown in the error state.
+ *   choicesSaved    — the studio keeps its form as a draft, so it may say so
+ *                     while the AI is paused.
  *   progress        — optional SSE progress ({ phase, approxOutputTokens, elapsedMs }).
  *   livePreview     — optional node rendered in the preview area in place of the
  *                     generic section reveal, so a studio can show its own real
@@ -68,6 +71,7 @@ export default function LiveGenerationCanvas({
   subtitle,
   emptyState = null,
   errorMessage = '',
+  choicesSaved = false,
   progress = null,
   livePreview = null,
   sectionConfig,
@@ -167,7 +171,7 @@ export default function LiveGenerationCanvas({
 
       {/* Error */}
       {status === 'error' && (
-        <ErrorState message={errorMessage} onRetry={onRetry} />
+        <ErrorState message={errorMessage} choicesSaved={choicesSaved} onRetry={onRetry} />
       )}
 
       {active && (
@@ -362,7 +366,26 @@ function RevealSection({ section, canRegenerate, busy, anyBusy, failed, onRegene
 
 /* ── error ─────────────────────────────────────────────────────── */
 
-function ErrorState({ message, onRetry }) {
+function ErrorState({ message, choicesSaved, onRetry }) {
+  // Trying again cannot work before the 1st, so this is no error screen.
+  if (isAiPause(message)) {
+    return (
+      <div role="status" className="flex flex-col items-center justify-center h-full py-12 text-center">
+        <div className="text-5xl mb-3" aria-hidden="true">🌙</div>
+        <h3 className="studio-display" style={{ fontSize: 20 }}>The AI is resting until {aiRestsUntil()}</h3>
+        <p className="text-sm max-w-md mb-3 mt-1 theme-text-muted">
+          It starts again by itself. {choicesSaved
+            ? 'What you chose is saved, so you can come back and finish then.'
+            : 'What you chose is still on this page.'}
+        </p>
+        {onRetry && (
+          <button type="button" onClick={onRetry} className="studio-btn-ghost mt-1">
+            Back to what I chose
+          </button>
+        )}
+      </div>
+    )
+  }
   return (
     <div role="alert" className="flex flex-col items-center justify-center h-full py-12 text-center">
       <div className="text-5xl mb-3" aria-hidden="true">⚠️</div>

@@ -26,6 +26,7 @@ import { LessonPlanWizard } from '../components/wizard/LessonPlanWizard.jsx'
 import { StudioCanvas } from '../components/StudioCanvas'
 import { renderPlanHtml } from '../../../shared/utils/renderPlanHtml'
 import { fitStageMinutes, normalizePlanShape, tidyPlanStages } from '../lib/planShape'
+import { blankPlan } from '../lib/blankPlan'
 import { seriesPartPromptLines } from '../lib/seriesPart'
 import { outcomesForRow, planningModeFor, scopeFromForm, scopeFromGeneration } from '../lib/lessonScope'
 import { cleanSubjectName } from '../../../shared/utils/subjectName'
@@ -1262,7 +1263,8 @@ export default function LessonPlanStudio() {
     // unloaded meter fall through (ensureCanGenerate returns true).
     // Not when asking for a plan the internet lost: that one is already counted,
     // and it may have been the last of the month.
-    if (!opts.recheck && !gateRef.current('lesson_plan')) return
+    // Nor for a plan the teacher writes: that uses no AI.
+    if (!opts.recheck && !opts.byHand && !gateRef.current('lesson_plan')) return
 
     // What the teacher's inputs looked like when THIS run started — guards the
     // post-save draft.clear() against wiping edits made during the run.
@@ -1295,9 +1297,12 @@ export default function LessonPlanStudio() {
     // Hand the page over to the canvas so the teacher watches the plan being
     // written; "Back to form" returns to the wizard at any time.
     setStudioView('canvas')
-    current.setGenerationStatus('loading')
-    setGenerationError(null)
-    setViewMode('preview')
+    // By hand there is nothing to watch: the page changes once it is ready.
+    if (!opts.byHand) {
+      current.setGenerationStatus('loading')
+      setGenerationError(null)
+      setViewMode('preview')
+    }
 
     const {
       lessonDetails,
@@ -1551,84 +1556,95 @@ export default function LessonPlanStudio() {
         totalLessons,
         framework: curriculumMode === 'previous' ? '2013' : '2023',
       }
-      // The primary generate goes through the idempotency lock. A concurrent
-      // duplicate is refused here (reason 'locked'); a genuine failure is
-      // re-thrown so the existing catch below keeps mapping quota rejections.
-      const lockResult = await runGenerateLocked({
-        fingerprint: stableFingerprint({ systemPrompt, userPrompt, context: genContext }),
-        action: (idempotencyKey) => generateCallable({
-          systemPrompt, userPrompt, context: genContext, idempotencyKey,
-        }),
-      })
-      if (lockResult.reason === 'locked') {
-        // Another plan is still being written, so this one was never sent. Say
-        // so; the canvas is already on "loading".
-        if (onScreen()) {
-          setGenerationError('Your last lesson plan is still being written. Wait a minute, then try again.')
-          current.setGenerationStatus('error')
-        }
-        return
-      }
-      if (!lockResult.ok) throw (lockResult.error || new Error('The lesson plan could not be written.'))
-      const planKey = lockResult.idempotencyKey
-
-      // The server already has this exact request in flight (a retried call
-      // after Safari dropped the first, or another tab). Ask again with the
-      // same key until the plan is ready — see awaitStudioPlan.
-      const followed = await awaitStudioPlan({
-        first: lockResult.data,
-        ask: () => generateCallable({
-          systemPrompt, userPrompt, context: genContext, idempotencyKey: planKey,
-        }),
-        // "Stop waiting" stops the watching, not the plan.
-        isCancelled: () => false,
-      })
-      const result = followed.result
-
-      const raw = String(result.data?.text || '')
-        .trim()
-        .replace(/^```json\s*/i, '')
-        .replace(/^```\s*/, '')
-        .replace(/\s*```$/, '')
-        .trim()
-
-      // Normalise the stage field-name families up front (teacher/pupils ↔
-      // teacherActivities/learnerActivities) so the preview, the Word export and
-      // the editor all read consistent data — see utils/planShape.js.
-      const rawPlanJson = normalizePlanShape(JSON.parse(raw))
-
-      // §3.2 — the post-generation length gate. Word budgets in a prompt are a
-      // request; measuring the result and repairing the cells that overshot is
-      // what turns the page budget into a promise. It is ONE targeted call on
-      // the offending cells, not a regeneration — the parts that came back
-      // right are not re-rolled. Any failure leaves the plan exactly as
-      // generated (see runLengthGate), so this can cost a page but never a plan.
-      // The condense call names the plan it shortens (`parentIdempotencyKey`):
-      // the server allows one per plan, charges no second lesson plan and skips
-      // the curriculum lookups, so it is a short call rather than a second plan.
-      const gate = await runLengthGate(rawPlanJson, lessonFormat, async (condensePrompt) => {
-        if (!planKey) throw new Error('no plan key to condense against')
-        const repair = await condenseCallable({
-          mode: 'condense',
-          parentIdempotencyKey: planKey,
-          userPrompt: condensePrompt,
+      let planJson
+      if (opts.byHand) {
+        planJson = blankPlan({
+          curriculumMode,
+          subtopicRow: topicData.subtopicRow,
+          outcomes: selectedOutcomes,
+          classExercise: classExercise.include,
+          duration: lessonDetails.duration || 40,
         })
-        return String(repair.data?.text || '')
-      })
-      if (gate.error) console.warn('[zedexams] lesson-plan length gate failed', gate.error)
-      // A rationale that came back (or was condensed) without its position
-      // sentence gets it appended, so the fourth part is never missing. Before
-      // that, any listed general competence the goal and rationale never show
-      // is named in the rationale (CBC; a Previous-Curriculum plan lists none),
-      // so the competences always correspond to the rest of the plan.
-      const localLanguage = Boolean(formatOptions.advanced?.localLanguage && lessonDetails.medium && lessonDetails.medium !== 'English')
-      const planJson = ensureRationalePosition(
-        ensureCompetenceLink(
-          fitStageMinutes(gate.repaired ? normalizePlanShape(gate.plan) : rawPlanJson, lessonDetails.duration || 40),
-          { localLanguage },
-        ),
-        { lessonNumber, totalLessons, localLanguage },
-      )
+      } else {
+        // The primary generate goes through the idempotency lock. A concurrent
+        // duplicate is refused here (reason 'locked'); a genuine failure is
+        // re-thrown so the existing catch below keeps mapping quota rejections.
+        const lockResult = await runGenerateLocked({
+          fingerprint: stableFingerprint({ systemPrompt, userPrompt, context: genContext }),
+          action: (idempotencyKey) => generateCallable({
+            systemPrompt, userPrompt, context: genContext, idempotencyKey,
+          }),
+        })
+        if (lockResult.reason === 'locked') {
+          // Another plan is still being written, so this one was never sent. Say
+          // so; the canvas is already on "loading".
+          if (onScreen()) {
+            setGenerationError('Your last lesson plan is still being written. Wait a minute, then try again.')
+            current.setGenerationStatus('error')
+          }
+          return
+        }
+        if (!lockResult.ok) throw (lockResult.error || new Error('The lesson plan could not be written.'))
+        const planKey = lockResult.idempotencyKey
+
+        // The server already has this exact request in flight (a retried call
+        // after Safari dropped the first, or another tab). Ask again with the
+        // same key until the plan is ready — see awaitStudioPlan.
+        const followed = await awaitStudioPlan({
+          first: lockResult.data,
+          ask: () => generateCallable({
+            systemPrompt, userPrompt, context: genContext, idempotencyKey: planKey,
+          }),
+          // "Stop waiting" stops the watching, not the plan.
+          isCancelled: () => false,
+        })
+        const result = followed.result
+
+        const raw = String(result.data?.text || '')
+          .trim()
+          .replace(/^```json\s*/i, '')
+          .replace(/^```\s*/, '')
+          .replace(/\s*```$/, '')
+          .trim()
+
+        // Normalise the stage field-name families up front (teacher/pupils ↔
+        // teacherActivities/learnerActivities) so the preview, the Word export and
+        // the editor all read consistent data — see utils/planShape.js.
+        const rawPlanJson = normalizePlanShape(JSON.parse(raw))
+
+        // §3.2 — the post-generation length gate. Word budgets in a prompt are a
+        // request; measuring the result and repairing the cells that overshot is
+        // what turns the page budget into a promise. It is ONE targeted call on
+        // the offending cells, not a regeneration — the parts that came back
+        // right are not re-rolled. Any failure leaves the plan exactly as
+        // generated (see runLengthGate), so this can cost a page but never a plan.
+        // The condense call names the plan it shortens (`parentIdempotencyKey`):
+        // the server allows one per plan, charges no second lesson plan and skips
+        // the curriculum lookups, so it is a short call rather than a second plan.
+        const gate = await runLengthGate(rawPlanJson, lessonFormat, async (condensePrompt) => {
+          if (!planKey) throw new Error('no plan key to condense against')
+          const repair = await condenseCallable({
+            mode: 'condense',
+            parentIdempotencyKey: planKey,
+            userPrompt: condensePrompt,
+          })
+          return String(repair.data?.text || '')
+        })
+        if (gate.error) console.warn('[zedexams] lesson-plan length gate failed', gate.error)
+        // A rationale that came back (or was condensed) without its position
+        // sentence gets it appended, so the fourth part is never missing. Before
+        // that, any listed general competence the goal and rationale never show
+        // is named in the rationale (CBC; a Previous-Curriculum plan lists none),
+        // so the competences always correspond to the rest of the plan.
+        const localLanguage = Boolean(formatOptions.advanced?.localLanguage && lessonDetails.medium && lessonDetails.medium !== 'English')
+        planJson = ensureRationalePosition(
+          ensureCompetenceLink(
+            fitStageMinutes(gate.repaired ? normalizePlanShape(gate.plan) : rawPlanJson, lessonDetails.duration || 40),
+            { localLanguage },
+          ),
+          { lessonNumber, totalLessons, localLanguage },
+        )
+      }
 
       const counts = await countsLookup
       // `formMeta` was built from the form before the call (and already drove
@@ -1645,6 +1661,8 @@ export default function LessonPlanStudio() {
         shownPlanRef.current = { planJson, meta, diagrams: [], mode: scope.curriculumMode }
         current.setGeneratedPlan(html)
         current.setGenerationStatus('done')
+        setGenerationError(null)
+        if (opts.byHand) setViewMode('edit')
         setReopened(false)
         setLastPlanJson(planJson)
         setLastMeta(meta)
@@ -1754,9 +1772,9 @@ export default function LessonPlanStudio() {
       // and inject it once ready — the plan is already on screen, so the image
       // never blocks reading. 'none' / 'manual' skip this. Fail-soft: any
       // diagram error surfaces in the canvas indicator but leaves the plan.
-      const autoIllustrate =
+      const autoIllustrate = !opts.byHand && (
         formatOptions.illustrations === 'automatic' ||
-        formatOptions.advanced?.autoIllustrations === true
+        formatOptions.advanced?.autoIllustrations === true)
       const diagramPrompt = autoIllustrate
         ? buildLessonDiagramPrompt({
             topic: topicData.topic,
@@ -1860,6 +1878,13 @@ export default function LessonPlanStudio() {
     if (!failedRun) return
     const [lessonIndex, opts] = failedRun.args
     handleGenerate(lessonIndex, { ...opts, recheck: failedRun.lost, automatic: automatic === true })
+  }, [failedRun, handleGenerate])
+  // The AI is paused until the 1st: an empty plan of the same lesson, opened for
+  // the teacher to fill in, and saved like any other.
+  const writeByHand = useCallback(() => {
+    if (!failedRun) return
+    const [lessonIndex, opts] = failedRun.args
+    handleGenerate(lessonIndex, { ...opts, byHand: true })
   }, [failedRun, handleGenerate])
   // After a lost connection the studio asks again by itself: once straight away
   // when there is internet, then each time it, or the teacher, comes back.
@@ -2507,6 +2532,7 @@ export default function LessonPlanStudio() {
             generationError={generationError}
             planMayBeReady={Boolean(failedRun?.lost)}
             onRetry={failedRun ? retryRun : undefined}
+            onWriteByHand={failedRun ? writeByHand : undefined}
             onStop={handleStopWaiting}
             onExportWord={handleExportWord}
             onBeforePrint={allowDownload}

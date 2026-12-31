@@ -4,10 +4,14 @@
 
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
 import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
 import { AI_ERROR_REASON } from './aiErrorReasons.js'
 import { mapAiError, isRetryableAiError } from './aiErrorTaxonomy.js'
+import { aiPauseMessage, aiRestsUntil, isAiPause } from './aiPause.js'
+import { toFriendlyError } from './friendlyErrors.js'
+import { messageFromError as diagramMessage, messageFromTableError } from './testPaperDiagramErrors.js'
 
 let passed = 0
 function ok(name, cond) { assert.ok(cond, name); passed++; console.log(`  ok  ${name}`) }
@@ -32,6 +36,41 @@ const fbErr = (code, details) => ({ code: `functions/${code}`, message: 'x', det
   const m = mapAiError(fbErr('resource-exhausted', { reason: AI_ERROR_REASON.DAILY_QUOTA_EXHAUSTED }))
   ok('daily → category daily + NOT retryable', m.category === 'daily' && m.retryable === false)
   ok('daily message says tomorrow', /tomorrow/i.test(m.userMessage))
+}
+
+// ── the AI pause: a day, never money, and the same words on both sides ─────
+{
+  const server = createRequire(import.meta.url)('../../functions/aiPause.js')
+  const at = (iso) => Date.parse(iso)
+  const days = {
+    '2026-12-31T05:51:00Z': '1 January',
+    '2026-02-01T00:00:00Z': '1 March',
+    '2026-10-30T12:00:00Z': '1 November',
+    // 01:30 on 1 January in Zambia: the limit starts again at 02:00.
+    '2026-12-31T23:30:00Z': "2 o'clock this morning",
+  }
+  for (const [iso, day] of Object.entries(days)) {
+    ok(`${iso} → until ${day}, server and app alike`,
+      aiRestsUntil(at(iso)) === day && server.aiRestsUntil(at(iso)) === day)
+  }
+  ok('the server says when: the 1st, 00:00 UTC',
+    new Date(server.aiResumesAt(at('2026-12-31T05:51:00Z'))).toISOString() === '2027-01-01T00:00:00.000Z')
+  const text = server.aiPauseMessage(at('2026-12-31T05:51:00Z'))
+  ok('no word about money, limits or admins', text === 'The AI is resting until 1 January.' &&
+    aiPauseMessage({ now: at('2026-12-31T05:51:00Z') }) === text)
+  ok('it says what was not made', aiPauseMessage({ label: 'worksheet', now: at('2026-12-31T05:51:00Z') }) ===
+    'The AI is resting until 1 January, so your worksheet was not made.')
+  ok('known by the reason, by our sentence and by the old one',
+    isAiPause(fbErr('resource-exhausted', { reason: AI_ERROR_REASON.MONTHLY_BUDGET_EXHAUSTED })) &&
+    isAiPause(text) && isAiPause(new Error('The monthly AI budget has been reached.')))
+  ok('no other error is taken for it', !isAiPause('Something went wrong') && !isAiPause(null) &&
+    !isAiPause(fbErr('resource-exhausted', { reason: AI_ERROR_REASON.DAILY_QUOTA_EXHAUSTED })))
+  const friendly = toFriendlyError({ code: 'functions/resource-exhausted', message: text }, { category: 'ai' })
+  ok('the friendly card does not call it a daily limit', friendly.title === 'The AI Is Resting' && /resting until/.test(friendly.message))
+  for (const say of [diagramMessage, messageFromTableError]) {
+    ok('a picture or table that was refused is not sold an upgrade',
+      /resting until/.test(say({ code: 'functions/resource-exhausted', message: text })))
+  }
 }
 
 // ── monthly budget: terminal ───────────────────────────────────────────────

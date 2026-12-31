@@ -174,13 +174,16 @@ vi.mock('../components/wizard/LessonPlanWizard', () => ({
 }))
 
 vi.mock('../components/StudioCanvas', () => ({
-  StudioCanvas: ({ generatedPlan, generationStatus, generationError, planMayBeReady, onRetry, lessonContext, onSaveToLibrary, onSaveCopy, onStop, onViewLibrary, saveStatus, saveDirty, hasSavedCopy, planJson, onPlanChange, planDetails, onDetailsChange, documentName, footer, saveNote }) => (
+  StudioCanvas: ({ generatedPlan, generationStatus, generationError, planMayBeReady, onRetry, onWriteByHand, viewMode, lessonContext, onSaveToLibrary, onSaveCopy, onStop, onViewLibrary, saveStatus, saveDirty, hasSavedCopy, planJson, onPlanChange, planDetails, onDetailsChange, documentName, footer, saveNote }) => (
     <div data-testid="studio-canvas">
       {saveNote}
       <span data-testid="canvas-status">{generationStatus}</span>
       <span data-testid="canvas-plan">{generatedPlan ?? ''}</span>
       <span data-testid="canvas-error">{planMayBeReady ? 'may be ready' : generationError ?? ''}</span>
       {onRetry && <button data-testid="canvas-retry" onClick={onRetry}>Retry</button>}
+      {onWriteByHand && <button data-testid="canvas-by-hand" onClick={onWriteByHand}>By hand</button>}
+      <span data-testid="canvas-view">{viewMode}</span>
+      <span data-testid="canvas-stages">{planJson?.stages?.length ?? ''}</span>
       <span data-testid="canvas-subject">{lessonContext?.subject}</span>
       <span data-testid="canvas-save-status">{saveStatus}{saveDirty ? ' dirty' : ''}{hasSavedCopy ? ' kept' : ''}</span>
       <span data-testid="canvas-name">{documentName}</span>
@@ -385,7 +388,7 @@ describe('LessonPlanStudio — rendering', () => {
 
   it('passes null generationError to canvas on mount', () => {
     renderStudio()
-    expect(screen.getByTestId('canvas-error')).toHaveTextContent('')
+    expect(screen.getByTestId('canvas-error')).toBeEmptyDOMElement()
   })
 })
 
@@ -570,6 +573,22 @@ describe('LessonPlanStudio — generate flow (error path)', () => {
       await waitFor(() => expect(screen.getByTestId('canvas-status')).toHaveTextContent('done'))
       expect(innerCallable).toHaveBeenCalledTimes(2)
     } finally { onLine.mockRestore() }
+  })
+
+  it('while the AI is paused, opens an empty plan to write, saves it, and asks no AI', async () => {
+    innerCallable.mockRejectedValueOnce(Object.assign(new Error('The AI is resting until 1 January.'), {
+      code: 'functions/resource-exhausted', details: { reason: 'monthly_budget_exhausted' },
+    }))
+    renderStudioWithGeneration()
+    fireEvent.click(screen.getByTestId('trigger-generate'))
+    await waitFor(() => expect(screen.getByTestId('canvas-error')).toHaveTextContent('resting until'))
+    fireEvent.click(screen.getByTestId('canvas-by-hand'))
+    await waitFor(() => expect(screen.getByTestId('canvas-status')).toHaveTextContent('done'))
+    expect(screen.getByTestId('canvas-view')).toHaveTextContent('edit')
+    expect(Number(screen.getByTestId('canvas-stages').textContent)).toBeGreaterThan(2)
+    expect(screen.getByTestId('canvas-error')).toBeEmptyDOMElement()
+    expect(innerCallable).toHaveBeenCalledTimes(1)
+    await waitFor(() => expect(mockSaveLessonPlanGeneration).toHaveBeenCalledTimes(1))
   })
 
   it('checks a lost plan even when the month is used up: it was already counted', async () => {
@@ -1273,7 +1292,7 @@ describe('LessonPlanStudio — Firestore series writes', () => {
     // The write failed, but the canvas must stay on the rendered plan, not flip
     // to the error state and hide it.
     expect(screen.getByTestId('canvas-status')).toHaveTextContent('done')
-    expect(screen.getByTestId('canvas-error')).toHaveTextContent('')
+    expect(screen.getByTestId('canvas-error')).toBeEmptyDOMElement()
   })
 
   it('does NOT write to Firestore when planningMode is "single"', async () => {

@@ -18,6 +18,7 @@ import {
   writeStageDraft,
   tidyPlanStages,
 } from './planShape.js'
+import { blankPlan } from './blankPlan.js'
 
 let passed = 0
 function ok(label, cond) {
@@ -134,6 +135,25 @@ console.log('\ntyping in the editor — nothing is tidied until save')
   ok('minutes that add up are untouched', fitStageMinutes(plan(5, 30, 5), 40).stages[1].duration === '30 min')
   ok('a stage with no time is left alone', fit({ stages: [{ name: 'A', duration: '' }, { name: 'B', duration: '30 min' }] }, 40) === '0+30')
   ok('a semicolon inside a line stays', JSON.stringify(toLines('Draw it; label it\nShow it')) === JSON.stringify(['Draw it; label it', 'Show it']))
+}
+
+console.log('\nblankPlan — a plan the teacher writes')
+{
+  const minutes = (p) => p.stages.map((s) => s.durationMinutes).reduce((a, b) => a + b, 0)
+  const names = (p) => p.stages.map((s) => s.name).join(' > ')
+  const cbc = blankPlan({
+    curriculumMode: 'cbc', duration: 80,
+    subtopicRow: { specificCompetence: '4.1.1 Count objects', expectedStandard: 'Objects counted.' },
+  })
+  ok('CBC: the syllabus lines are filled in', cbc.specificCompetence === '4.1.1 Count objects' && cbc.expectedStandard === 'Objects counted.')
+  ok('CBC: the rest is empty, and has its place in the editor', cbc.lessonGoal === '' && cbc.rationale === '' && cbc.materials.length === 0)
+  ok('CBC: five stages that add up to the lesson', cbc.stages.length === 5 && minutes(cbc) === 80)
+  const old = blankPlan({ curriculumMode: 'previous', duration: 40, outcomes: ['Add fractions'] })
+  ok('Previous: the chosen outcomes, three stages', old.specificOutcomes[0] === 'Add fractions' &&
+    names(old) === 'INTRODUCTION > DEVELOPMENT > CONCLUSION' && minutes(old) === 40)
+  ok('Previous: a class exercise that was asked for has its stage',
+    names(blankPlan({ curriculumMode: 'previous', classExercise: true })) === 'INTRODUCTION > DEVELOPMENT > CLASS EXERCISE > CONCLUSION')
+  ok('with nothing known it is still a plan', blankPlan().stages.length === 5)
 }
 
 console.log(`\n✅ planShape — ${passed} assertions passed`)

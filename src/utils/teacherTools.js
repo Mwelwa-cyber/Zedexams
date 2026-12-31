@@ -10,6 +10,7 @@ import app, { auth, getAppCheckToken } from '../firebase/config'
 import { apiUrl, isNativePlatform } from './runtime'
 import { LEARNING_ENVIRONMENTS } from '../config/learningEnvironments'
 import { TEACHER_GRADES, TEACHER_SUBJECTS } from '../config/teacherTaxonomy'
+import { aiPauseMessage, isAiPause } from './aiPause'
 import { friendlyMessage, friendlyTemplate } from './friendlyErrors'
 
 // Re-exported so existing `import { TEACHER_GRADES } from './teacherTools'`
@@ -239,6 +240,8 @@ export const RUBRIC_CRITERIA_COUNTS = [
 function messageFromError(error, label = 'document') {
   const code = error?.code || ''
   const detail = error?.message || ''
+  // Waiting a moment does not help here, so it is not called busy.
+  if (isAiPause(error)) return aiPauseMessage({ label })
   if (code.includes('unauthenticated')) {
     return `Please sign in to generate a ${label}.`
   }
@@ -252,12 +255,6 @@ function messageFromError(error, label = 'document') {
     return detail || 'You have reached your monthly limit. Upgrade to continue.'
   }
   if (code.includes('resource-exhausted')) {
-    // The site's own monthly AI limit (BUDGET_PAUSED_MESSAGE on the server).
-    // Waiting a moment does not help, so it is not called busy.
-    if (/monthly AI budget/i.test(detail)) {
-      return `The AI has reached this month's limit, so your ${label} was not made. ` +
-        'It starts again at the beginning of next month.'
-    }
     return 'The AI is busy right now. Please wait a moment and try again.'
   }
   if (code.includes('invalid-argument')) {

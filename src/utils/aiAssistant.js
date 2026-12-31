@@ -1,6 +1,7 @@
 import { getFunctions, httpsCallable } from 'firebase/functions'
 import app from '../firebase/config'
 import { mapAiError } from './aiErrorTaxonomy.js'
+import { aiPauseMessage, isAiPause } from './aiPause.js'
 import { toFriendlyError } from './friendlyErrors'
 
 const functions = getFunctions(app, 'us-central1')
@@ -54,6 +55,7 @@ function messageFromError(error) {
   if (/app[\s-]?check|attestation/i.test(rawMessage)) {
     return 'Security check failed — please refresh the page and try again. If it keeps happening, clear your cache or try a different browser.'
   }
+  if (isAiPause(error)) return aiPauseMessage()
   // Domain-specific copy that beats the generic templates — keep it.
   if (code.includes('resource-exhausted')) {
     return limitMessage(error, rawMessage)

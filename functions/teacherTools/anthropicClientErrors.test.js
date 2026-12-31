@@ -23,7 +23,6 @@ Module._load = function (request, ...rest) {
   // Firestore (the gate has its own tests).
   if (request === "../aiCostTracking") {
     return {
-      BUDGET_PAUSED_MESSAGE: "The monthly AI budget has been reached.",
       beginAiCall: async () => {
         gate.begun += 1;
         return gate.begun > gate.room ? {allowed: false, reservation: null} :
@@ -143,7 +142,8 @@ console.error = () => {};
   const three = [{maxTokens: 10}, {maxTokens: 20}, {maxTokens: 30}];
   const refused = await holdBudgetForAll(three).catch((x) => x);
   ok("one hold refused: all are refused, with the month's limit as the reason",
-    refused.code === "resource-exhausted" && /monthly AI budget/.test(refused.message));
+    refused.code === "resource-exhausted" && /^The AI is resting until /.test(refused.message) &&
+      refused.details.reason === "monthly_budget_exhausted");
   ok("…and the holds already given are handed back",
     gate.released.sort().join() === "1,2");
   Object.assign(gate, {begun: 0, room: 3, released: []});

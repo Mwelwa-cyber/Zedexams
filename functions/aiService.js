@@ -1,6 +1,7 @@
 const {HttpsError} = require("firebase-functions/v2/https");
 const {FieldValue, getFirestore} = require("firebase-admin/firestore");
 const {AI_ERROR_REASON} = require("./aiErrorReasons");
+const {aiPausedError} = require("./aiPause");
 const {UNTRUSTED_DATA_NOTICE, fenceUntrusted} = require("./promptInjectionGuard");
 const {resolveCustomSystemPrompt} = require("./aiPromptPolicy");
 const {anthropicFetch} = require("./anthropicFetch");
@@ -195,10 +196,6 @@ async function assertDailyLimit(uid, role, action) {
 // budget" total and collectively overspend; the reservation is reconciled to
 // the actual cost after the call, or released on failure. No-op unless a
 // ceiling is armed; fails open so an accounting glitch never blocks a call.
-const MONTHLY_BUDGET_MESSAGE =
-  "The monthly AI budget has been reached. AI features are paused until " +
-  "the next billing month or until an admin raises the limit.";
-
 async function beginBudgetGate({model, maxTokens, provider, track}) {
   const {beginAiCall} = require("./aiCostTracking");
   const gate = await beginAiCall({
@@ -208,8 +205,7 @@ async function beginBudgetGate({model, maxTokens, provider, track}) {
     provider,
   });
   if (!gate.allowed) {
-    throw new HttpsError("resource-exhausted", MONTHLY_BUDGET_MESSAGE,
-        {reason: AI_ERROR_REASON.MONTHLY_BUDGET_EXHAUSTED});
+    throw aiPausedError();
   }
   return gate;
 }

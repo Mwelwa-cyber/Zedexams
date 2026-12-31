@@ -1069,6 +1069,7 @@ export default function SchemeOfWorkGenerator() {
               livePreview={<LiveSchemeReveal scheme={scheme} status={status} />}
               emptyState={<EmptyState />}
               errorMessage={errorMessage}
+              choicesSaved
               savedToLibrary={Boolean(generationId)}
               onStop={() => { runRef.current += 1; setStatus('idle') }}
               onRegenerate={() => runGenerate(genOverrides)}

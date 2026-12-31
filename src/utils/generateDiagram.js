@@ -14,6 +14,7 @@
 
 import { getFunctions, httpsCallable } from 'firebase/functions'
 import app from '../firebase/config'
+import { aiPauseMessage, isAiPause } from './aiPause'
 
 const functions = getFunctions(app, 'us-central1')
 
@@ -43,6 +44,7 @@ function messageFromError(error) {
     // Account-level, so pass the server's diagnostic through verbatim.
     return msg
   }
+  if (isAiPause(error)) return aiPauseMessage()
   if (code.includes('resource-exhausted') && /openai image api is rate-limited/i.test(msg)) {
     return msg
   }

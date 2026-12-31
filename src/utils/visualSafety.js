@@ -10,6 +10,7 @@
 
 import { getFunctions, httpsCallable } from 'firebase/functions'
 import app from '../firebase/config'
+import { aiPauseMessage, isAiPause } from './aiPause'
 
 const functions = getFunctions(app, 'us-central1')
 const callable = httpsCallable(functions, 'checkVisualSafety')
@@ -22,6 +23,7 @@ export async function checkVisualSafety({ imageUrl, grade, subject, topic, style
   } catch (error) {
     const code = error?.code || ''
     const msg = error?.message || ''
+    if (isAiPause(error)) throw new Error(aiPauseMessage())
     if (code.includes('permission-denied')) throw new Error('Image checking is only available to approved teachers.')
     if (code.includes('resource-exhausted')) throw new Error('You have reached today’s check limit — try again tomorrow.')
     if (code.includes('unauthenticated')) throw new Error('Please sign in to check images.')
