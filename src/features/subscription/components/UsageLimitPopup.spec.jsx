@@ -7,6 +7,12 @@ import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 
+// The entitlements service brings both of these, and with them Firebase.
+vi.mock('../../../contexts/AuthContext', () => ({ useAuth: () => ({ currentUser: { uid: 'u1' } }) }))
+vi.mock('../../../hooks/useTeacherUsage', () => ({
+  useTeacherUsage: () => ({ data: null, loading: false, error: null }),
+  TOOL_TO_FEATURE: { lesson_plan: 'plans' },
+}))
 vi.mock('../../../utils/analytics', () => ({ capture: vi.fn() }))
 const navigate = vi.fn()
 vi.mock('react-router-dom', async (importOriginal) => ({ ...(await importOriginal()), useNavigate: () => navigate }))
