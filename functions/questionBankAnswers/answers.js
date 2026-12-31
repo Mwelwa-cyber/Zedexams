@@ -4,27 +4,34 @@
  *
  *   {action: 'plan'}                       what is there to check, what it can cost at most,
  *                                          and what earlier checks found. No AI, writes nothing.
- *   {action: 'check', groups}              Claude works out up to 8 questions. Writes only
- *                                          `answerCheck` on them, never an answer.
+ *   {action: 'check', groups, correct}     Claude works out up to 8 questions. Writes only
+ *                                          `answerCheck` on them. With `correct` (the name of
+ *                                          this run) it also corrects an answer when both
+ *                                          readers surely chose the same other one.
  *   {action: 'change', run, id, version, choice|written, guide, byClaude}
  *                                          a person's answer, for the question and its copies
  *   {action: 'changed'}                    the last changes, newest first
  *   {action: 'undo', run}                  takes one change back
+ *   {action: 'undoAll', batch}             takes back what is left of an automatic run,
+ *                                          so many at a time; `more` says there is more
  *
- * Only `change` and `undo` touch an answer, and only a person's press sends
- * them. A quiz or paper holds its own copy of a question and is not changed.
+ * An answer changes only after an admin's press: one press for one answer, or
+ * one press for a run that may correct. An answer a person chose is never
+ * changed by a run. A quiz or paper holds its own copy of a question and is not changed.
  * Rules: answerCore.js.
  */
 
 const core = require("./answerCore");
 const {WAITING} = require("../questionBankTidy/tidyCore");
+const {createHash} = require("node:crypto");
 const {BadRequest, idsOf, runOf, toRow, readAll, eachOf} = require("../questionBankTidy/bankRows");
 
-const LIMITS = Object.freeze({groupsPerCall: 8, idsPerGroup: 200, sameWords: 500, copies: 200, changes: 50, guideChars: 4000, writtenChars: 500});
+const LIMITS = Object.freeze({groupsPerCall: 8, idsPerGroup: 200, sameWords: 500, copies: 200, changedRows: 1000, changes: 500, undoAtOnce: 100, guideChars: 4000, writtenChars: 500});
 
 const ROW_FIELDS = Object.freeze([
   "ownerId", "data", "grade", "subject", "source", "reviewStatus", "masterEligible", "version", "fingerprint",
-  "answerCheck", "answerLog", "answerRun", "answerChangedAt",
+  "answerCheck", "answerLog", "answerRun", "answerBatch", "answerChangedAt",
+  "duplicateOf", "reviewNotes",
 ]);
 
 const isShared = (row) => row.masterEligible === true;
@@ -117,22 +124,54 @@ async function plan({bank, documentId, getBudget}) {
  * Work out one question. The first reader is the cheap one. Where it chooses the
  * marked answer that settles it, since it was not told which one is marked. If
  * not, the stronger reader works it out as well, also untold, and its answer counts.
+ * `both`: the two surely chose the same one.
  */
 async function solve({row, question, key, askClaude, now}) {
   const ask = core.buildAsk({question, grade: row.grade, subject: row.subject, pictures: core.picturesOf(question)});
   const read = async ({model}) => core.readReply(await askClaude({...ask, ...(model ? {model} : {})}), question);
   const first = await read(core.READERS.first);
-  if (core.agrees(question, first)) return core.checkOf({key, question, reply: first, model: "first", at: now()});
+  if (core.agrees(question, first)) return {both: false, answerCheck: core.checkOf({key, question, reply: first, model: "first", at: now()})};
   const second = await read(core.READERS.second);
   if (!second) throw new Error("the reply could not be read");
-  return core.checkOf({key, question, reply: second, model: "second", at: now()});
+  return {both: core.bothSay(question, first, second), answerCheck: core.checkOf({key, question, reply: second, model: "second", at: now()})};
 }
 
-/** @returns {{done: number, findings: number, noPicture: number, failed: number, stopped: string|null}} */
-async function check({db, bank, data, askClaude, canOpen, now}) {
+/** A name for one correction in a run: the same however often it is tried. */
+const runIn = (batch, id) => `${batch.slice(0, 40)}-${createHash("sha256").update(id).digest("hex").slice(0, 20)}`;
+
+/**
+ * Claude's own correction of a question and its copies.
+ * @returns {Promise<object[]>} the rows that changed; none when a person has to look
+ */
+async function correct({db, bank, uid, batch, row, ids, answerCheck, serverTimestamp, now}) {
+  const all = [...new Set([...ids, ...(await sameQuestion(bank, row)).slice(0, LIMITS.copies).map((r) => r.id)])];
+  const at = now();
+  return db.runTransaction(async (tx) => {
+    const rows = (await tx.getAll(...all.map((id) => bank.doc(id)), {fieldMask: [...ROW_FIELDS]})).filter((s) => s.exists).map(toRow)
+      .filter((r) => core.askKey(r) === answerCheck.key);
+    // Someone chose this answer, for this question or a copy of it: theirs stands.
+    if (core.decidedByPerson(rows)) return [];
+    const wrong = rows.filter((r) => goesWith(r, row.ownerId) && core.standing({...r, answerCheck}, answerCheck.key, core.parse(r.data)) === "differs" && core.markedOf(core.parse(r.data)) !== null);
+    const next = wrong.map((r) => core.correctionOf(r, answerCheck));
+    if (!wrong.length || next.includes(null)) return [];
+    const run = runIn(batch, row.id);
+    const writes = wrong.map((r, i) => ({r, write: core.changeWrite(r, next[i], {run, uid, byClaude: true, at, serverTimestamp, batch, check: answerCheck})}));
+    if (writes.some((w) => !w.write)) return [];
+    for (const {r, write} of writes) tx.update(bank.doc(r.id), write);
+    return writes.map(({r, write}) => shownRow(r, write));
+  });
+}
+
+/**
+ * @returns {{done: number, corrected: number, findings: number, noPicture: number, failed: number,
+ *   stopped: string|null, rows: object[]}} rows: every row whose answer was corrected
+ */
+async function check(deps) {
+  const {db, bank, data, askClaude, canOpen, now} = deps;
+  const batch = data.correct == null ? null : runOf(data.correct);
   const groups = Array.isArray(data.groups) ? data.groups.map((g) => idsOf(g, LIMITS.idsPerGroup, 1)) : [];
   if (!groups.length || groups.length > LIMITS.groupsPerCall) throw new BadRequest(`Send 1 to ${LIMITS.groupsPerCall} questions.`);
-  const out = {done: 0, findings: 0, noPicture: 0, failed: 0, stopped: null};
+  const out = {done: 0, corrected: 0, findings: 0, noPicture: 0, failed: 0, stopped: null, rows: []};
   await Promise.all(groups.map(async (ids) => {
     try {
       const snaps = await db.getAll(...ids.map((id) => bank.doc(id)), {fieldMask: [...ROW_FIELDS]});
@@ -150,7 +189,7 @@ async function check({db, bank, data, askClaude, canOpen, now}) {
         out.noPicture += 1;
         return;
       }
-      const answerCheck = await solve({row, question, key, askClaude, now});
+      const {both, answerCheck} = await solve({row, question, key, askClaude, now});
       const saved = await eachOf(same, (r) => db.runTransaction(async (tx) => {
         const [snap] = await tx.getAll(bank.doc(r.id), {fieldMask: ["data"]});
         // `updatedAt` stays: nothing a teacher reads has changed.
@@ -158,7 +197,15 @@ async function check({db, bank, data, askClaude, canOpen, now}) {
       }));
       if (saved.every((s) => s.status === "rejected")) throw saved[0].reason;
       out.done += 1;
-      if (same.some((r) => ["differs", "none"].includes(core.standing({...r, answerCheck}, key, core.parse(r.data))))) out.findings += 1;
+      // If this fails, the check is kept and a person is shown the question.
+      const fixed = batch && both ? await correct({...deps, batch, row, ids: same.map((r) => r.id), answerCheck}).catch((err) => {
+        console.warn("[question bank answers] an answer was not corrected", err && err.message);
+        return [];
+      }) : [];
+      if (fixed.length) out.corrected += 1;
+      out.rows.push(...fixed);
+      const left = same.filter((r) => !fixed.some((f) => f.id === r.id));
+      if (left.some((r) => ["differs", "none"].includes(core.standing({...r, answerCheck}, key, core.parse(r.data))))) out.findings += 1;
     } catch (err) {
       out.failed += 1;
       if (err && err.code === "resource-exhausted") out.stopped = "budget";
@@ -172,16 +219,17 @@ async function check({db, bank, data, askClaude, canOpen, now}) {
 /* ------------------------------ the change ------------------------------ */
 
 /** What the page needs to show the row as it is now. */
-const shownRow = (row, write) => ({id: row.id, data: write.data, version: write.version, settled: Boolean(write.answerCheck && write.answerCheck.settled)});
+const shownRow = (row, write) => ({
+  id: row.id, data: write.data, version: write.version,
+  settled: Boolean(write.answerCheck && write.answerCheck.settled), fixed: Boolean(write.answerCheck && write.answerCheck.fixed),
+});
 
-/** Ids of the rows that hold the same question, whatever answer they mark. */
-async function copiesOf(bank, row) {
+/** The other rows that hold the same question, whatever answer they mark and whoever has them. */
+async function sameQuestion(bank, row) {
   const key = core.askKey(row);
   if (!key || !row.fingerprint) return [];
   const snap = await bank.where("fingerprint", "==", row.fingerprint).select(...ROW_FIELDS).limit(LIMITS.sameWords).get();
-  return snap.docs.map(toRow)
-    .filter((r) => r.id !== row.id && goesWith(r, row.ownerId) && core.askKey(r) === key)
-    .slice(0, LIMITS.copies).map((r) => r.id);
+  return snap.docs.map(toRow).filter((r) => r.id !== row.id && core.askKey(r) === key);
 }
 
 async function change({db, bank, uid, data, run, serverTimestamp, now}) {
@@ -204,7 +252,8 @@ async function change({db, bank, uid, data, run, serverTimestamp, now}) {
   if (typeof data.guide === "string") next.guide = data.guide.slice(0, LIMITS.guideChars);
   if (!core.withAnswer(question, next)) throw new BadRequest("The answer of this kind of question cannot be changed here.");
 
-  const ids = [id, ...await copiesOf(bank, row)];
+  const copies = (await sameQuestion(bank, row)).filter((r) => goesWith(r, row.ownerId)).slice(0, LIMITS.copies);
+  const ids = [id, ...copies.map((r) => r.id)];
   const at = now();
   const rows = await db.runTransaction(async (tx) => {
     const now_ = (await tx.getAll(...ids.map((x) => bank.doc(x)), {fieldMask: [...ROW_FIELDS]})).filter((s) => s.exists).map(toRow);
@@ -230,9 +279,31 @@ async function undo({db, bank, run, serverTimestamp, deleteField}) {
   return {rows, changedSince: docs.length - rows.length};
 }
 
+/** What is left of an automatic run, put back. An answer somebody changed since stays. */
+async function undoAll({db, bank, data, serverTimestamp, deleteField}) {
+  const batch = runOf(data.batch);
+  const {docs} = await bank.where("answerBatch", "==", batch).select("answerBatch").limit(LIMITS.undoAtOnce).get();
+  const out = {rows: [], changedSince: 0, failed: 0, more: docs.length === LIMITS.undoAtOnce};
+  const done = await eachOf(docs, ({id}) => db.runTransaction(async (tx) => {
+    const [snap] = await tx.getAll(bank.doc(id), {fieldMask: [...ROW_FIELDS]});
+    const row = snap.exists ? toRow(snap) : null;
+    if (!row || row.answerBatch !== batch) return null;
+    const write = core.undoWrite(row, row.answerRun, {serverTimestamp, deleteField});
+    // Out of the run either way, or the next call would find it again.
+    tx.update(bank.doc(id), write || {answerBatch: deleteField()});
+    return write ? shownRow(row, write) : null;
+  }));
+  for (const {status, value} of done) {
+    if (status === "rejected") out.failed += 1;
+    else if (value) out.rows.push(value);
+    else out.changedSince += 1;
+  }
+  return out;
+}
+
 /** The last changes, one entry for a question and its copies. */
 async function changed({bank, uid}) {
-  const {docs} = await bank.orderBy("answerChangedAt", "desc").select(...ROW_FIELDS).limit(LIMITS.copies).get();
+  const {docs} = await bank.orderBy("answerChangedAt", "desc").select(...ROW_FIELDS).limit(LIMITS.changedRows).get();
   const runs = new Map();
   for (const row of docs.map(toRow)) {
     const log = row.answerLog || [];
@@ -244,7 +315,7 @@ async function changed({bank, uid}) {
       continue;
     }
     runs.set(last.run, {
-      run: last.run, id: row.id, at: last.at, mine: last.by === uid, byClaude: last.byClaude === true, copies: 1,
+      run: last.run, id: row.id, at: last.at, mine: last.by === uid, byClaude: last.byClaude === true, batch: last.batch || null, copies: 1,
       from: (core.parse(last.from) || {}).correctAnswer ?? null, to: (core.parse(last.to) || {}).correctAnswer ?? null,
       noneBefore: core.markedOf({...core.parse(row.data), ...{answerKnown: undefined, correctAnswer: null}, ...core.parse(last.from)}) === null,
     });
@@ -264,6 +335,7 @@ async function questionBankAnswers(deps) {
   if (action === "plan") return plan(all);
   if (action === "check") return check(all);
   if (action === "changed") return changed(all);
+  if (action === "undoAll") return undoAll(all);
   if (action !== "change" && action !== "undo") throw new BadRequest("Unknown action.");
   const run = runOf(data.run);
   return action === "change" ? change({...all, run}) : undo({...all, run});

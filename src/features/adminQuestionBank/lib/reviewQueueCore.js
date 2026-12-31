@@ -23,6 +23,11 @@ export function answerSettled(row) {
   return Boolean(row?.answerCheck) && row.answerCheck.settled === (row.version || 1)
 }
 
+/** True when Claude corrected this version's answer by itself: the checker's doubt was about the old one. */
+export function answerCorrected(row) {
+  return Boolean(row?.answerCheck) && row.answerCheck.fixed === (row.version || 1)
+}
+
 const CHOICE_TYPES = new Set(['mcq', 'tf', 'truefalse'])
 const WRITTEN_TYPES = new Set(['short_answer', 'numeric'])
 
@@ -44,13 +49,13 @@ export function markedChoice(question) {
 /** A row as it is after its answer was changed or put back: `saved` is what the server answered for it. */
 export function withSavedAnswer(row, saved) {
   if (!row || !saved || saved.id !== row.id || saved.version <= (row.version || 1)) return row
-  return { ...row, data: saved.data, version: saved.version, answerCheck: { ...row.answerCheck, settled: saved.settled ? saved.version : null } }
+  return { ...row, data: saved.data, version: saved.version, answerCheck: { ...row.answerCheck, settled: saved.settled ? saved.version : null, fixed: saved.fixed ? saved.version : null } }
 }
 
 /** True when the checker scored the marked answer or the facts low: look at these first. */
 export function answerInDoubt(row) {
   const scores = row?.aiReview?.scores
-  if (!scores || row.reviewStatus === 'duplicate' || answerSettled(row)) return false
+  if (!scores || row.reviewStatus === 'duplicate' || answerSettled(row) || answerCorrected(row)) return false
   return !(Number(scores.answerCorrectness) >= ANSWER_FLOOR && Number(scores.accuracy) >= ANSWER_FLOOR)
 }
 

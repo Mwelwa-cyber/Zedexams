@@ -163,7 +163,7 @@ collections into memory (see below).
 | `questionReviewSweep` | onSchedule (every 30 min) | us-central1 | **Qix**, the waiting list | agents/questionSweep.js |
 | `tidyQuestionBank` (admin: counts and puts away exact copies waiting for review, with undo; also finds questions whose choices are typed twice and tells the import page what the bank holds, writing nothing; no AI) | onCall | us-central1 | — | questionBankTidy/tidy.js |
 | `questionBankTopics` (admin: suggests a syllabus topic for questions with none, files what a person confirms, with undo; Claude only when asked) | onCall | us-central1 | — | questionBankTopics/topics.js |
-| `questionBankAnswers` (admin: Claude works out answers without seeing the marked one and shows where it disagrees; a person changes an answer, copies follow, with undo) | onCall | us-central1 | — | questionBankAnswers/answers.js |
+| `questionBankAnswers` (admin: Claude works out answers without seeing the marked one and shows where it disagrees; a person changes an answer, or a run an admin starts corrects it where both blind readers agree; copies follow, with undo for one or a whole run) | onCall | us-central1 | — | questionBankAnswers/answers.js |
 | `openBankPictures` (admin: counts the picture copies the site refuses to show, and gives each file the key its link carries; also finds the map or passage a question shared in its paper and adds it back, with undo; no AI) | onCall | us-central1 | — | questionBankImages/openPictures.js |
 | `questionReviewOnWrite` | onDocumentWritten (questionBank) | africa-south1 | **Qix** | questionReview.js:463 |
 | `classifyQuestionGrades`, `getPlatformHealth` | onCall | us-central1 | — | index.js / platformHealth.js |

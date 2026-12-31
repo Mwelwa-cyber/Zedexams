@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { Fragment, useEffect, useRef, useState } from 'react'
 import RichContent from '../../../editor/RichContent'
 import Button from '../../../shared/components/Button'
 import ConfirmDialog from '../../../shared/components/ConfirmDialog'
@@ -6,7 +6,7 @@ import ShowMore, { useShowMore } from '../../../shared/components/ShowMore'
 import { useToast } from '../../../shared/components/Toast'
 import { optionLabel } from '../../../utils/mcqChoices'
 import { parseBankQuestion } from '../../../utils/questionBankService'
-import { changeAnswer, changedAnswers, checkAnswers, planAnswers, undoAnswer } from '../lib/bankAnswersService'
+import { changeAnswer, changedAnswers, checkAnswers, planAnswers, undoAnswer, undoRun } from '../lib/bankAnswersService'
 import { answerKind, canEditAsPlainText, markedChoice, plainTextInShapeOf } from '../lib/reviewQueueCore'
 import { extractRichTextPlain } from '../../../utils/quizRichText.js'
 import AnswerEditor from './AnswerEditor'
@@ -113,16 +113,31 @@ function Finding({ found, busy, onSave }) {
 /** An answer in the list of changes: a choice by its letter, or the words themselves. */
 const answerWords = (question, value) => (answerKind(question) === 'choice' ? optionLabel(Number(value)) : `“${value}”`)
 
+const timeOf = at => new Date(at).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short', hour12: false })
+const answersOf = v => `${n(v)} answer${v === 1 ? '' : 's'}`
+
+/** Above the first change of an automatic run: how many are left of it, and one press to put them all back. */
+function RunHead({ change, count, busy, onUndoAll }) {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-purple-50 px-3 py-2 text-sm text-purple-900">
+      <p><b>Claude corrected {answersOf(count)}</b>, {timeOf(change.at)}</p>
+      {count > 1 && <Button variant="secondary" size="sm" disabled={busy} onClick={() => onUndoAll({ batch: change.batch, count })}>Undo all {n(count)}</Button>}
+    </div>
+  )
+}
+
 function Change({ change, busy, onUndo }) {
   const { row, status } = useBankQuestion(change.id)
   const question = status === 'ready' ? parseBankQuestion(row) : null
-  const when = new Date(change.at).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short', hour12: false })
   const was = question && (change.noneBefore ? 'no answer' : answerWords(question, change.from))
   const is = question && answerWords(question, change.to)
   return (
     <div className="space-y-2 rounded-xl border border-gray-200 bg-white p-3 text-sm text-gray-700">
       {question && <p>{was === is ? <>Kept as <b>{is}</b></> : <>From <b>{was}</b> to <b>{is}</b></>}{change.copies > 1 ? `, with ${n(change.copies - 1)} ${change.copies === 2 ? 'copy' : 'copies'}` : ''}</p>}
-      <p className="text-xs text-gray-500">{change.mine ? 'You' : 'Another admin'}, {when}{change.byClaude ? '. Claude’s answer' : ''}</p>
+      <p className="text-xs text-gray-500">
+        {change.batch ? `Corrected by Claude, ${timeOf(change.at)}`
+          : `${change.mine ? 'You' : 'Another admin'}, ${timeOf(change.at)}${change.byClaude ? '. Claude’s answer' : ''}`}
+      </p>
       {question ? <BankQuestionView question={question} fallbackText={row.preview} />
         : <p className="text-gray-500">{status === 'loading' ? 'Loading the question…' : 'This question could not be loaded.'}</p>}
       <Button variant="secondary" size="sm" disabled={busy} onClick={() => onUndo(change)}>Undo</Button>
@@ -131,9 +146,10 @@ function Change({ change, busy, onUndo }) {
 }
 
 /**
- * Finding wrong answers. Claude works each question out without being told which
- * choice is marked, and only the ones where it does not agree are shown. It
- * never changes an answer: a person does, one press each.
+ * Finding wrong answers and correcting them. Claude works each question out
+ * without being told which choice is marked. If the admin leaves the box ticked,
+ * it corrects an answer itself when it worked it out twice and chose the same
+ * other one both times. Everything else is shown, for a person to decide.
  *
  * @param {{disabled: boolean, onBusy: (busy: boolean) => void, onAnswer: (rows: object[]) => void}} props
  *   `onAnswer` gets every row that changed, copies too.
@@ -147,12 +163,18 @@ export default function AnswersPanel({ disabled, onBusy, onAnswer }) {
   const [changes, setChanges] = useState(null) // null = the list is closed
   const [doing, setDoing] = useState('')
   const [checking, setChecking] = useState(false)
+  const [correct, setCorrect] = useState(true)
+  const [result, setResult] = useState('') // what the last check did, until the next one
+  const [putBack, setPutBack] = useState(null) // the run the "Undo all" dialog is about
   const stop = useRef(false)
   useEffect(() => { stop.current = false; return () => { stop.current = true } }, [])
 
   const busy = disabled || Boolean(doing)
   const found = plan?.found || []
   const page = useShowMore(found, 10, open)
+  const inRun = new Map()
+  for (const c of changes || []) if (c.batch) inRun.set(c.batch, (inRun.get(c.batch) || 0) + 1)
+  const headsRun = change => change.batch && changes.find(c => c.batch === change.batch) === change
   const changePage = useShowMore(changes || [], 10, 'changes')
   const used = (plan?.questions || []).filter(q => q.used)
   const waiting = (plan?.questions || []).filter(q => !q.used)
@@ -190,15 +212,29 @@ export default function AnswersPanel({ disabled, onBusy, onAnswer }) {
     const all = chosen.length
     stop.current = false
     setChecking(true)
-    await work(`Claude is working out ${questionsOf(all)}. Keep this page open.`, async () => {
-      const out = await checkAnswers(chosen, {
+    setResult('')
+    setChanges(null)
+    const told = p => `${correct ? `${n(p.corrected)} corrected, ` : ''}${n(p.findings)} to look at.`
+    let last = null
+    const ok = await work(`Claude is working out ${questionsOf(all)}. Keep this page open.`, async () => {
+      last = await checkAnswers(chosen, {
+        correct,
         atOnce: plan.atOnce,
-        onProgress: p => setDoing(`${n(p.looked)} of ${n(all)} checked, ${n(p.findings)} to look at. Keep this page open.`),
+        onRows: onAnswer,
+        onProgress: p => { last = p; setDoing(`${n(p.looked)} of ${n(all)} checked, ${told(p)} Keep this page open.`) },
         shouldStop: () => stop.current,
       })
-      if (out.stopped) toast.error(STOPPED[out.stopped])
-      else toast.success(`${questionsOf(out.done)} checked, ${n(out.findings)} to look at.${out.noPicture ? ` ${n(out.noPicture)} had a picture that does not open.` : ''}${out.failed ? ` ${n(out.failed)} did not work, so check again.` : ''}`)
+      if (last.stopped) toast.error(STOPPED[last.stopped])
     })
+    if (last) {
+      setResult([
+        !ok && 'It stopped half way.',
+        `${questionsOf(last.done)} checked, ${told(last)}`,
+        last.corrected > 0 && 'The corrected ones are under “Changed answers”, where you can undo them.',
+        last.noPicture > 0 && `${n(last.noPicture)} had a picture that does not open.`,
+        last.failed > 0 && `${n(last.failed)} did not work, so check again.`,
+      ].filter(Boolean).join(' '))
+    }
     // Also after a stop half way: what was checked is kept.
     await look()
     setOpen(true)
@@ -218,6 +254,7 @@ export default function AnswersPanel({ disabled, onBusy, onAnswer }) {
   const showChanges = () => work('Reading the changes…', async () => { setChanges(await changedAnswers()) })
 
   async function undo(change) {
+    setResult('')
     if (await work('Putting the answer back…', async () => {
       const { rows } = await undoAnswer(change.run)
       onAnswer(rows)
@@ -227,11 +264,23 @@ export default function AnswersPanel({ disabled, onBusy, onAnswer }) {
     }) && plan) await look()
   }
 
+  async function undoAll({ batch }) {
+    setPutBack(null)
+    setResult('')
+    if (await work('Putting the answers back…', async () => {
+      const { back, failed } = await undoRun(batch, { onRows: onAnswer })
+      if (failed) toast.error(`${n(failed)} did not go back. Press “Undo all” again.`)
+      else if (back) toast.success('The answers are back as they were.')
+      else toast.error('They were changed again since, so nothing was undone.')
+      setChanges(await changedAnswers())
+    }) && plan) await look()
+  }
+
   return (
     <section aria-label="Answers" className="space-y-3 rounded-2xl border theme-border bg-white p-4">
       <ConfirmDialog
         open={Boolean(asking)} variant="primary"
-        title={`Let Claude check ${questionsOf(chosen.length)}?`}
+        title={`Let Claude check ${correct ? 'and correct ' : ''}${questionsOf(chosen.length)}?`}
         message={(
           <div className="space-y-3">
             {(asking?.length || 0) > FIRST_AMOUNT && (
@@ -245,10 +294,20 @@ export default function AnswersPanel({ disabled, onBusy, onAnswer }) {
             )}
             <p>It can cost at most <b>{usd(most)}</b>.{left !== null && ` This month’s AI money has ${usd(left)} left, and teachers use the same money.`}</p>
             {tooMuch && <p className="font-bold text-red-700">That is more than is left. Choose fewer, or wait for the new month.</p>}
-            <p>Claude changes no answer. You decide each one it shows you.</p>
+            <label className="flex min-h-[44px] cursor-pointer items-start gap-2">
+              <input type="checkbox" checked={correct} onChange={e => setCorrect(e.target.checked)} className="mt-1 h-4 w-4 flex-shrink-0" />
+              <span><b>Correct the wrong ones for me.</b> An answer changes only when Claude works it out twice and gets the same other answer both times. You can undo each one, or all of them.</span>
+            </label>
+            <p>{correct ? 'The ones Claude is not sure of are left for you. An answer you chose yourself never changes.' : 'Claude changes no answer. You decide each one it shows you.'}</p>
+            <p>A quiz or paper that already has a question keeps its own answer.</p>
           </div>
         )}
-        confirmLabel="Check them" confirmDisabled={tooMuch} onConfirm={check} onCancel={() => setAsking(null)}
+        confirmLabel={correct ? 'Check and correct them' : 'Check them'} confirmDisabled={tooMuch} onConfirm={check} onCancel={() => setAsking(null)}
+      />
+      <ConfirmDialog
+        open={Boolean(putBack)} variant="primary" title={`Put ${answersOf(putBack?.count || 0)} back?`}
+        message="Each question gets the answer and marking guide it had before Claude corrected it. An answer that was changed again since stays."
+        confirmLabel="Put them back" onConfirm={() => undoAll(putBack)} onCancel={() => setPutBack(null)}
       />
 
       <div className="flex flex-wrap items-center gap-3">
@@ -256,11 +315,12 @@ export default function AnswersPanel({ disabled, onBusy, onAnswer }) {
           <p className="font-black text-gray-800">Answers</p>
           <div className="space-y-1" role="status">
             {doing ? <p>{doing}</p> : !plan ? (
-              <p>Find wrong answers. Claude works out each question without seeing which choice is marked, and shows you only the ones where it does not agree. Counting them first is free.</p>
+              <p>Find wrong answers and correct them. Claude works out each question without seeing which choice is marked, and you see only the ones it is not sure of. Counting them first is free.</p>
             ) : plan.questions.length ? (
               <p>{questionsOf(plan.questions.length)} not checked yet: {[used.length > 0 && `${n(used.length)} that teachers use now`, waiting.length > 0 && `${n(waiting.length)} waiting for review`].filter(Boolean).join(', and ')}.{plan.checked > 0 ? ` ${n(plan.checked)} already checked.` : ''}</p>
             ) : <p>Every question that can be checked has been checked.</p>}
           </div>
+          {!doing && result && <p className="font-bold text-gray-800" role="status">{result}</p>}
           {!doing && plan && leftOutLines(plan.leftOut).map(line => <p key={line} className="text-xs">{line}</p>)}
         </div>
         {checking ? <Button variant="secondary" size="md" onClick={() => { stop.current = true }}>Stop</Button>
@@ -271,7 +331,7 @@ export default function AnswersPanel({ disabled, onBusy, onAnswer }) {
         {used.length > 0 && <Button variant="primary" size="sm" disabled={busy} onClick={() => askAbout(used)}>Check the ones teachers use ({n(used.length)})</Button>}
         {waiting.length > 0 && <Button variant="secondary" size="sm" disabled={busy} onClick={() => askAbout(waiting)}>Check the waiting ones ({n(waiting.length)})</Button>}
         {found.length > 0 && (
-          <Button variant="secondary" size="sm" aria-expanded={open} onClick={() => setOpen(o => !o)}>{open ? 'Hide the ones to look at' : `Look at these ${n(found.length)}`}</Button>
+          <Button variant="secondary" size="sm" aria-expanded={open} onClick={() => setOpen(o => !o)}>{open ? 'Hide the ones to look at' : found.length === 1 ? 'Look at this one' : `Look at these ${n(found.length)}`}</Button>
         )}
         <Button variant="secondary" size="sm" disabled={busy} aria-expanded={Boolean(changes)} onClick={() => (changes ? setChanges(null) : showChanges())}>
           {changes ? 'Hide the changed answers' : 'Changed answers'}
@@ -290,7 +350,12 @@ export default function AnswersPanel({ disabled, onBusy, onAnswer }) {
       {changes && (
         <div className="space-y-3">
           {!changes.length && <p className="text-sm text-gray-600">No answer has been changed here yet.</p>}
-          {changePage.shown.map(c => <Change key={`${c.run}-${c.at}`} change={c} busy={busy} onUndo={undo} />)}
+          {changePage.shown.map(c => (
+            <Fragment key={`${c.run}-${c.at}`}>
+              {headsRun(c) && <RunHead change={c} count={inRun.get(c.batch)} busy={busy} onUndoAll={setPutBack} />}
+              <Change change={c} busy={busy} onUndo={undo} />
+            </Fragment>
+          ))}
           <ShowMore {...changePage.more} />
         </div>
       )}

@@ -157,6 +157,9 @@ const tests = {
     const turned = {...three, options: ["Water", "Proteins", "Fats"], correctAnswer: 2, explanation: "See page 4."};
     const edited = (await arrive({old, new: later(turned, {sourceRef: REF})})).get("old");
     assert.deepEqual([JSON.parse(edited.data), edited.reviewStatus, edited.answerCheck], [{...turned, correctAnswer: 1}, "pending_review", {settled: 3}]);
+    // One that Claude corrected by itself is not turned into one a person chose.
+    const byClaude = {...old, answerCheck: {settled: null, fixed: 2}};
+    assert.deepEqual((await arrive({old: byClaude, new: later(turned, {sourceRef: REF})})).get("old").answerCheck, {settled: null, fixed: 3});
     // Another answer, or other words, is the teacher's new version.
     for (const now of [{...three, correctAnswer: 2}, {...three, text: "Which one gives energy?"}]) {
       assert.deepEqual(JSON.parse((await arrive({old, new: later(now, {sourceRef: REF})})).get("old").data), now);

@@ -224,7 +224,7 @@ const tests = {
     assert.equal(q(db, "a").answerKnown, undefined);
     assert.equal(q(db, "a").explanation, mcq.explanation, "a marking guide changes only when asked");
     const {changes} = await ask(db, {action: "changed"});
-    assert.deepEqual(changes, [{run: RUN, id: "a", at: 1000, mine: true, byClaude: true, copies: 2, from: 0, to: RIGHT, noneBefore: true}]);
+    assert.deepEqual(changes, [{run: RUN, id: "a", at: 1000, mine: true, byClaude: true, batch: null, copies: 2, from: 0, to: RIGHT, noneBefore: true}]);
     const {rows, changedSince} = await ask(db, {action: "undo", run: RUN});
     assert.deepEqual([rows.length, changedSince], [2, 0]);
     for (const id of ["a", "b"]) {
@@ -270,10 +270,88 @@ const tests = {
     }
   },
 
+  "a run that may correct changes an answer only when both readers surely chose the same other one": async () => {
+    const html = {...mcq, explanation: "<p>Fats repair tissues.</p>"};
+    const start = {a: shared(html), b: row({...html, options: ["Proteins", "Fats", "Vitamins"], correctAnswer: 1}), m: row(html, {reviewStatus: "merged"}), d: row(html, {ownerId: "other", reviewStatus: "private_saved"})};
+    const db = fakeDb(start);
+    const claude = reader([says(RIGHT), says(RIGHT, {explanation: "Proteins, not fats & sugars."})]);
+    const out = await ask(db, {action: "check", groups: [["a", "b"]], correct: "batch-0001"}, claude);
+    assert.deepEqual([out.done, out.corrected, out.findings, out.rows.map((r) => [r.id, r.fixed, r.settled])], [1, 1, 0, [["a", true, false], ["b", true, false], ["m", true, false]]]);
+    assert.equal(claude.asked.length, 2, "twice, and neither was told what is marked");
+    assert.deepEqual(claude.asked[0].messages, claude.asked[1].messages);
+    assert.deepEqual(["a", "b", "m", "d"].map((id) => q(db, id).correctAnswer), [RIGHT, 0, RIGHT, 0], "another teacher's own row stays");
+    assert.equal(q(db, "a").explanation, "<p>Proteins, not fats &amp; sugars.</p>", "the guide no longer explains the old answer");
+    const plan = await ask(db, {action: "plan"});
+    assert.deepEqual([plan.questions, plan.found, plan.checked], [[], [], 1]);
+    // Each can be put back by itself, and is then a person's to decide.
+    const [change] = (await ask(db, {action: "changed"})).changes;
+    assert.deepEqual([change.batch, change.byClaude, change.copies, change.from, change.to], ["batch-0001", true, 3, 0, RIGHT]);
+    await ask(db, {action: "undo", run: change.run});
+    for (const id of ["a", "b", "m"]) assert.deepEqual(q(db, id), JSON.parse(start[id].data));
+    const back = await ask(db, {action: "plan"});
+    assert.deepEqual([back.questions.length, back.found.map((f) => [f.id, f.state, f.choice])], [0, [["a", "differs", RIGHT]]]);
+  },
+
+  "what Claude is not sure of, or a person decided, is not changed by a run": async () => {
+    const cases = {
+      "the two disagree": [[says(1), says(RIGHT)]],
+      "the first is not sure": [[says(RIGHT, {confidence: 80}), says(RIGHT)]],
+      "the second is not sure": [[says(RIGHT), says(RIGHT, {confidence: 80})]],
+      "more than one is right": [[says([1, 2]), says([1, 2])]],
+      "none is right": [[says([]), says([])]],
+      "something is missing": [[says(RIGHT, {needsMore: true}), says(RIGHT, {needsMore: true})]],
+      "nobody has marked one": [[says(RIGHT), says(RIGHT)], {a: row({...mcq, answerKnown: false})}],
+      "a guide for the old answer, and none to replace it": [[says(RIGHT, {explanation: ""}), says(RIGHT, {explanation: ""})]],
+      "a person chose it for a copy that was put away": [[says(RIGHT), says(RIGHT)], {a: row(mcq), z: row(mcq, {reviewStatus: "merged", version: 2, answerCheck: {settled: 2}})}],
+      "a person chose it, and its words were edited since": [[says(RIGHT), says(RIGHT)], {a: row(mcq, {version: 3, answerCheck: {settled: 2}, answerLog: [{run: RUN, by: "admin", from: "{}", to: JSON.stringify({correctAnswer: 0})}]})}],
+      "a person chose between two answers in the Copies box": [[says(RIGHT), says(RIGHT)], {a: shared(mcq), z: row({...mcq, correctAnswer: RIGHT}, {reviewStatus: "merged", duplicateOf: "a"})}],
+      "and the other one was another teacher's": [[says(RIGHT), says(RIGHT)], {a: shared(mcq), z: row({...mcq, correctAnswer: RIGHT}, {ownerId: "other", reviewStatus: "private_saved", reviewNotes: "Another answer to this question was chosen."})}],
+    };
+    for (const [why, [replies, bank = {a: row(mcq)}]] of Object.entries(cases)) {
+      const db = fakeDb(bank);
+      const out = await ask(db, {action: "check", groups: [["a"]], correct: "batch-0001"}, reader(replies));
+      assert.deepEqual([out.done, out.corrected, out.rows], [1, 0, []], why);
+      for (const [id, was] of Object.entries(bank)) assert.equal(db.rows.get(id).data, was.data, why);
+    }
+    // One a person chose is not even asked about, and without `correct` nothing is changed.
+    const settled = fakeDb({a: row(mcq, {version: 2, answerCheck: {settled: 2}})});
+    const nobody = reader([]);
+    await ask(settled, {action: "check", groups: [["a"]], correct: "batch-0001"}, nobody);
+    assert.equal(nobody.asked.length, 0);
+    const db = fakeDb({a: row(mcq)});
+    const out = await ask(db, {action: "check", groups: [["a"]]}, reader([says(RIGHT), says(RIGHT)]));
+    assert.deepEqual([out.corrected, out.findings, q(db, "a")], [0, 1, mcq]);
+  },
+
+  "a whole run can be put back, but not an answer a person changed since": async () => {
+    const texts = ["One?", "Two?", "Three?"];
+    const db = fakeDb(Object.fromEntries(texts.map((text, i) => [`q${i}`, row({...mcq, text})])));
+    await ask(db, {action: "check", groups: [["q0"], ["q1"], ["q2"]], correct: "batch-0001"}, reader(() => says(RIGHT)));
+    assert.equal(new Set((await ask(db, {action: "changed"})).changes.map((c) => c.run)).size, 3);
+    await ask(db, {action: "change", run: RUN, id: "q1", version: 2, choice: 1});
+    assert.equal(db.rows.get("q1").answerBatch, null);
+    const out = await ask(db, {action: "undoAll", batch: "batch-0001"});
+    assert.deepEqual([out.rows.map((r) => r.id), out.failed, out.more], [["q0", "q2"], 0, false]);
+    assert.deepEqual(["q0", "q1", "q2"].map((id) => q(db, id).correctAnswer), [0, 1, 0]);
+    assert.deepEqual((await ask(db, {action: "undoAll", batch: "batch-0001"})).rows, [], "nothing is left of it");
+    // The person's own change undone, Claude's is there again and still belongs to its run.
+    await ask(db, {action: "undo", run: RUN});
+    assert.deepEqual([q(db, "q1").correctAnswer, db.rows.get("q1").answerBatch], [RIGHT, "batch-0001"]);
+    await ask(db, {action: "undoAll", batch: "batch-0001"});
+    assert.deepEqual(q(db, "q1"), {...mcq, text: "Two?"});
+  },
+
+  "a guide is written in the shape the old one had": () => {
+    assert.equal(core.guideInShapeOf("Old", "3 < 5"), "3 < 5");
+    assert.equal(core.guideInShapeOf("<p>Old</p>", "3 < 5"), "<p>3 &lt; 5</p>");
+    assert.equal(core.guideInShapeOf(doc({type: "text", text: "Old"}), "New"), doc({type: "text", text: "New"}));
+  },
+
   "only known actions, and only so many at once": async () => {
     const db = fakeDb({});
     await assert.rejects(ask(db, {action: "delete"}), /Unknown/);
     await assert.rejects(ask(db, {action: "change", run: "x"}), /name/);
+    await assert.rejects(ask(db, {action: "check", groups: [["a"]], correct: true}), /name/);
     await assert.rejects(ask(db, {action: "check", groups: Array.from({length: LIMITS.groupsPerCall + 1}, (_, i) => [`q${i}`])}), /Send 1/);
   },
 

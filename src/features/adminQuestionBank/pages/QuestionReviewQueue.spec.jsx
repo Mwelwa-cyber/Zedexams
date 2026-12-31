@@ -61,11 +61,11 @@ vi.mock('../lib/bankTopicsService', async (importOriginal) => ({
   askClaudeForTopics: (...a) => topics.askClaudeForTopics(...a), undoTopics: (...a) => topics.undoTopics(...a),
 }))
 
-const answers = vi.hoisted(() => ({ planAnswers: null, checkAnswers: null, changeAnswer: null, changedAnswers: null, undoAnswer: null }))
+const answers = vi.hoisted(() => ({ planAnswers: null, checkAnswers: null, changeAnswer: null, changedAnswers: null, undoAnswer: null, undoRun: null }))
 vi.mock('../lib/bankAnswersService', () => ({
   planAnswers: (...a) => answers.planAnswers(...a), checkAnswers: (...a) => answers.checkAnswers(...a),
   changeAnswer: (...a) => answers.changeAnswer(...a), changedAnswers: (...a) => answers.changedAnswers(...a),
-  undoAnswer: (...a) => answers.undoAnswer(...a),
+  undoAnswer: (...a) => answers.undoAnswer(...a), undoRun: (...a) => answers.undoRun(...a),
 }))
 
 import QuestionReviewQueue from './QuestionReviewQueue'
@@ -543,9 +543,12 @@ describe('QuestionReviewQueue', () => {
     await userEvent.selectOptions(screen.getByLabelText('How many'), '60')
     expect(screen.getByText('$1.20')).toBeInTheDocument()
     expect(answers.checkAnswers).not.toHaveBeenCalled()
+    await userEvent.click(screen.getByRole('checkbox', { name: /Correct the wrong ones for me/ }))
+    expect(screen.getByText(/Claude changes no answer/)).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Check them' }))
     await waitFor(() => expect(answers.planAnswers).toHaveBeenCalledTimes(2))
     expect(answers.checkAnswers.mock.calls[0][0]).toHaveLength(60)
+    expect(answers.checkAnswers.mock.calls[0][1].correct).toBe(false)
   })
 
   it('does not start a check that can cost more than is left this month', async () => {
@@ -554,7 +557,37 @@ describe('QuestionReviewQueue', () => {
     await screen.findByText('Pattern question')
     await userEvent.click(box().getByRole('button', { name: 'Count the questions' }))
     await userEvent.click(await box().findByRole('button', { name: /teachers use \(1\)/ }))
-    expect(screen.getByRole('button', { name: 'Check them' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Check and correct them' })).toBeDisabled()
+  })
+
+  it('corrects by itself after a yes, says what it did, and puts a whole run back', async () => {
+    page([{ ...q3, question: mcq }])
+    mockOriginal.mockResolvedValue({ id: 'x', question: mcq })
+    const change = (run, id) => ({ run, id, at: 1, mine: true, byClaude: true, batch: 'batch-1', copies: 1, from: 1, to: 3, noneBefore: false })
+    answers.planAnswers = vi.fn(async () => plan({ questions: [{ ids: ['c'], used: true, mostUsd: 0.02 }] }))
+    answers.checkAnswers = vi.fn(async (_q, { onRows }) => {
+      onRows([{ ...saved('c', { ...mcq, correctAnswer: 3 }, 2, false), fixed: true }])
+      return { done: 2, corrected: 2, findings: 0, noPicture: 0, failed: 0, stopped: null }
+    })
+    answers.changedAnswers = vi.fn(async () => [change('r1', 'x'), change('r2', 'y')])
+    answers.undoRun = vi.fn(async (_b, { onRows }) => { onRows([saved('c', mcq, 3, false)]); return { back: 2, failed: 0 } })
+    renderPage()
+    await screen.findByRole('region', { name: 'Answers' })
+    await userEvent.click(box().getByRole('button', { name: 'Count the questions' }))
+    await userEvent.click(await box().findByRole('button', { name: /teachers use \(1\)/ }))
+    expect(screen.getByRole('checkbox', { name: /Correct the wrong ones for me/ })).toBeChecked()
+    await userEvent.click(screen.getByRole('button', { name: 'Check and correct them' }))
+    expect(await box().findByText(/2 questions checked, 2 corrected, 0 to look at\./)).toBeInTheDocument()
+    expect(answers.checkAnswers.mock.calls[0][1].correct).toBe(true)
+    await waitFor(() => expect(ticked()[0]).toMatch(/^D\.blue/))
+
+    await userEvent.click(box().getByRole('button', { name: 'Changed answers' }))
+    expect(await box().findByText('Claude corrected 2 answers')).toBeInTheDocument()
+    await userEvent.click(box().getByRole('button', { name: 'Undo all 2' }))
+    expect(answers.undoRun).not.toHaveBeenCalled()
+    await userEvent.click(screen.getByRole('button', { name: 'Put them back' }))
+    await waitFor(() => expect(answers.undoRun.mock.calls[0][0]).toBe('batch-1'))
+    await waitFor(() => expect(ticked()[0]).toMatch(/^B\.table/))
   })
 
   it('shows where Claude disagrees, and one press takes its answer or keeps the marked one', async () => {
