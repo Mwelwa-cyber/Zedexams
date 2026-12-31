@@ -27,7 +27,6 @@ class HttpsError extends Error {
 // asked lets the test see which model a hold was priced for and settled against.
 const events = [];
 const fakeTracking = {
-  BUDGET_PAUSED_MESSAGE: "paused",
   beginAiImageCall: async (a) => {
     events.push(["begin", a.model]);
     return {allowed: true, reservation: {id: "r"}};

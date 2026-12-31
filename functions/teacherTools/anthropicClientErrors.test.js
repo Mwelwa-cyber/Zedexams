@@ -14,6 +14,8 @@ class HttpsError extends Error {
     this.details = details;
   }
 }
+// How many holds the month has room for, and what was given back.
+const gate = {begun: 0, room: Infinity, released: []};
 const origLoad = Module._load;
 Module._load = function (request, ...rest) {
   if (request === "firebase-functions/v2/https") return {HttpsError};
@@ -21,14 +23,20 @@ Module._load = function (request, ...rest) {
   // Firestore (the gate has its own tests).
   if (request === "../aiCostTracking") {
     return {
-      beginAiCall: async () => ({allowed: true, reservation: {}}),
-      releaseAiCall: async () => {},
+      beginAiCall: async () => {
+        gate.begun += 1;
+        return gate.begun > gate.room ? {allowed: false, reservation: null} :
+          {allowed: true, reservation: {id: gate.begun}};
+      },
+      releaseAiCall: async ({reservation}) => {
+        gate.released.push(reservation.id);
+      },
       settleAiCall: async () => {},
     };
   }
   return origLoad.call(this, request, ...rest);
 };
-const {callClaude, isDeliverableRetry} = require("./anthropicClient");
+const {callClaude, holdBudgetForAll, isDeliverableRetry} = require("./anthropicClient");
 const {describeAiError} = require("./aiErrorDetail");
 let passed = 0;
 function ok(name, cond) {
@@ -128,6 +136,23 @@ console.error = () => {};
     describeAiError(new Error("boom")) === "boom" && describeAiError("x") === "x");
   ok("describeAiError caps length",
     describeAiError(new Error("y".repeat(900))).length === 500);
+
+  // Several calls that are only useful together are held for together.
+  Object.assign(gate, {begun: 0, room: 2, released: []});
+  const three = [{maxTokens: 10}, {maxTokens: 20}, {maxTokens: 30}];
+  const refused = await holdBudgetForAll(three).catch((x) => x);
+  ok("one hold refused: all are refused, with the month's limit as the reason",
+    refused.code === "resource-exhausted" && /^The AI is resting until /.test(refused.message) &&
+      refused.details.reason === "monthly_budget_exhausted");
+  ok("…and the holds already given are handed back",
+    gate.released.sort().join() === "1,2");
+  Object.assign(gate, {begun: 0, room: 3, released: []});
+  const holds = await holdBudgetForAll(three);
+  ok("room for all: one hold for each call", holds.length === 3 && gate.released.length === 0);
+  global.fetch = async () => json(400, {error: {type: "invalid_request_error", message: "no"}});
+  await callClaude("k", {...base, mode: "tool", budgetHold: holds[1]}).catch(() => {});
+  ok("a call given its hold takes no second one, and hands that one back when it fails",
+    gate.begun === 3 && gate.released.join() === "2");
 
   console.error = quiet;
   global.fetch = realFetch;

@@ -16,6 +16,7 @@
 
 import { getFunctions, httpsCallable } from 'firebase/functions'
 import app from '../firebase/config'
+import { aiPauseMessage, isAiPause } from './aiPause'
 
 const functions = getFunctions(app, 'us-central1')
 const callable = httpsCallable(functions, 'reviseLessonSection', { timeout: 60_000 })
@@ -24,6 +25,7 @@ const callable = httpsCallable(functions, 'reviseLessonSection', { timeout: 60_0
 export function messageFromReviseError(error) {
   const code = error?.code || ''
   const msg = error?.message || ''
+  if (isAiPause(error)) return aiPauseMessage()
   if (code.includes('failed-precondition') && /limit|quota|cap/i.test(msg)) {
     // Pass the quota copy through verbatim — it names the plan + reset.
     return msg

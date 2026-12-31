@@ -7,6 +7,7 @@
 import { doc, getDoc } from 'firebase/firestore'
 import { getFunctions, httpsCallable } from 'firebase/functions'
 import app, { db } from '../../../firebase/config'
+import { aiPauseMessage, isAiPause } from '../../../utils/aiPause'
 
 const functions = getFunctions(app, 'us-central1')
 // Client timeout > server (45s) so the server's own error surfaces first.
@@ -32,6 +33,7 @@ export async function generateInsights(noteId) {
 /** Turn a callable/Firestore error into a learner-friendly message. */
 export function insightsErrorMessage(err) {
   const code = err?.code || ''
+  if (isAiPause(err)) return aiPauseMessage()
   if (code.includes('resource-exhausted')) return 'You’ve reached today’s AI limit. Try again tomorrow.'
   if (code.includes('failed-precondition')) return 'This note doesn’t have enough text to summarise yet.'
   if (code.includes('unauthenticated')) return 'Please sign in to use AI study help.'

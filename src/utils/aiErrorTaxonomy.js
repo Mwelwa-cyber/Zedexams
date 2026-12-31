@@ -1,4 +1,5 @@
 import { AI_ERROR_REASON } from './aiErrorReasons.js'
+import { aiPauseMessage, isAiPause } from './aiPause.js'
 
 /**
  * Classify an AI-call failure for the client (B3/OBS-005).
@@ -39,10 +40,11 @@ export function mapAiError(error) {
       userMessage: "You've reached today's AI limit. Please try again tomorrow.",
     }
   }
-  if (reason === AI_ERROR_REASON.MONTHLY_BUDGET_EXHAUSTED) {
+  if (isAiPause(error)) {
     return {
-      reason, category: 'budget', retryable: false, retryAfterSec: null,
-      userMessage: 'AI features are paused for now. Please try again later.',
+      reason: AI_ERROR_REASON.MONTHLY_BUDGET_EXHAUSTED, category: 'budget',
+      retryable: false, retryAfterSec: null,
+      userMessage: aiPauseMessage(),
     }
   }
   if (reason === AI_ERROR_REASON.CONCURRENCY_LIMIT) {

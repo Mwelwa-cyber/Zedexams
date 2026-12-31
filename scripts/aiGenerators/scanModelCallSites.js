@@ -107,6 +107,7 @@ export const NOT_A_MODEL_CALL = Object.freeze({
   // teacherTools/anthropicClient.js — retry machinery around callClaude
   FALLBACK_MODEL: 'config constant',
   buildModelLadder: 'chooses which model callClaude retries with',
+  holdBudgetForAll: 'holds the month\'s budget for several calls; callClaude makes them',
   attemptWithFallback: 'retry wrapper; reaches a provider only via callClaude',
   isDeliverableRetry: 'retry predicate',
   // anthropicFetch.js

@@ -10,6 +10,7 @@ import app, { auth, getAppCheckToken } from '../firebase/config'
 import { apiUrl, isNativePlatform } from './runtime'
 import { LEARNING_ENVIRONMENTS } from '../config/learningEnvironments'
 import { TEACHER_GRADES, TEACHER_SUBJECTS } from '../config/teacherTaxonomy'
+import { aiPauseMessage, isAiPause } from './aiPause'
 import { friendlyMessage, friendlyTemplate } from './friendlyErrors'
 
 // Re-exported so existing `import { TEACHER_GRADES } from './teacherTools'`
@@ -239,6 +240,8 @@ export const RUBRIC_CRITERIA_COUNTS = [
 function messageFromError(error, label = 'document') {
   const code = error?.code || ''
   const detail = error?.message || ''
+  // Waiting a moment does not help here, so it is not called busy.
+  if (isAiPause(error)) return aiPauseMessage({ label })
   if (code.includes('unauthenticated')) {
     return `Please sign in to generate a ${label}.`
   }

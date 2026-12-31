@@ -138,3 +138,29 @@ describe('LiveGenerationCanvas — mobile error overlay [22]', () => {
     expect(screen.getByRole('alert')).toBeInTheDocument()
   })
 })
+
+describe('LiveGenerationCanvas — the AI is paused until the 1st', () => {
+  const paused = 'The AI is resting until 1 January, so your worksheet was not made.'
+
+  it('is calm: no error, no "Try again", and a way back to the form', () => {
+    const onRetry = vi.fn()
+    render(<LiveGenerationCanvas status="error" errorMessage={paused} choicesSaved onRetry={onRetry} />)
+    expect(screen.getByRole('heading', { name: /the AI is resting until/i })).toBeInTheDocument()
+    expect(screen.queryByText(/something went wrong|try again/i)).not.toBeInTheDocument()
+    expect(screen.getByText(/what you chose is saved/i)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /back to what I chose/i }))
+    expect(onRetry).toHaveBeenCalledTimes(1)
+  })
+
+  it('says "saved" only where the studio keeps a draft', () => {
+    render(<LiveGenerationCanvas status="error" errorMessage={paused} />)
+    expect(screen.queryByText(/is saved/i)).not.toBeInTheDocument()
+    expect(screen.getByText(/still on this page/i)).toBeInTheDocument()
+  })
+
+  it('any other failure keeps its message and "Try again"', () => {
+    render(<LiveGenerationCanvas status="error" errorMessage="The AI is busy right now." onRetry={vi.fn()} />)
+    expect(screen.getByText(/something went wrong/i)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /try again/i })).toBeInTheDocument()
+  })
+})

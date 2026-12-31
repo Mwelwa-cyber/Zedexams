@@ -460,3 +460,23 @@ describe('StudioCanvas — manual illustrations', () => {
     expect(screen.getByTestId('illustration-error')).toBeInTheDocument()
   })
 })
+
+describe('StudioCanvas — the AI is paused until the 1st', () => {
+  const paused = { generationStatus: 'error', generationError: 'The AI is resting until 1 January.' }
+
+  it('says until when, and offers writing by hand instead of trying again', () => {
+    const onWriteByHand = vi.fn()
+    renderCanvas({ ...paused, onRetry: vi.fn(), onWriteByHand })
+    expect(screen.getByText(/the AI is resting until/i)).toBeInTheDocument()
+    expect(screen.queryByText(/something went wrong/i)).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /try again/i })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /write it myself/i }))
+    expect(onWriteByHand).toHaveBeenCalledTimes(1)
+  })
+
+  it('any other failure still offers "Try again"', () => {
+    renderCanvas({ generationStatus: 'error', generationError: 'No.', onRetry: vi.fn(), onWriteByHand: vi.fn() })
+    expect(screen.getByRole('button', { name: /try again/i })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /write it myself/i })).not.toBeInTheDocument()
+  })
+})

@@ -6,6 +6,7 @@
 import { doc, getDoc } from 'firebase/firestore'
 import { getFunctions, httpsCallable } from 'firebase/functions'
 import app, { db } from '../../../firebase/config'
+import { aiPauseMessage, isAiPause } from '../../../utils/aiPause'
 
 const functions = getFunctions(app, 'us-central1')
 const generateNoteSmartCallable = httpsCallable(functions, 'generateNoteSmart', { timeout: 90_000 })
@@ -30,6 +31,7 @@ export async function generateNoteSmart(noteId) {
 
 export function smartErrorMessage(err) {
   const code = err?.code || ''
+  if (isAiPause(err)) return aiPauseMessage()
   if (code.includes('resource-exhausted')) return 'You’ve reached today’s AI limit. Try again tomorrow.'
   if (code.includes('failed-precondition')) return 'Add some study blocks first, then generate highlights.'
   if (code.includes('permission-denied')) return 'Only staff can generate highlights.'

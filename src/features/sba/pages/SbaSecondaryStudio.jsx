@@ -19,6 +19,7 @@ import { noteStudioItemMade } from '../../studioFeedback'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { generateSecondarySbaTask } from '../../../utils/teacherTools'
+import { isAiPause } from '../../../utils/aiPause'
 import {
   SEC_FORMS,
   SEC_TERMS,
@@ -291,7 +292,7 @@ export default function SbaSecondaryStudio() {
       setStatus('error')
       setErrorMessage(res.error || 'We could not make the SBA task. Please try again.')
       setErrorDetail(
-        [res.code && `code: ${res.code}`, res.rawMessage && `detail: ${res.rawMessage}`]
+        isAiPause(res.error) ? '' : [res.code && `code: ${res.code}`, res.rawMessage && `detail: ${res.rawMessage}`]
           .filter(Boolean).join(' · '),
       )
       return

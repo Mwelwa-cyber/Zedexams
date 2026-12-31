@@ -130,7 +130,8 @@ class HttpsError extends Error {
   }
 }
 
-const calls = {claude: [], refund: [], meter: [], sourced: [], reserve: [], complete: [], fail: []};
+let budgetRefuses = false;
+const calls = {held: [], claude: [], refund: [], meter: [], sourced: [], reserve: [], complete: [], fail: []};
 let claudeImpl = async () => {
   throw new Error("claudeImpl not set");
 };
@@ -195,6 +196,13 @@ Module._load = function (request, ...rest) {
   }
   if (request === "./anthropicClient") {
     return {
+      holdBudgetForAll: async (wanted) => {
+        calls.held.push(wanted);
+        if (budgetRefuses) {
+          throw new HttpsError("resource-exhausted", "The AI is resting until 1 January.");
+        }
+        return wanted.map((w, i) => ({allowed: true, reservation: {id: `hold-${i}`}}));
+      },
       callClaude: (apiKey, opts) => {
         calls.claude.push({apiKey, opts});
         return claudeImpl(apiKey, opts);
@@ -354,6 +362,7 @@ function reset() {
   genDocs = {};
   genSeq = 0;
   calls.claude.length = 0;
+  calls.held.length = 0;
   calls.refund.length = 0;
   calls.meter.length = 0;
   calls.sourced.length = 0;
@@ -648,8 +657,25 @@ async function caught(promise) {
   ok("…in the order of the plan, sub-topics taking turns",
       ["Adding", "Subtracting", "Comparing", "Adding"]
           .every((t, i) => longQs[i].prompt.startsWith(t)));
+  ok("…with the money for both parts held before either is written",
+      calls.held.length === 1 && calls.held[0].length === 2 &&
+      calls.claude.every((c, i) => c.opts.budgetHold.reservation.id === `hold-${i}` &&
+        c.opts.maxTokens === calls.held[0][i].maxTokens));
   ok("…in one section, and both calls' cost is counted",
       longRun.assessment.sections.length === 1 && genDocs[IDK].tokensOut === 1000);
+
+  // Near the month's limit the paper is refused whole: no part is paid for.
+  reset();
+  budgetRefuses = true;
+  const overLimit = await runAssessment({
+    uid: "t11", apiKey: "k", idempotencyKey: IDK,
+    rawInputs: {...INPUTS, grade: "G7", totalMarks: 40, questionTypes: ["multiple_choice"],
+      requestedBandTypes: ["multiple_choice"], useQuestionBank: false},
+  }).catch((err) => err);
+  budgetRefuses = false;
+  ok("a long paper the month's limit cannot cover starts no part at all",
+      overLimit.code === "resource-exhausted" && calls.claude.length === 0);
+  ok("…and the teacher's credit is given back", calls.refund.length === 1);
 
   // ── Idempotency wiring (request-locking / duplicate-billing initiative) ──
   console.log("\nrunAssessment — idempotency: resume, block-duplicate, refuse-retry");

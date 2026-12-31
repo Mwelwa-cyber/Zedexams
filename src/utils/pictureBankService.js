@@ -21,6 +21,7 @@ import { uploadBytes } from '../firebase/attestedStorage'
 import { getFunctions, httpsCallable } from 'firebase/functions'
 import app, { db, storage } from '../firebase/config'
 import { generateDiagram } from './generateDiagram'
+import { aiPauseMessage, isAiPause } from './aiPause'
 import { seenOrThrow } from '../shared/utils/liveRead'
 import { assertFileSignature } from './fileSignature'
 
@@ -352,6 +353,7 @@ export async function nameStagedPictures(pictureIds) {
       return result
     }
     const code = err?.code || ''
+    if (isAiPause(err)) throw new Error(aiPauseMessage())
     if (code.includes('permission-denied')) {
       throw new Error('Only admins can auto-name pictures.')
     }

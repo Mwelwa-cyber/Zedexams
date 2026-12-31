@@ -18,7 +18,7 @@ const {
   getUserRole,
   isStaffRole,
 } = require("../aiService");
-const {callClaude} = require("./anthropicClient");
+const {callClaude, holdBudgetForAll} = require("./anthropicClient");
 const {describeAiError} = require("./aiErrorDetail");
 
 const {
@@ -618,17 +618,23 @@ async function runAssessment({uid, rawInputs, apiKey, idempotencyKey}) {
   let usageInfo = {inputTokens: 0, outputTokens: 0};
   let modelUsed = ASSESSMENT_MODEL;
   try {
+    // Output budget scales with what the AI actually authors (the gap after
+    // sourcing). See assessmentOutputBudget.
+    const roomFor = (part) => (part ?
+      assessmentOutputBudget(part.blueprint.totalMarks, part.blueprint.itemCount) :
+      assessmentOutputBudget(gapMarks));
+    // A part is no use without the others, so near the month's limit the paper
+    // is refused before any part is written, not after some are paid for.
+    const holds = parts.length > 1 ? await holdBudgetForAll(parts.map((part) => (
+      {model: ASSESSMENT_MODEL, maxTokens: roomFor(part)}))) : [];
     const responses = await Promise.all(parts.map((part, index) => callClaude(apiKey, {
       track: {uid, tool: "assessment"},
+      budgetHold: holds[index] || null,
       systemPrompt: SYSTEM_PROMPT,
       cbcContextBlock: contextBlock,
       formatContextBlock: formatBlock,
       messages: [{role: "user", content: promptForPart(part, index)}],
-      // Output budget scales with what the AI actually authors (the gap after
-      // sourcing). See assessmentOutputBudget.
-      maxTokens: part ?
-        assessmentOutputBudget(part.blueprint.totalMarks, part.blueprint.itemCount) :
-        assessmentOutputBudget(gapMarks),
+      maxTokens: roomFor(part),
       temperature: 0.4,
       model: ASSESSMENT_MODEL,
       // Streamed internally (tool deltas accumulate to the same parsed

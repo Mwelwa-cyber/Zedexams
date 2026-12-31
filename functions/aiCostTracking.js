@@ -815,12 +815,6 @@ async function getRevenueLinkedBudgetStatus() {
   };
 }
 
-// User-facing message every client-side budget gate throws with
-// (code "resource-exhausted").
-const BUDGET_PAUSED_MESSAGE =
-  "The monthly AI budget has been reached. AI features are paused " +
-  "until the next billing month or until an admin raises the limit.";
-
 /**
  * Convenience for the model-client gates (anthropicClient, openaiClient,
  * embeddings): true only when a ceiling is armed AND
@@ -913,7 +907,7 @@ async function reserveForCall({generationId, estCostUsd, provider}) {
  *   { allowed, reservation, generationId, mode|reason }
  * `allowed:false` (reason 'budget_exhausted') means the ceiling is armed and
  * the month's budget is fully reserved — the caller should refuse the call
- * with BUDGET_PAUSED_MESSAGE. Any other outcome allows the call (fail-open);
+ * with aiPausedError (aiPause.js). Any other outcome allows the call (fail-open);
  * a null reservation just means nothing needs reconciling afterwards.
  */
 async function beginAiCall({generationId, model, maxTokens, inputAllowanceTokens, provider = null} = {}) {
@@ -1025,7 +1019,6 @@ module.exports = {
   IMAGE_PRICE_USD,
   TTS_PRICE_PER_MCHAR,
   isOverBudget,
-  BUDGET_PAUSED_MESSAGE,
   monthKeyUtc,
   getMonthlyBudgetUsd,
   getMonthToDateCostUsd,

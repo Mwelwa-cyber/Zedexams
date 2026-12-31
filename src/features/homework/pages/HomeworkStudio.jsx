@@ -506,6 +506,7 @@ export default function HomeworkStudio() {
               docTitle={homework?.header?.title}
               title="Setting homework…"
               errorMessage={errorMessage}
+              choicesSaved
               savedToLibrary={Boolean(generationId)}
               onStop={() => { runRef.current += 1; setStatus('idle') }}
               onRegenerate={() => onGenerate()}

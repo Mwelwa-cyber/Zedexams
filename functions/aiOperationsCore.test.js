@@ -109,7 +109,7 @@ for (const status of ["reserved", "queued", "processing"]) {
 // ── the provider's 429 and the paused budget are temporary ────────────────
 for (const message of [
   "AI is busy. Please wait a moment and try again.",
-  "The monthly AI budget has been reached. AI features are paused until the next billing month or until an admin raises the limit.",
+  "The AI is resting until 1 January.",
 ]) {
   const busy = classifyProviderError(Object.assign(new Error(message), {code: "resource-exhausted"}));
   ok(`"${message.slice(0, 22)}" is retryable`, busy.code === "PROVIDER_BUSY" && busy.retryable === true);

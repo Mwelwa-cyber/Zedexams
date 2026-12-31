@@ -945,6 +945,7 @@ export default function NotesStudio() {
               title={isLearnerMode ? 'Writing to your learners…' : 'Writing your notes…'}
               emptyState={<EmptyState mode={mode} learner={isLearnerMode} />}
               errorMessage={errorMessage}
+              choicesSaved
               savedToLibrary={Boolean(generationId)}
               onStop={() => { runRef.current += 1; setStatus('idle') }}
               onRegenerate={() => onGenerate()}

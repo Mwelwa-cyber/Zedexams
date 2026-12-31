@@ -618,6 +618,7 @@ export default function WorksheetGenerator() {
               docTitle={worksheet?.header?.title}
               title="Writing your worksheet…"
               errorMessage={errorMessage}
+              choicesSaved
               progress={progress}
               savedToLibrary={Boolean(generationId)}
               onStop={onCancel}

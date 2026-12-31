@@ -345,6 +345,22 @@ describe('CreatePaperModal — assessment type picker', () => {
     expect(payload.instructions).toMatch(/exam standard/i)
   })
 
+  it('while the AI is paused, says until when and lets the teacher build the paper', async () => {
+    const { generateAssessment } = await import('../../../utils/teacherTools')
+    generateAssessment.mockResolvedValue({
+      ok: false, error: 'The AI is resting until 1 January, so your paper was not made.',
+    })
+    const onClose = vi.fn()
+    renderModal({ onClose })
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Numbers' }))
+    await planAndWrite()
+
+    expect(await screen.findByText(/the AI is resting until/i)).toBeInTheDocument()
+    expect(screen.queryByText(/⚠️/)).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Build it myself' }))
+    expect(onClose).toHaveBeenCalledTimes(1)
+  })
+
   it('a test-category type is sent unchanged too (no exam-standard framing)', async () => {
     const { generateAssessment } = await import('../../../utils/teacherTools')
     generateAssessment.mockResolvedValue({ ok: false, error: 'stop here' })

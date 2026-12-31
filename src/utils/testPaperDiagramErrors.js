@@ -17,6 +17,8 @@
  * body) or a real deadline.
  */
 
+import { aiPauseMessage, isAiPause } from './aiPause.js'
+
 // True for a Firebase callable error whose code is `internal` but carries no
 // real reason — the signature of an instance the platform aborted mid-await
 // (e.g. a generation that ran past the function timeout), where the callable's
@@ -35,6 +37,7 @@ function isTimeout(code, msg) {
 export function messageFromError(error) {
   const code = error?.code || ''
   const msg = (error?.message || '').trim()
+  if (isAiPause(error)) return aiPauseMessage()
   if (code.includes('resource-exhausted')) {
     return 'Monthly diagram limit reached. Upgrade your plan or try again next month.'
   }
@@ -68,6 +71,7 @@ export function messageFromError(error) {
 export function messageFromTableError(error) {
   const code = error?.code || ''
   const msg = (error?.message || '').trim()
+  if (isAiPause(error)) return aiPauseMessage()
   if (code.includes('resource-exhausted')) {
     return 'Monthly limit reached. Try again next month or upgrade your plan.'
   }

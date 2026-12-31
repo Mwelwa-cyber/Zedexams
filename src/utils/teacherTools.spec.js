@@ -58,6 +58,23 @@ beforeEach(() => {
   vi.spyOn(console, 'info').mockImplementation(() => {})
 })
 
+describe('teacherTools — the month\'s AI limit is not called busy', () => {
+  it('gives the day the AI starts again, and nothing about money', async () => {
+    reject('generateNotes', Object.assign(
+      fbError('functions/resource-exhausted', 'The AI is resting until 1 January.'),
+      { details: { reason: 'monthly_budget_exhausted' } }))
+    const res = await generateNotes({ grade: '4', subject: 'Mathematics' })
+    expect(res.error).toMatch(/^The AI is resting until .+, so your set of notes was not made\.$/)
+    expect(res.error).not.toMatch(/busy|moment|budget|limit/)
+  })
+
+  it('a real rush still reads as busy', async () => {
+    reject('generateNotes', fbError('functions/resource-exhausted', 'AI is busy. Please wait a moment and try again.'))
+    const res = await generateNotes({ grade: '4', subject: 'Mathematics' })
+    expect(res.error).toMatch(/busy right now/)
+  })
+})
+
 describe('teacherTools — timeout copy never leaks developer instructions', () => {
   it('a callable deadline-exceeded reads as friendly copy, not the bare code', async () => {
     reject('generateNotes', fbError('functions/deadline-exceeded', 'deadline-exceeded'))
