@@ -5,10 +5,12 @@
  * and the fail-soft error state.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 
 const mockGetBudgetEnforcement = vi.fn()
+const mockSave = vi.fn()
 vi.mock('../lib/aiBudget', () => ({
+  saveAiMonthlyLimit: (...a) => mockSave(...a),
   getBudgetEnforcement: (...a) => mockGetBudgetEnforcement(...a),
 }))
 vi.mock('../../../shared/components/Skeleton', () => ({ default: () => <div data-testid="skeleton" /> }))
@@ -91,6 +93,33 @@ describe('BudgetEnforcementPanel', () => {
     mockGetBudgetEnforcement.mockResolvedValue({ ...armedFixture, partial: true })
     render(<BudgetEnforcementPanel />)
     expect(await screen.findByText(/some numbers could not be loaded/)).toBeInTheDocument()
+  })
+
+  it('changes the limit and shows the new one', async () => {
+    const limit = {
+      setUsd: null, setAtMs: null, setByEmail: null, automaticUsd: 25, automaticShare: 0.3,
+      minUsd: 10, maxUsd: 300, bigJump: 2,
+    }
+    const at = (budgetUsd, mode, setUsd) => ({
+      ...armedFixture, limit: { ...limit, setUsd }, budget: { ...armedFixture.budget, budgetUsd, mode },
+    })
+    mockGetBudgetEnforcement.mockResolvedValueOnce(at(25, 'revenue_linked', null)).mockResolvedValue(at(35, 'admin', 35))
+    mockSave.mockResolvedValue({ changed: true })
+    render(<BudgetEnforcementPanel />)
+    expect(await screen.findByText('$25.00')).toBeInTheDocument()
+    expect(screen.getByText('automatic')).toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText('New monthly limit, in US dollars'), { target: { value: '35' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Set the limit' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Set it to $35' }))
+    expect(await screen.findByText('$35.00')).toBeInTheDocument()
+    expect(screen.getByText('set by an admin')).toBeInTheDocument()
+    expect(screen.getByRole('status')).toHaveTextContent('The limit is now $35')
+  })
+
+  it('has no box to type in when the server does not say what the limit is', async () => {
+    render(<BudgetEnforcementPanel />)
+    expect(await screen.findByText('Within the limit')).toBeInTheDocument()
+    expect(screen.queryByText('Change the limit')).toBeNull()
   })
 
   it('degrades to a friendly error when the callable fails', async () => {

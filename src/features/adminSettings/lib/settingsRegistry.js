@@ -96,17 +96,17 @@ export const SETTINGS_CATEGORIES = [
     sections: [
       {
         id: 'budgets',
-        title: 'Spend guardrails',
-        description: 'Targets the dashboard alerts against. Hard enforcement lives in the server-side treasury (functions/treasury.js).',
+        title: 'AI spend warnings',
+        description: 'These numbers only warn you on this dashboard. They never stop the AI. The monthly limit that stops the AI is on the AI costs page.',
         fields: [
-          { key: 'aiDailyBudgetUsd', label: 'Daily budget (USD)', type: 'number', default: 0, min: 0, help: 'Insight alerts fire as today’s AI spend approaches this. 0 disables the alert.', keywords: ['budget', 'daily', 'limit', 'cost'] },
-          { key: 'aiMonthlyBudgetUsd', label: 'Monthly budget (USD)', type: 'number', default: 0, min: 0, help: 'Insight alerts fire as 30-day AI spend approaches this. 0 disables the alert.', keywords: ['budget', 'monthly', 'limit', 'cost'] },
+          { key: 'aiDailyBudgetUsd', label: 'Warn me at this much a day (USD)', type: 'number', default: 0, min: 0, help: 'A warning shows here from 80% of this. It does not stop the AI. 0 turns the warning off.', keywords: ['budget', 'daily', 'limit', 'cost'] },
+          { key: 'aiMonthlyBudgetUsd', label: 'Warn me at this much in 30 days (USD)', type: 'number', default: 0, min: 0, help: 'A warning shows here from 80% of this. It does not stop the AI. 0 turns the warning off.', keywords: ['budget', 'monthly', 'limit', 'cost'] },
           { key: 'aiCostAlertsEnabled', label: 'AI cost alerts', type: 'toggle', default: true, help: 'Show budget and anomaly warnings on this dashboard.', keywords: ['alerts', 'anomaly', 'warning'] },
         ],
       },
     ],
     links: [
-      { label: 'AI costs', to: '/admin/ai-costs', description: 'Daily spend, per-tool breakdown, top consumers.' },
+      { label: 'AI costs', to: '/admin/ai-costs', description: 'Change the monthly limit that stops the AI, and see what each tool costs.' },
       { label: 'AI agents', to: '/admin/agents', description: 'Every agent, its reports and its pause switch.' },
       { label: 'AI company HQ', to: '/admin/company', description: 'Marshal’s hourly fleet-health verdict.' },
       { label: 'AI generations', to: '/admin/generations', description: 'Everything the generators have produced.' },

@@ -3560,6 +3560,22 @@
       "classification": "secrets-bound",
       "batch": 2
     },
+    "setAiMonthlyLimit": {
+      "kind": "delegated",
+      "inline": false,
+      "options": {
+        "maxInstances": "2",
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "30"
+      },
+      "optionsFrom": "./aiMonthlyLimit",
+      "optionsUnresolved": null,
+      "target": "setAiMonthlyLimit",
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "mechanical",
+      "batch": null
+    },
     "setGuardianControl": {
       "kind": "delegated",
       "inline": false,

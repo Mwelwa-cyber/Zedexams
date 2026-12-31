@@ -52,6 +52,7 @@ Every server model client runs: `beginAiCall`/`beginAiImageCall` (reserve a cons
 - **Distributed lock:** 8 buckets (`AI_BUDGET_BUCKETS`, max 64); per-bucket cap = budget/N; caps sum to budget so total reserved cannot exceed budget under concurrency. Firestore `aiBudgetBuckets/{month}/buckets` + `/reservations/{generationId}`. Idempotent on `generationId`. TTL 2 min (`AI_RESERVATION_TTL_MS`), hourly reclaim cron (`functions/aiBudgetReclaim.js`).
 - **Fails open everywhere:** disabled unless the ceiling is armed; any accounting error allows the call.
 - **Enforced providers** (`aiBudgetEnforcement.js:37`): anthropic, openai, gemini, embeddings.
+- **Admin limit** (`functions/aiMonthlyLimit.js`): a number typed on `/admin/ai-costs` (`settings/aiMonthlyLimit`) is the ceiling and replaces the automatic rule below until it is taken off.
 - **Revenue-linked treasury** (`functions/treasury.js`): `AI_BUDGET_MODE` = `static` (default `AI_MONTHLY_BUDGET_USD`) or `revenue_linked` (`monthRevenueUsd × AI_REVENUE_REINVEST_RATIO` default 0.30, floor `AI_BUDGET_FLOOR_USD`). Revenue = confirmed `payments` ZMW / FX (`settings/fxRate` via `dailyFxRefresh`, fallback `AI_TREASURY_ZMW_PER_USD` 26). All reads fail open; a derived $0 ceiling falls back to static.
 
 ### Per-user / per-agent caps (SEPARATE from the budget gate, applied per caller)

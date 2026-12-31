@@ -94,7 +94,7 @@ export const ADMIN_NAV_SECTIONS = [
           { to: '/admin/analytics', label: 'Analytics', keywords: 'stats metrics usage charts' },
           { to: '/admin/visitors', label: 'Website visitors', keywords: 'traffic sessions analytics web' },
           { to: '/admin/results', label: 'Results', keywords: 'scores marks attempts grades' },
-          { to: '/admin/ai-costs', label: 'AI costs', keywords: 'spend budget anthropic openai treasury tokens' },
+          { to: '/admin/ai-costs', label: 'AI costs', keywords: 'spend budget limit anthropic openai treasury tokens' },
         ],
       },
       {

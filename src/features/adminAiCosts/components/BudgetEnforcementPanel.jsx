@@ -1,8 +1,9 @@
 /**
  * Budget-enforcement panel for /admin/ai-costs (issue #1755 follow-up).
+ * The limit that stops the AI, and the box to change it (LimitEditor).
  *
  * Shows what the reservation-based hard ceiling is actually doing this
- * month: the armed ceiling (static or revenue-linked) vs month-to-date
+ * month: the armed ceiling (typed by an admin, or automatic) vs month-to-date
  * tracked spend, the total currently held in the budget buckets, and a
  * per-provider breakdown of reservations — enforced settled spend vs
  * in-flight holds — plus released/expired counts.
@@ -12,9 +13,10 @@
  * rest of the dashboard so a hiccup here never blanks the spend charts.
  */
 
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { getBudgetEnforcement } from '../lib/aiBudget'
 import Skeleton from '../../../shared/components/Skeleton'
+import LimitEditor from './LimitEditor'
 
 const usdFmt = new Intl.NumberFormat('en-US', {
   style: 'currency',
@@ -67,17 +69,28 @@ export default function BudgetEnforcementPanel() {
   const [loading, setLoading] = useState(true)
   const [errored, setErrored] = useState(false)
 
-  useEffect(() => {
-    let cancelled = false
+  const gone = useRef(false)
+
+  // Also run after the limit is changed: the numbers stay up while it reads.
+  const load = useCallback(() => {
     getBudgetEnforcement()
-      .then((res) => { if (!cancelled) setData(res) })
+      .then((res) => {
+        if (gone.current) return
+        setData(res)
+        setErrored(false)
+      })
       .catch((err) => {
         console.warn('[BudgetEnforcementPanel] load failed', err)
-        if (!cancelled) setErrored(true)
+        if (!gone.current) setErrored(true)
       })
-      .finally(() => { if (!cancelled) setLoading(false) })
-    return () => { cancelled = true }
+      .finally(() => { if (!gone.current) setLoading(false) })
   }, [])
+
+  useEffect(() => {
+    gone.current = false
+    load()
+    return () => { gone.current = true }
+  }, [load])
 
   if (loading) {
     return <Skeleton className="h-40 rounded-radius-md" />
@@ -121,7 +134,7 @@ export default function BudgetEnforcementPanel() {
                 Limit this month
               </p>
               <p className="theme-text-muted text-[10px] mt-0.5">
-                {budget.mode === 'revenue_linked' ? 'follows what you earn' : 'fixed'}
+                {{ admin: 'set by an admin', revenue_linked: 'automatic' }[budget.mode] || 'fixed'}
               </p>
             </div>
             <div className="theme-bg-subtle rounded-radius-md p-3 text-center min-w-0">
@@ -162,6 +175,10 @@ export default function BudgetEnforcementPanel() {
         <p className="theme-text-muted text-sm">
           There is no monthly limit, so AI spend is counted but not stopped.
         </p>
+      )}
+
+      {data.limit && (
+        <LimitEditor limit={data.limit} budget={budget} month={data.month} onSaved={load} />
       )}
 
       <div>

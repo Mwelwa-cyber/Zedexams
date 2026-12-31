@@ -2735,6 +2735,17 @@ async function main() {
     await assertFails(setDoc(settings(learnerA), { supportEmail: 'x@example.com', ...signed(LEARNER_A) }, { merge: true }))
   })
 
+  await test('nobody writes the monthly AI limit from the browser, and only admins read it', async () => {
+    const limit = (who) => doc(who, 'settings', 'aiMonthlyLimit')
+    await assertFails(setDoc(limit(superAdmin), { limitUsd: 300 }))
+    await testEnv.withSecurityRulesDisabled((ctx) => setDoc(limit(ctx.firestore()), { limitUsd: 35 }))
+    await assertSucceeds(getDoc(limit(admin)))
+    await assertFails(getDoc(limit(learnerA)))
+    await assertFails(setDoc(limit(superAdmin), { limitUsd: 300 }, { merge: true }))
+    await assertFails(deleteDoc(limit(superAdmin)))
+    await testEnv.withSecurityRulesDisabled((ctx) => deleteDoc(limit(ctx.firestore())))
+  })
+
   await test('a settings change carries the name of the admin who made it', async () => {
     const settings = doc(admin, 'settings', 'global')
     const mine = { updatedBy: ADMIN, updatedByEmail: verifiedToken(ADMIN).email }

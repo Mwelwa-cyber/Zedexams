@@ -261,13 +261,13 @@ export function deriveInsights(settings = {}, stats = {}) {
   if (alerts && daily > 0 && Number.isFinite(stats.aiTodayUsd)) {
     const pct = Math.round((stats.aiTodayUsd / daily) * 100)
     if (pct >= 80) {
-      push('ai-daily', pct >= 100 ? 'alert' : 'warn', `Today's AI spend is at ${pct}% of the daily budget ($${stats.aiTodayUsd.toFixed(2)} of $${daily.toFixed(2)}).`, { label: 'AI costs', to: '/admin/ai-costs' })
+      push('ai-daily', pct >= 100 ? 'alert' : 'warn', `Today's AI spend is at ${pct}% of your daily warning amount ($${stats.aiTodayUsd.toFixed(2)} of $${daily.toFixed(2)}).`, { label: 'AI costs', to: '/admin/ai-costs' })
     }
   }
   if (alerts && monthly > 0 && Number.isFinite(stats.aiMonthUsd)) {
     const pct = Math.round((stats.aiMonthUsd / monthly) * 100)
     if (pct >= 80) {
-      push('ai-monthly', pct >= 100 ? 'alert' : 'warn', `AI spend in the last 30 days is ${pct}% of the monthly budget ($${stats.aiMonthUsd.toFixed(2)} of $${monthly.toFixed(2)}).`, { label: 'AI costs', to: '/admin/ai-costs' })
+      push('ai-monthly', pct >= 100 ? 'alert' : 'warn', `AI spend in the last 30 days is ${pct}% of your 30-day warning amount ($${stats.aiMonthUsd.toFixed(2)} of $${monthly.toFixed(2)}).`, { label: 'AI costs', to: '/admin/ai-costs' })
     }
   }
   if (alerts && stats.aiAnomalous) {
