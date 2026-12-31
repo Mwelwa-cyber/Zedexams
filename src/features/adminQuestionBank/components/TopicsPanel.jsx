@@ -3,11 +3,10 @@ import Button from '../../../shared/components/Button'
 import ConfirmDialog from '../../../shared/components/ConfirmDialog'
 import ShowMore, { useShowMore } from '../../../shared/components/ShowMore'
 import { useToast } from '../../../shared/components/Toast'
-import { parseBankQuestion } from '../../../utils/questionBankService'
 import { gradeName } from '../../../utils/topicGrade'
 import { askClaudeForTopics, askGroups, fileTopics, suggestTopics, undoTopics } from '../lib/bankTopicsService'
 import { gradeLabel, readableLabel } from '../lib/reviewQueueCore'
-import BankQuestionView from './BankQuestionView'
+import BankQuestion from './BankQuestion'
 import TopicBox from './TopicBox'
 import useBankQuestion from './useBankQuestion'
 
@@ -42,18 +41,18 @@ function gradesIn(items) {
 }
 
 /** The question with its pictures and choices, read only when it is opened. */
-function WholeQuestion({ id }) {
+function WholeQuestion({ id, busy, onAnswer }) {
   const { row, status } = useBankQuestion(id)
   if (status === 'loading') return <p className="text-sm text-gray-500">Loading the question…</p>
   if (status !== 'ready') return <p className="text-sm text-red-700">This question could not be loaded.</p>
-  return <BankQuestionView question={parseBankQuestion(row)} fallbackText={row.preview} />
+  return <BankQuestion row={row} busy={busy} onAnswer={onAnswer} />
 }
 
-function OneQuestion({ q, lists, busy, onChange, onFile }) {
+function OneQuestion({ q, lists, busy, onChange, onFile, onAnswer }) {
   const [whole, setWhole] = useState(false)
   return (
     <div className="space-y-2 rounded-xl border border-gray-200 bg-white p-3">
-      {whole ? <WholeQuestion id={q.ids[0]} /> : <p className="text-sm font-bold text-gray-800">{q.text}</p>}
+      {whole ? <WholeQuestion id={q.ids[0]} busy={busy} onAnswer={onAnswer} /> : <p className="text-sm font-bold text-gray-800">{q.text}</p>}
       <p className="text-xs text-gray-500">
         {q.answer && <>Answer: {q.answer}. </>}{where(q)}{q.ids.length > 1 ? `. ${n(q.ids.length)} copies of it` : ''}
       </p>
@@ -72,7 +71,7 @@ function OneQuestion({ q, lists, busy, onChange, onFile }) {
   )
 }
 
-function TopicGroup({ group, lists, busy, onChange, onFile }) {
+function TopicGroup({ group, lists, busy, onChange, onFile, onAnswer }) {
   const [open, setOpen] = useState(false)
   const { shown, more } = useShowMore(open ? group.questions : [], 20, group.key)
   return (
@@ -85,7 +84,7 @@ function TopicGroup({ group, lists, busy, onChange, onFile }) {
         <Button variant="secondary" size="sm" aria-expanded={open} onClick={() => setOpen(o => !o)}>{open ? 'Hide' : 'See them'}</Button>
         <Button variant="primary" size="sm" disabled={busy} onClick={() => onFile(group.questions)}>Save {n(rowsIn(group.questions))}</Button>
       </div>
-      {shown.map(q => <OneQuestion key={q.ids[0]} q={q} lists={lists} busy={busy} onChange={onChange} />)}
+      {shown.map(q => <OneQuestion key={q.ids[0]} q={q} lists={lists} busy={busy} onChange={onChange} onAnswer={onAnswer} />)}
       <ShowMore {...more} />
     </div>
   )
@@ -96,12 +95,13 @@ function TopicGroup({ group, lists, busy, onChange, onFile }) {
  * the new syllabus and change nothing; a topic is saved only when a person
  * presses Save. Claude is asked only about what is left, and only when told to.
  *
- * @param {{last?: object, disabled: boolean, onBusy: (busy: boolean) => void, onPlan: (plan: object) => void, onFiled: (topics: Map<string, object> | null) => void}} props
+ * @param {{last?: object, disabled: boolean, onBusy: (busy: boolean) => void, onPlan: (plan: object) => void, onFiled: (topics: Map<string, object> | null) => void, onAnswer: (rows: object[]) => void}} props
  *   `last` is agentControl/qix.topics: the last filing, while it can be undone.
  *   `onPlan` gets the suggestions, so the cards below can show them too.
  *   `onFiled` gets { topic, subtopic, topicGrade } by question id, or null to read again.
+ *   `onAnswer` gets the rows whose answer was changed here.
  */
-export default function TopicsPanel({ last, disabled, onBusy, onPlan, onFiled }) {
+export default function TopicsPanel({ last, disabled, onBusy, onPlan, onFiled, onAnswer }) {
   const toast = useToast()
   const [plan, setPlan] = useState(null) // what the server answered, less what was saved
   const [open, setOpen] = useState(null) // 'sure' | 'unsure' | null
@@ -259,7 +259,7 @@ export default function TopicsPanel({ last, disabled, onBusy, onPlan, onFiled })
           {groupPage.shown.map(g => (
             <TopicGroup
               key={g.key} group={{ ...g, questions: g.questions.map(q => q.now) }} lists={plan.lists} busy={busy}
-              onChange={change} onFile={save}
+              onChange={change} onFile={save} onAnswer={onAnswer}
             />
           ))}
           <ShowMore {...groupPage.more} />
@@ -270,7 +270,7 @@ export default function TopicsPanel({ last, disabled, onBusy, onPlan, onFiled })
           {claude.length > 1 && (
             <Button variant="primary" size="sm" disabled={busy} onClick={() => save(claude)}>Save all {n(rowsIn(claude))} that Claude suggested</Button>
           )}
-          {unsurePage.shown.map(q => <OneQuestion key={q.ids[0]} q={q} lists={plan.lists} busy={busy} onChange={change} onFile={save} />)}
+          {unsurePage.shown.map(q => <OneQuestion key={q.ids[0]} q={q} lists={plan.lists} busy={busy} onChange={change} onFile={save} onAnswer={onAnswer} />)}
           <ShowMore {...unsurePage.more} />
         </div>
       )}

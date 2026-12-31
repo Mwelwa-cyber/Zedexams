@@ -3,10 +3,9 @@ import Button from '../../../shared/components/Button'
 import ConfirmDialog from '../../../shared/components/ConfirmDialog'
 import ShowMore, { useShowMore } from '../../../shared/components/ShowMore'
 import { useToast } from '../../../shared/components/Toast'
-import { parseBankQuestion } from '../../../utils/questionBankService'
 import { chooseAnswer, findCopies, putCopiesAway, undoTidy } from '../lib/bankTidyService'
 import { sourceLabel } from '../lib/reviewQueueCore'
-import BankQuestionView from './BankQuestionView'
+import BankQuestion from './BankQuestion'
 import useBankQuestion from './useBankQuestion'
 
 const n = v => (Number(v) || 0).toLocaleString()
@@ -14,20 +13,20 @@ const copiesOf = v => `${n(v)} ${v === 1 ? 'copy' : 'copies'}`
 const day = ms => new Date(ms).toLocaleDateString([], { dateStyle: 'medium' })
 const NOT_SAVED = 'That did not work. Check your connection and try again.'
 
-function Question({ id, answerLabel }) {
+function Question({ id, answerLabel, busy, onAnswer }) {
   const { row, status } = useBankQuestion(id)
   if (status === 'loading') return <p className="text-sm text-gray-500">Loading the question…</p>
   if (status !== 'ready') return <p className="text-sm text-red-700">This question could not be loaded.</p>
-  return <BankQuestionView question={parseBankQuestion(row)} fallbackText={row.preview} answerLabel={answerLabel} />
+  return <BankQuestion row={row} answerLabel={answerLabel} busy={busy} onAnswer={onAnswer} />
 }
 
-function CopyGroup({ group, busy, onPutAway }) {
+function CopyGroup({ group, busy, onPutAway, onAnswer }) {
   return (
     <div className="space-y-3 rounded-2xl border border-orange-200 bg-white p-4">
       <p className="text-xs font-black text-orange-700">
         This one is kept{group.shared ? '. Teachers already use it from the shared bank' : ''}
       </p>
-      <Question id={group.keep} />
+      <Question id={group.keep} busy={busy} onAnswer={onAnswer} />
       <div className="rounded-xl bg-orange-50 p-3 text-sm text-orange-900">
         <p className="font-black">{copiesOf(group.copies.length)} the same as it, to put away</p>
         <ul className="mt-1 list-disc pl-5">
@@ -44,14 +43,14 @@ function CopyGroup({ group, busy, onPutAway }) {
   )
 }
 
-function AnswerGroup({ versions, busy, onChoose }) {
+function AnswerGroup({ versions, busy, onChoose, onAnswer }) {
   return (
     <div className="grid gap-3 rounded-2xl border border-red-200 bg-white p-4 md:grid-cols-2">
       {versions.map(v => (
         <div key={v.id} className="flex flex-col justify-between gap-3 rounded-xl border border-gray-200 p-3">
           <div className="space-y-2">
             {v.shared && <span className="rounded-full bg-green-100 px-2 py-0.5 text-xs font-bold text-green-700">Teachers use this one now</span>}
-            <Question id={v.id} answerLabel="Marked answer" />
+            <Question id={v.id} answerLabel="Marked answer" busy={busy} onAnswer={rows => onAnswer(versions, rows)} />
           </div>
           <Button variant="secondary" size="sm" disabled={busy} onClick={() => onChoose(versions, v)}>This answer is right</Button>
         </div>
@@ -64,11 +63,12 @@ function AnswerGroup({ versions, busy, onChoose }) {
  * Questions that are in the bank more than once. Looking only counts. Putting
  * away keeps one of each, deletes nothing, and the last clean-up can be undone.
  *
- * @param {{last?: object, disabled: boolean, onBusy: (busy: boolean) => void, onChanged: (ids?: string[]) => void}} props
+ * @param {{last?: object, disabled: boolean, onBusy: (busy: boolean) => void, onChanged: (ids?: string[]) => void, onAnswer: (rows: object[]) => void}} props
  *   `last` is agentControl/qix.tidy: the last clean-up, while it can be undone.
  *   `onChanged` gets the ids that were settled, or nothing when it was many.
+ *   `onAnswer` gets the rows whose answer was changed here.
  */
-export default function CopiesPanel({ last, disabled, onBusy, onChanged }) {
+export default function CopiesPanel({ last, disabled, onBusy, onChanged, onAnswer }) {
   const toast = useToast()
   const [plan, setPlan] = useState(null)
   const [open, setOpen] = useState(null) // 'copies' | 'answers' | null
@@ -131,6 +131,12 @@ export default function CopiesPanel({ last, disabled, onBusy, onChanged }) {
       setPlan(p => ({ ...p, answers: p.answers.filter(a => a !== versions) }))
       onChanged(versions.flatMap(v => v.ids))
     }
+  }
+
+  // Every version now marks the same answer, so they are ordinary copies: the next look counts them.
+  function answered(versions, rows) {
+    onAnswer(rows)
+    setPlan(p => ({ ...p, answers: p.answers.filter(a => a !== versions) }))
   }
 
   async function undo() {
@@ -202,14 +208,14 @@ export default function CopiesPanel({ last, disabled, onBusy, onChanged }) {
 
       {plan && open === 'copies' && (
         <div className="space-y-3">
-          {groups.shown.map(g => <CopyGroup key={g.keep} group={g} busy={busy} onPutAway={putAwayOne} />)}
+          {groups.shown.map(g => <CopyGroup key={g.keep} group={g} busy={busy} onPutAway={putAwayOne} onAnswer={onAnswer} />)}
           <ShowMore {...groups.more} />
         </div>
       )}
       {plan && open === 'answers' && (
         <div className="space-y-3">
           <p className="text-sm text-gray-600">Choose the one with the right answer. It is shared with teachers, and the others are put away.</p>
-          {answers.shown.map(v => <AnswerGroup key={v[0].id} versions={v} busy={busy} onChoose={choose} />)}
+          {answers.shown.map(v => <AnswerGroup key={v[0].id} versions={v} busy={busy} onChoose={choose} onAnswer={answered} />)}
           <ShowMore {...answers.more} />
         </div>
       )}

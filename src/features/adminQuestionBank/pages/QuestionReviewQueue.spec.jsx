@@ -17,7 +17,7 @@ vi.mock('firebase/firestore', () => ({
 }))
 vi.mock('../../../contexts/AuthContext', () => ({ useAuth: () => ({ currentUser: { uid: 'admin1' } }) }))
 vi.mock('../../../shared/components/SeoHelmet', () => ({ default: () => null }))
-vi.mock('../../../utils/questionBankService', () => ({ parseBankQuestion: (row) => row.question || null }))
+vi.mock('../../../utils/questionBankService', () => ({ parseBankQuestion: (row) => (row.data ? JSON.parse(row.data) : row.question || null) }))
 
 const mockLoad = vi.fn()
 const mockCount = vi.fn()
@@ -56,6 +56,13 @@ vi.mock('../lib/bankTopicsService', async (importOriginal) => ({
   askGroups: (await importOriginal()).askGroups,
   suggestTopics: (...a) => topics.suggestTopics(...a), fileTopics: (...a) => topics.fileTopics(...a),
   askClaudeForTopics: (...a) => topics.askClaudeForTopics(...a), undoTopics: (...a) => topics.undoTopics(...a),
+}))
+
+const answers = vi.hoisted(() => ({ planAnswers: null, checkAnswers: null, changeAnswer: null, changedAnswers: null, undoAnswer: null }))
+vi.mock('../lib/bankAnswersService', () => ({
+  planAnswers: (...a) => answers.planAnswers(...a), checkAnswers: (...a) => answers.checkAnswers(...a),
+  changeAnswer: (...a) => answers.changeAnswer(...a), changedAnswers: (...a) => answers.changedAnswers(...a),
+  undoAnswer: (...a) => answers.undoAnswer(...a),
 }))
 
 import QuestionReviewQueue from './QuestionReviewQueue'
@@ -428,5 +435,88 @@ describe('QuestionReviewQueue', () => {
       const card = screen.getByText('Pattern question').closest('.rounded-2xl')
       expect(await within(card).findByText('Picture Series')).toBeInTheDocument()
     })
+  })
+
+  const saved = (id, question, version, settled = true) => ({ id, data: JSON.stringify(question), version, settled })
+  const ticked = () => screen.getAllByRole('listitem').map(li => li.textContent).filter(t => t.includes('✓'))
+
+  it('changes the marked answer of a question and its copies, and puts it back', async () => {
+    mockOriginal.mockResolvedValue({ id: 'x', question: mcq })
+    page([{ ...q3, question: mcq }])
+    answers.changeAnswer = vi.fn(async () => ({ run: 'run1', rows: [saved('c', { ...mcq, correctAnswer: 3 }, 2), saved('x', { ...mcq, correctAnswer: 3 }, 2)] }))
+    answers.undoAnswer = vi.fn(async () => ({ rows: [saved('c', mcq, 3, false), saved('x', mcq, 3, false)] }))
+    renderPage()
+    // One on the question itself, one on the question it repeats, which teachers use.
+    await waitFor(() => expect(screen.getAllByRole('button', { name: 'Change the answer' })).toHaveLength(2))
+    await userEvent.click(screen.getAllByRole('button', { name: 'Change the answer' })[0])
+    await userEvent.click(screen.getByRole('radio', { name: /blue/ }))
+    await userEvent.click(screen.getByRole('button', { name: 'Save the answer' }))
+    expect(answers.changeAnswer.mock.calls[0].slice(1)).toEqual([{ choice: 3 }])
+    expect(await screen.findByText(/on this question and 1 copy of it/)).toBeInTheDocument()
+    expect(ticked()).toEqual([expect.stringMatching(/^D\.blue/), expect.stringMatching(/^D\.blue/)])
+    await userEvent.click(screen.getByRole('button', { name: 'Undo' }))
+    expect(answers.undoAnswer).toHaveBeenCalledWith('run1')
+    await waitFor(() => expect(ticked()).toEqual([expect.stringMatching(/^B\.table/), expect.stringMatching(/^B\.table/)]))
+  })
+
+  it('lets an admin choose an answer nobody has chosen, which makes it ready to approve', async () => {
+    page([{ ...q1, question: { ...mcq, answerKnown: false } }])
+    answers.changeAnswer = vi.fn(async () => ({ run: 'run1', rows: [saved('a', mcq, 2)] }))
+    renderPage()
+    await userEvent.click(await screen.findByRole('button', { name: 'Choose the answer' }))
+    expect(screen.getByRole('button', { name: 'Save the answer' })).toBeDisabled()
+    await userEvent.click(screen.getByRole('radio', { name: /table/ }))
+    await userEvent.click(screen.getByRole('button', { name: 'Save the answer' }))
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Approve' })).toBeEnabled())
+  })
+
+  const found = { id: 'x', used: true, copies: 2, state: 'differs', choice: 3, right: 1, working: 'Blue is not a noun here.', explanation: 'Because.', yours: false }
+  const plan = over => ({ questions: [], found: [], checked: 0, atOnce: 8, leftOut: { picture: 0, unknown: 0, written: 0, broken: 0, missing: 0 }, budget: { leftUsd: 11.6 }, ...over })
+  const box = () => within(screen.getByRole('region', { name: 'Answers' }))
+
+  it('shows the most a check can cost, and asks Claude only after a yes', async () => {
+    const todo = Array.from({ length: 60 }, (_, i) => ({ ids: [`t${i}`], used: true, mostUsd: 0.02 }))
+    answers.planAnswers = vi.fn(async () => plan({ questions: todo, leftOut: { picture: 2, unknown: 7, written: 0, broken: 0, missing: 1 } }))
+    answers.checkAnswers = vi.fn(async () => ({ done: 50, findings: 0, noPicture: 0, failed: 0, stopped: null }))
+    renderPage()
+    await screen.findByText('Pattern question')
+    await userEvent.click(box().getByRole('button', { name: 'Count the questions' }))
+    expect(await box().findByText(/60 questions not checked yet: 60 that teachers use now\./)).toBeInTheDocument()
+    expect(box().getByText(/7 questions may have lost a map or passage/)).toBeInTheDocument()
+    expect(box().getByText(/3 questions need a picture/)).toBeInTheDocument()
+    await userEvent.click(box().getByRole('button', { name: 'Check the ones teachers use (60)' }))
+    expect(screen.getByText('$1.00')).toBeInTheDocument()
+    await userEvent.selectOptions(screen.getByLabelText('How many'), '60')
+    expect(screen.getByText('$1.20')).toBeInTheDocument()
+    expect(answers.checkAnswers).not.toHaveBeenCalled()
+    await userEvent.click(screen.getByRole('button', { name: 'Check them' }))
+    await waitFor(() => expect(answers.planAnswers).toHaveBeenCalledTimes(2))
+    expect(answers.checkAnswers.mock.calls[0][0]).toHaveLength(60)
+  })
+
+  it('does not start a check that can cost more than is left this month', async () => {
+    answers.planAnswers = async () => plan({ questions: [{ ids: ['t'], used: true, mostUsd: 0.02 }], budget: { leftUsd: 0.01 } })
+    renderPage()
+    await screen.findByText('Pattern question')
+    await userEvent.click(box().getByRole('button', { name: 'Count the questions' }))
+    await userEvent.click(await box().findByRole('button', { name: /teachers use \(1\)/ }))
+    expect(screen.getByRole('button', { name: 'Check them' })).toBeDisabled()
+  })
+
+  it('shows where Claude disagrees, and one press takes its answer or keeps the marked one', async () => {
+    mockOriginal.mockResolvedValue({ id: 'x', question: { ...mcq, explanation: 'Old guide' } })
+    answers.planAnswers = async () => plan({ found: [found, { ...found, id: 'y', state: 'none', choice: null, right: 2 }] })
+    answers.changeAnswer = vi.fn(async () => ({ run: 'run1', rows: [] }))
+    renderPage()
+    await screen.findByText('Pattern question')
+    await userEvent.click(box().getByRole('button', { name: 'Count the questions' }))
+    await userEvent.click(await box().findByRole('button', { name: 'Look at these 2' }))
+    expect(await box().findByText('Claude’s answer: D')).toBeInTheDocument()
+    expect(box().getByText('Claude finds more than one right choice')).toBeInTheDocument()
+    await userEvent.click(box().getByRole('button', { name: 'D is right, use it' }))
+    expect(answers.changeAnswer.mock.calls[0].slice(1)).toEqual([{ choice: 3, guide: 'Because.' }, { byClaude: true }])
+    await waitFor(() => expect(box().queryByText('Claude’s answer: D')).not.toBeInTheDocument())
+    await userEvent.click(box().getByRole('button', { name: 'B is right, keep it' }))
+    expect(answers.changeAnswer.mock.calls[1].slice(1)).toEqual([{ choice: 1 }, { byClaude: false }])
   })
 })

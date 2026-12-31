@@ -1,5 +1,5 @@
 /**
- * What the two question bank clean-ups share (tidy.js, topics.js): checking what
+ * What the question bank boxes share (tidy.js, topics.js, answers.js): checking what
  * the page sent, reading rows, saving a group together, and undoing one press.
  * No Firebase here: the callers pass it in, so plain-node tests drive both.
  */
@@ -25,11 +25,11 @@ const runOf = (run) => {
 
 const toRow = (snap) => ({...snap.data(), id: snap.id});
 
-async function readAll(query, documentId) {
+async function readAll(query, documentId, fields = TIDY_FIELDS) {
   const rows = [];
   let after = null;
   for (;;) {
-    let q = query.select(...TIDY_FIELDS).orderBy(documentId);
+    let q = query.select(...fields).orderBy(documentId);
     if (after) q = q.startAfter(after);
     const snap = await q.limit(LIMITS.page).get();
     rows.push(...snap.docs.map(toRow));
@@ -58,7 +58,7 @@ async function eachOf(items, work) {
 
 /**
  * The last press, remembered beside the checker's own state (agentControl/qix),
- * so Undo is still there tomorrow. `field` is 'tidy' or 'topics'.
+ * so Undo is still there tomorrow. `field` is 'tidy', 'topics' or 'shared'.
  */
 async function remember({db, field, run, uid, done, serverTimestamp, increment}) {
   const ref = db.doc("agentControl/qix");

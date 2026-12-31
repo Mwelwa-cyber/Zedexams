@@ -32,7 +32,7 @@ export const ADMIN_CAPPED = [
   'activateSyllabusVersion', 'rollbackSyllabusVersion', 'getAiBudgetEnforcement',
   'backfillReferralCodes', 'getTtsControlRoom',
   'adminSetUserStatus', 'adminSetUserRole', 'adminGetUserSignIns', 'tidyQuestionBank',
-  'questionBankTopics', 'openBankPictures', 'resetAdminMfa',
+  'questionBankTopics', 'questionBankAnswers', 'openBankPictures', 'resetAdminMfa',
   'adminConfirmPayment', 'adminRejectPayment', 'adminGrantPremium', 'adminRevokePremium',
   'adminRefundPayment',
   // Built by factories in agents/platformHealth.js (`function createX() { return onCall(`).

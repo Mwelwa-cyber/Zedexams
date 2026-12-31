@@ -187,6 +187,11 @@ function attemptsOn(row) {
   return auto.version === (row.version || 1) ? Number(auto.attempts) || 0 : 0;
 }
 
+/** Has a person decided the answer of this version of the question? (functions/questionBankAnswers/) */
+function answerSettled(row) {
+  return Boolean(row && row.answerCheck) && row.answerCheck.settled === (row.version || 1);
+}
+
 /* ------------------------------ writing ------------------------------ */
 
 /** The fields a settled question gets. `original` is the shared question a copy is linked to. */
@@ -226,5 +231,5 @@ function aiAllowance({usedToday, budget, limits = LIMITS}) {
 module.exports = {
   ANSWER_FLOOR, SECOND_OPINION_FLOOR, LIMITS, REASONS,
   words, knowsShared, questionIdentity, problemWith, verdictOf, canAskAgain, secondOpinionAgrees,
-  attemptsOn, outcomeUpdate, lusakaDay, aiAllowance,
+  attemptsOn, answerSettled, outcomeUpdate, lusakaDay, aiAllowance,
 };

@@ -218,5 +218,5 @@ function undoUpdate(row, run, {serverTimestamp, deleteField}) {
 }
 
 module.exports = {
-  WAITING, TIDY_FIELDS, identityOf, countUnknown, planTidy, marked, copyWrites, answerWrites, undoUpdate,
+  WAITING, TIDY_FIELDS, lacksItsPicture, identityOf, askedOf, countUnknown, planTidy, marked, copyWrites, answerWrites, undoUpdate,
 };

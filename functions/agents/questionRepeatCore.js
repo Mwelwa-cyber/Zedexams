@@ -9,6 +9,7 @@
  *   edit    the same quiz question, changed: its row in the bank is updated,
  *           and the new row is put away. Without this a corrected answer was
  *           filed as a "possible duplicate" while the wrong one stayed shared.
+ *           An answer a person corrected in the bank stays corrected.
  *   new     anything else
  * Nothing is deleted. A row that is put away is `merged` and names the one kept.
  *
@@ -22,7 +23,7 @@ const {knowsShared, questionIdentity, words} = require("./questionSweepCore");
 /** The fields of an earlier row these rules read. */
 const REPEAT_FIELDS = Object.freeze([
   "ownerId", "sourceRef", "data", "type", "topic", "subtopic", "topicGrade", "reviewStatus", "masterEligible", "autoReview",
-  "fingerprint", "captureKey", "version", "createdAt", "source",
+  "fingerprint", "captureKey", "version", "createdAt", "source", "answerCheck", "answerLog",
 ]);
 
 /** Rows that are gone from use. A new question is never put away into one. */
@@ -59,6 +60,36 @@ function withSharedOf(question, earlier) {
   return question && earlier && !("passage" in question) && "passage" in earlier ? {...question, passage: earlier.passage} : question;
 }
 
+/**
+ * A person corrected the bank's answer (questionBankAnswers), but the quiz still
+ * marks the old one and sends it again when anything else on it changes. The
+ * question as sent, with the corrected answer kept. Null when it is not that.
+ */
+function withCorrection(of, question) {
+  if (!Array.isArray(of.answerLog) || !of.answerLog.length || !of.question) return null;
+  const sent = withSharedOf(question, of.question);
+  const identity = repeatIdentity(sent);
+  const right = identity && repeatIdentity(of.question);
+  if (!right || identity === right) return null;
+  for (const {from} of of.answerLog) {
+    let old;
+    try {
+      old = JSON.parse(from);
+    } catch {
+      continue;
+    }
+    const {correctAnswer: _c, answerKnown: _k, answer: _a, ...asked} = of.question;
+    if (repeatIdentity({...asked, ...old}) !== identity) continue;
+    const {answerKnown: _known, ...rest} = sent;
+    const places = Array.isArray(rest.options) && rest.options.length ? rest.options.map((_o, i) => i) : [of.question.correctAnswer];
+    const correctAnswer = places.find((i) => repeatIdentity({...rest, correctAnswer: i}) === right);
+    if (correctAnswer === undefined) return null;
+    const sameGuide = words(rest.explanation) === words(old.explanation);
+    return {...rest, correctAnswer, ...(sameGuide ? {explanation: of.question.explanation ?? ""} : {})};
+  }
+  return null;
+}
+
 const createdMs = (row) => {
   const at = row && row.createdAt;
   return at && typeof at.toMillis === "function" ? at.toMillis() : 0;
@@ -83,8 +114,9 @@ function decideRepeat(row, rows) {
 
   const earlier = row.sourceRef ? live.find((r) => mine(r) && r.sourceRef === row.sourceRef) : null;
   if (earlier) {
-    const same = repeatIdentity(earlier.question) === repeatIdentity(withSharedOf(row.question, earlier.question)) &&
-      words(earlier.question && earlier.question.explanation) === words(row.question.explanation);
+    const sent = withCorrection(earlier, row.question) || withSharedOf(row.question, earlier.question);
+    const same = repeatIdentity(earlier.question) === repeatIdentity(sent) &&
+      words(earlier.question && earlier.question.explanation) === words(sent.explanation);
     return {action: same ? "repeat" : "edit", of: earlier};
   }
   if (!knowsShared(row.question, row.source)) return {action: "new"};
@@ -141,7 +173,9 @@ function keptBack(of) {
  */
 function editUpdate(of, row, {serverTimestamp, deleteField}) {
   const content = Object.fromEntries(CONTENT_FIELDS.filter((f) => row[f] !== undefined).map((f) => [f, row[f]]));
-  const question = withSharedOf(row.question, of.question);
+  const corrected = withCorrection(of, row.question);
+  const question = corrected || withSharedOf(row.question, of.question);
+  const version = (Number(of.version) || 1) + 1;
   if (question !== row.question) {
     content.data = JSON.stringify(question);
     if (hasPictures(question)) content.hasDiagram = true;
@@ -151,7 +185,8 @@ function editUpdate(of, row, {serverTimestamp, deleteField}) {
     ...(row.topic ? {topic: row.topic, subtopic: row.subtopic || ""} : {}),
     ...(row.topic && row.topic !== of.topic && of.topicGrade ? {topicGrade: {old: "", new: ""}} : {}),
     ...(row.difficulty ? {difficulty: row.difficulty} : {}),
-    version: (Number(of.version) || 1) + 1,
+    version,
+    ...(corrected && of.answerCheck ? {answerCheck: {...of.answerCheck, settled: version}} : {}),
     updatedAt: serverTimestamp(),
     ...(keptBack(of) ? {} : {
       reviewStatus: "pending_review", masterEligible: false, duplicateOf: null, similarity: null,

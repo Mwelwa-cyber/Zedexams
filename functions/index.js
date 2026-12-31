@@ -1831,6 +1831,13 @@ exports.questionBankTopics = onCall(
     (request) => require("./questionBankTopics/topics").questionBankTopicsHandler(request, anthropicApiKey),
 );
 
+// Holds the marked answers against Claude's own, when an admin asks, and saves
+// the answer an admin chooses, with undo. See functions/questionBankAnswers/.
+exports.questionBankAnswers = onCall(
+    {maxInstances: 2, secrets: [anthropicApiKey], region: "us-central1", timeoutSeconds: 300, memory: "1GiB"},
+    (request) => require("./questionBankAnswers/answers").questionBankAnswersHandler(request, anthropicApiKey),
+);
+
 // Opens the picture copies that were saved without their key, when an admin
 // asks. Counts first. See functions/questionBankImages/openPictures.js.
 exports.openBankPictures = onCall(

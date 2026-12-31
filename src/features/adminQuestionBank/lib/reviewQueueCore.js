@@ -18,10 +18,39 @@ export function aiSaysApprove(row) {
 /** Below this, the checker doubts the marked answer or the facts. */
 export const ANSWER_FLOOR = 70
 
+/** True when a person has decided the answer of this version (functions/questionBankAnswers/). */
+export function answerSettled(row) {
+  return Boolean(row?.answerCheck) && row.answerCheck.settled === (row.version || 1)
+}
+
+const CHOICE_TYPES = new Set(['mcq', 'tf', 'truefalse'])
+const WRITTEN_TYPES = new Set(['short_answer', 'numeric'])
+
+/** 'choice' | 'written' | null: how its answer can be changed on this page. Other kinds keep theirs in fields of their own. */
+export function answerKind(question) {
+  if (!question || typeof question !== 'object') return null
+  const type = question.type || 'mcq'
+  if (CHOICE_TYPES.has(type)) return Array.isArray(question.options) && question.options.length > 1 ? 'choice' : null
+  return WRITTEN_TYPES.has(type) ? 'written' : null
+}
+
+/** The marked choice's place, or null when nobody has chosen one. */
+export function markedChoice(question) {
+  if (answerKind(question) !== 'choice' || question.answerKnown === false || text(String(question.correctAnswer ?? '')) === '') return null
+  const i = Number(question.correctAnswer)
+  return Number.isInteger(i) && i >= 0 && i < question.options.length ? i : null
+}
+
+/** A row as it is after its answer was changed or put back: `saved` is what the server answered for it. */
+export function withSavedAnswer(row, saved) {
+  if (!row || !saved || saved.id !== row.id || saved.version <= (row.version || 1)) return row
+  return { ...row, data: saved.data, version: saved.version, answerCheck: { ...row.answerCheck, settled: saved.settled ? saved.version : null } }
+}
+
 /** True when the checker scored the marked answer or the facts low: look at these first. */
 export function answerInDoubt(row) {
   const scores = row?.aiReview?.scores
-  if (!scores || row.reviewStatus === 'duplicate') return false
+  if (!scores || row.reviewStatus === 'duplicate' || answerSettled(row)) return false
   return !(Number(scores.answerCorrectness) >= ANSWER_FLOOR && Number(scores.accuracy) >= ANSWER_FLOOR)
 }
 

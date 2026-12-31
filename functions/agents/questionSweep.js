@@ -29,6 +29,7 @@ const HEARTBEAT = "opsMonitorState/questionSweepHeartbeat";
 const FIELDS = [
   "ownerId", "data", "type", "grade", "subject", "topic", "subtopic", "difficulty", "marks", "version",
   "fingerprint", "reviewStatus", "duplicateOf", "aiReview", "autoReview", "source",
+  "answerCheck.settled",
 ];
 // Copies of one wording to compare with. "Which one comes next?" has many.
 const SAME_WORDS_LIMIT = 100;
@@ -133,7 +134,8 @@ async function decide({db, row, readPictures, ai, serverTimestamp}) {
     if (lookalike && parsed.sameAsOther === true) return {outcome: "merge", original: lookalike.id, extra};
   }
 
-  if (verdict === "approve") return {outcome: "approve", extra};
+  // A person decided this answer (questionBankAnswers): the checker's doubt about it is over.
+  if (verdict === "approve" || (verdict === "doubt" && core.answerSettled(row))) return {outcome: "approve", extra};
   if (verdict === "rejected") return {outcome: "aside", reason: "rejected", extra};
 
   if (!core.canAskAgain(question)) return {outcome: "aside", reason: "doubt", extra};

@@ -493,6 +493,16 @@ export const INVENTORY = Object.freeze([
       + 'and its caller is Meta\'s webhook, not a waiting user.',
   },
   {
+    file: 'functions/questionBankAnswers/answers.js',
+    class: CLASSES.composite,
+    tier: null,
+    state: 'unmigrated',
+    entryPoint: 'questionBankAnswers (action: check)',
+    clientSurface: 'Admin: Question review, Answers, "Check the answers"',
+    produces: 'Claude\'s own answer beside each question, for an admin to accept or not; no answer is changed',
+    incompleteResultSaveable: false,
+  },
+  {
     file: 'functions/questionBankTopics/topics.js',
     class: CLASSES.composite,
     tier: null,
