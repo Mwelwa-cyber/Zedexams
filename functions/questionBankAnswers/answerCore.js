@@ -3,17 +3,20 @@
  * /admin/question-review.
  *
  *   the check   Claude works a question out WITHOUT being told which choice is
- *               marked, and its answer is held against the marked one here. It
- *               never changes an answer: it only stores its own beside it.
- *   the change  a person says which answer is right. Every copy of the question
- *               in the bank gets it, and each row keeps what it was before.
+ *               marked, and its answer is held against the marked one here.
+ *   the change  a person says which answer is right, or, in a run where an admin
+ *               asked for it, two readers who were not told the marked answer
+ *               both surely chose the same other one (`both`). Every copy of the
+ *               question in the bank gets it, and each row keeps what it was before.
  *
  * On a bank row:
- *   answerCheck  {key, state, answer, working, explanation, model, at, settled}
+ *   answerCheck  {key, state, answer, working, explanation, model, at, settled, fixed}
  *                `answer` names a choice by its content, so a copy with its
  *                choices in another order reads the same. `settled` is the
- *                version of the row on which a person decided the answer.
+ *                version of the row on which a person decided the answer, and
+ *                `fixed` the one on which Claude corrected it by itself.
  *   answerLog    the last changes: who, when, from what, to what (for Undo)
+ *   answerRun    the change it was last in; answerBatch: the automatic run
  *
  * No Firebase and no network, so it tests under plain node.
  */
@@ -24,7 +27,7 @@ const {isAnswerMissing} = require("../agents/questionReviewCore");
 const {isTrustedImageUrl} = require("../agents/trustedImageHost");
 const {pictureKey, repeatIdentity} = require("../agents/questionRepeatCore");
 const {knowsShared, words} = require("../agents/questionSweepCore");
-const {askedOf, lacksItsPicture} = require("../questionBankTidy/tidyCore");
+const {ANOTHER_CHOSEN, askedOf, lacksItsPicture} = require("../questionBankTidy/tidyCore");
 
 const hash = (text) => crypto.createHash("sha256").update(text).digest("hex").slice(0, 20);
 const versionOf = (row) => Number(row && row.version) || 1;
@@ -291,6 +294,19 @@ function agrees(question, reply) {
   return keys[reply.choice] === keys[marked];
 }
 
+/** Surer than what is shown to a person: nobody looks before this one is saved. */
+const SURE_ALONE = 85;
+
+/**
+ * Did both readers, neither told what is marked, surely choose the same answer?
+ * Only then may Claude correct one by itself.
+ */
+function bothSay(question, first, second) {
+  if (![first, second].every((r) => r && r.state === "one" && r.confidence >= SURE_ALONE)) return false;
+  const keys = choiceKeys(question);
+  return keys[first.choice] === keys[second.choice];
+}
+
 /** What is kept of Claude's answer. An unsure one counts as no answer. */
 function checkOf({key, question, reply, model, at}) {
   const state = reply.state === "one" && reply.confidence < SURE ? "none" : reply.state;
@@ -388,8 +404,64 @@ function withAnswer(question, {choice, written, guide}) {
   return out;
 }
 
-/** What one row gets, or null when the answer does not fit this row. */
-function changeWrite(row, next, {run, uid, byClaude, at, serverTimestamp}) {
+/** Plain words in the shape the old marking guide was stored in, as the page's plainTextInShapeOf does. */
+function guideInShapeOf(original, text) {
+  const isText = typeof original === "string";
+  const doc = isText && original.trim().startsWith("{") ? parse(original) : original;
+  if (doc && typeof doc === "object" && doc.type === "doc") {
+    const next = {type: "doc", content: [{type: "paragraph", content: [{type: "text", text}]}]};
+    return isText ? JSON.stringify(next) : next;
+  }
+  if (!isText || !/<\/?[a-z][^>]*>/i.test(original)) return text;
+  return `<p>${text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")}</p>`;
+}
+
+/** Did a person choose or keep the answer this row marks? Also after its words were edited, which makes a new version. */
+function personChose(row) {
+  if (isSettled(row)) return true;
+  const last = (row.answerLog || [])[(row.answerLog || []).length - 1];
+  if (!last || last.batch) return false;
+  const now = (parse(row.data) || {}).correctAnswer ?? null;
+  return JSON.stringify(now) === JSON.stringify((parse(last.to) || {}).correctAnswer ?? null);
+}
+
+/**
+ * Has a person said which answer is right, for any of these copies of one
+ * question? Also in the Copies box, which puts the others away under the chosen
+ * one: a copy that marks another answer is only ever put away by a person.
+ */
+function decidedByPerson(rows) {
+  const marks = new Map(rows.map((r) => {
+    const question = parse(r.data);
+    const marked = question && hasChoices(question) ? markedOf(question) : null;
+    return [r.id, marked === null ? null : choiceKeys(question)[marked]];
+  }));
+  return rows.some((r) => personChose(r) || r.reviewNotes === ANOTHER_CHOSEN ||
+    (r.reviewStatus === "merged" && marks.has(r.duplicateOf) && marks.get(r.duplicateOf) !== marks.get(r.id)));
+}
+
+/**
+ * What Claude's own correction of a row is ({choice, guide}), or null when a
+ * person has to look: nobody has marked an answer, the marked one is already
+ * this one, or there is a marking guide for the old answer and none to replace it.
+ */
+function correctionOf(row, check) {
+  const question = parse(row.data);
+  const marked = question && hasChoices(question) ? markedOf(question) : null;
+  if (marked === null || !check || check.state !== "one" || !check.answer) return null;
+  const keys = choiceKeys(question);
+  if (keys[marked] === check.answer || !keys.includes(check.answer)) return null;
+  const old = question.explanationJSON || question.explanation;
+  if (!readable(old) && !picturesInWords(old).length) return {choice: check.answer};
+  return check.explanation ? {choice: check.answer, guide: guideInShapeOf(question.explanation || question.explanationJSON, check.explanation)} : null;
+}
+
+/**
+ * What one row gets, or null when the answer does not fit this row.
+ * With `batch` and `check` it is Claude's own correction in that automatic run;
+ * without, a person decided it.
+ */
+function changeWrite(row, next, {run, uid, byClaude, at, serverTimestamp, batch = null, check = null}) {
   const question = parse(row.data);
   const changed = question && withAnswer(question, next);
   if (!changed) return null;
@@ -399,12 +471,14 @@ function changeWrite(row, next, {run, uid, byClaude, at, serverTimestamp}) {
     // As text: a marking guide with a table in it holds lists inside lists, which Firestore refuses.
     from: JSON.stringify(pick(question)), to: JSON.stringify(pick(changed)),
     ...(row.answerRun ? {before: row.answerRun} : {}),
+    ...(batch ? {batch} : {}),
   };
   return {
     data: JSON.stringify(changed), version, updatedAt: serverTimestamp(),
-    answerCheck: {...(row.answerCheck || {}), settled: version},
+    answerCheck: batch ? {...check, settled: null, fixed: version} : {...(row.answerCheck || {}), settled: version, fixed: null},
     answerLog: [...(row.answerLog || []), entry].slice(-LOG_LENGTH),
     answerRun: run, answerChangedAt: serverTimestamp(),
+    ...(batch || row.answerBatch ? {answerBatch: batch} : {}),
   };
 }
 
@@ -425,18 +499,22 @@ function undoWrite(row, run, {serverTimestamp, deleteField}) {
     delete back[f];
     if (f in from) back[f] = from[f];
   }
-  const {settled: _settled, ...check} = row.answerCheck || {};
+  const {settled: _settled, fixed: _fixed, ...check} = row.answerCheck || {};
+  const version = versionOf(row) + 1;
+  // What is back may be an answer that Claude corrected before a person changed it.
+  const batch = (log.length > 1 && log[log.length - 2].batch) || null;
   return {
-    data: JSON.stringify(back), version: versionOf(row) + 1, updatedAt: serverTimestamp(),
-    answerCheck: check.key ? {...check, settled: null} : deleteField(),
+    data: JSON.stringify(back), version, updatedAt: serverTimestamp(),
+    answerCheck: check.key ? {...check, settled: null, fixed: batch ? version : null} : deleteField(),
     answerLog: log.length > 1 ? log.slice(0, -1) : deleteField(),
     answerRun: last.before || deleteField(),
+    ...(batch || row.answerBatch ? {answerBatch: batch || deleteField()} : {}),
     ...(log.length > 1 ? {} : {answerChangedAt: deleteField()}),
   };
 }
 
 module.exports = {
-  READERS, SURE, versionOf, parse, hasChoices, choiceKeys, markedOf, askKey, picturesOf, whyNot, readable,
-  payloadOf, buildAsk, readReply, agrees, checkOf, decidedCheck, mostUsd, standing, isSettled,
-  withAnswer, changeWrite, undoWrite,
+  READERS, SURE, SURE_ALONE, versionOf, parse, hasChoices, choiceKeys, markedOf, askKey, picturesOf, whyNot, readable,
+  payloadOf, buildAsk, readReply, agrees, bothSay, checkOf, decidedCheck, mostUsd, standing, isSettled,
+  withAnswer, guideInShapeOf, decidedByPerson, correctionOf, changeWrite, undoWrite,
 };

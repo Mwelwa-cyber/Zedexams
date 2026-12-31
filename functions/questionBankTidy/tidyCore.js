@@ -36,6 +36,9 @@ const CHANGED_FIELDS = Object.freeze([
   "reviewStatus", "masterEligible", "duplicateOf", "similarity", "topic", "subtopic", "topicGrade", "reviewNotes", "reviewedBy", "reviewedAt",
 ]);
 
+/** On another teacher's row that lost to the answer a person chose. */
+const ANOTHER_CHOSEN = "Another answer to this question was chosen.";
+
 const isWaiting = (row) => WAITING.includes(row.reviewStatus);
 const isShared = (row) => row.masterEligible === true;
 const topicOf = (row) => String(row.topic || "").trim();
@@ -201,7 +204,7 @@ function answerWrites(rows, rightId, stamp) {
   return [
     {id: keep.id, update: marked(keep, change, stamp)},
     ...others.map((r) => ({id: r.id, update: marked(r, isShared(r) && r.ownerId !== keep.ownerId ?
-      {reviewStatus: "private_saved", masterEligible: false, reviewNotes: "Another answer to this question was chosen."} :
+      {reviewStatus: "private_saved", masterEligible: false, reviewNotes: ANOTHER_CHOSEN} :
       intoKept(keep), stamp)})),
   ].filter((w) => w.update);
 }
@@ -218,5 +221,5 @@ function undoUpdate(row, run, {serverTimestamp, deleteField}) {
 }
 
 module.exports = {
-  WAITING, TIDY_FIELDS, lacksItsPicture, identityOf, askedOf, countUnknown, planTidy, marked, copyWrites, answerWrites, undoUpdate,
+  WAITING, TIDY_FIELDS, ANOTHER_CHOSEN, lacksItsPicture, identityOf, askedOf, countUnknown, planTidy, marked, copyWrites, answerWrites, undoUpdate,
 };

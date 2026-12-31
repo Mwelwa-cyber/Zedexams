@@ -72,9 +72,15 @@ describe('the marked answer', () => {
 
   it('shows what was saved, never an older version', () => {
     const row = { id: 'a', data: 'old', version: 2 }
-    expect(withSavedAnswer(row, { id: 'a', data: 'new', version: 3, settled: true })).toEqual({ id: 'a', data: 'new', version: 3, answerCheck: { settled: 3 } })
+    expect(withSavedAnswer(row, { id: 'a', data: 'new', version: 3, settled: true })).toEqual({ id: 'a', data: 'new', version: 3, answerCheck: { settled: 3, fixed: null } })
     expect(withSavedAnswer(row, { id: 'a', data: 'new', version: 2, settled: true })).toBe(row)
     expect(withSavedAnswer(row, { id: 'b', data: 'new', version: 3, settled: true })).toBe(row)
+  })
+
+  it('no longer doubts an answer that Claude corrected, until the question changes', () => {
+    const row = { id: 'a', version: 1, aiReview: { scores: { answerCorrectness: 10, accuracy: 90 } } }
+    const fixed = withSavedAnswer(row, { id: 'a', data: 'new', version: 2, settled: false, fixed: true })
+    expect([answerInDoubt(row), answerInDoubt(fixed), answerInDoubt({ ...fixed, version: 3 })]).toEqual([true, false, true])
   })
 })
 

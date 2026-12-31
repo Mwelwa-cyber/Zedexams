@@ -9,7 +9,7 @@
  *   edit    the same quiz question, changed: its row in the bank is updated,
  *           and the new row is put away. Without this a corrected answer was
  *           filed as a "possible duplicate" while the wrong one stayed shared.
- *           An answer a person corrected in the bank stays corrected.
+ *           An answer corrected in the bank stays corrected.
  *   new     anything else
  * Nothing is deleted. A row that is put away is `merged` and names the one kept.
  *
@@ -61,7 +61,7 @@ function withSharedOf(question, earlier) {
 }
 
 /**
- * A person corrected the bank's answer (questionBankAnswers), but the quiz still
+ * The bank's answer was corrected (questionBankAnswers), but the quiz still
  * marks the old one and sends it again when anything else on it changes. The
  * question as sent, with the corrected answer kept. Null when it is not that.
  */
@@ -186,7 +186,7 @@ function editUpdate(of, row, {serverTimestamp, deleteField}) {
     ...(row.topic && row.topic !== of.topic && of.topicGrade ? {topicGrade: {old: "", new: ""}} : {}),
     ...(row.difficulty ? {difficulty: row.difficulty} : {}),
     version,
-    ...(corrected && of.answerCheck ? {answerCheck: {...of.answerCheck, settled: version}} : {}),
+    ...(corrected && of.answerCheck ? {answerCheck: {...of.answerCheck, ...(of.answerCheck.fixed ? {fixed: version} : {settled: version})}} : {}),
     updatedAt: serverTimestamp(),
     ...(keptBack(of) ? {} : {
       reviewStatus: "pending_review", masterEligible: false, duplicateOf: null, similarity: null,
