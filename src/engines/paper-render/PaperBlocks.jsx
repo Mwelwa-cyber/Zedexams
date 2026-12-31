@@ -18,7 +18,7 @@ import DiagramSvg from '../../curriculum/diagrams/DiagramSvg'
 import { resolveImageWidthPercent } from '../../utils/imageWidth'
 import { resolveFigureLabels, resolveAnswerKeyLabels } from '../../utils/figureLabelLayout'
 import { splitStatementSegments, statementLabel } from '../../utils/fillBlanks'
-import { subPartLabel, splitPartBlanks, countPartBlanks } from '../../utils/questionParts'
+import { subPartLabel, partAnswerSpace, partPieces, gluedBlanks } from '../../utils/questionParts'
 import { DEFAULT_ANSWER_LINES, passageParagraphs } from '../../utils/assessmentPaperLayout'
 import {
   HEADER_DESIGN_CSS, buildHeaderDesignTree, buildLearnerFieldsDesignTree, designDrawsLearnerFields,
@@ -356,6 +356,11 @@ const LABELLED_PICTURE_STYLE = {
   ...(typeof CSS !== 'undefined' && CSS.supports?.('zoom', '8') ? { zoom: 8, maxHeight: 40 } : {}),
 }
 
+// Ruled lines under all of a question's parts together.
+function subPartLineCount(parts) {
+  return parts.reduce((sum, part) => sum + (partAnswerSpace(part).count || 0), 0)
+}
+
 function PaperQuestionBlock({ block }) {
   const marks = block.marks ?? 1
   // Print page-break hints (consumed only by the @media print rules in
@@ -366,7 +371,7 @@ function PaperQuestionBlock({ block }) {
   // Screen layout is unaffected: these classes have no on-screen rules.
   const hasTable = Boolean(block.tableData)
   const isLong = block.type === 'essay'
-    || (Array.isArray(block.subParts) && block.subParts.length >= 4)
+    || (Array.isArray(block.subParts) && (block.subParts.length >= 4 || subPartLineCount(block.subParts) >= 6))
     || (Number.isFinite(Number(block.answerLines)) && Number(block.answerLines) >= 6)
   const qClass = ['sv-paper-q', hasTable && 'has-table', isLong && 'is-long']
     .filter(Boolean)
@@ -630,38 +635,44 @@ function renderFillStatement(statement, showAnswer) {
   const segments = splitStatementSegments(text)
   const answers = Array.isArray(statement?.answers) ? statement.answers : []
   const nodes = []
-  segments.forEach((segment, i) => {
-    if (segment) nodes.push(<span key={`s${i}`}>{segment}</span>)
-    if (i < segments.length - 1) {
-      const answer = answers[i]
-      if (showAnswer && answer) {
-        nodes.push(<strong key={`b${i}`} style={{ color: '#047857' }}>{answer}</strong>)
-      } else {
-        nodes.push(
-          <span
-            key={`b${i}`}
-            style={{ display: 'inline-block', minWidth: 110, borderBottom: '1px solid #000', margin: '0 4px', verticalAlign: 'middle', height: 14 }}
-          />,
-        )
-      }
+  gluedBlanks(segments).forEach((piece, i) => {
+    if (piece.text != null) {
+      nodes.push(<span key={`s${i}`}>{piece.text}</span>)
+      return
     }
+    const answer = answers[piece.index]
+    nodes.push(showAnswer && answer
+      ? <span key={`b${i}`}>{piece.before}<strong style={{ color: '#047857' }}>{answer}</strong>{piece.after}</span>
+      : <PaperBlank key={`b${i}`} before={piece.before} after={piece.after} rule="solid" />)
   })
   return nodes
 }
 
+// One gap to write in, held on the same row as the word before it and the full
+// stop after it, so it never starts a row by itself.
+function PaperBlank({ before = '', after = '', marks = 0, rule }) {
+  return (
+    <span style={{ whiteSpace: 'nowrap' }}>
+      {before}
+      <span className="sv-paper-gap" style={{ display: 'inline-block', minWidth: 110, borderBottom: `1px ${rule} #000`, margin: '0 4px', verticalAlign: 'middle', height: 14 }} />
+      {after}{marks > 0 ? ` [${marks}]` : ''}
+    </span>
+  )
+}
+
 // Short-answer SUB-PARTS renderer — the "(a) … (b) … (c) …" structure under one
-// instruction stem (the question's text). Each part prints on its own line:
-//   (a)  <sentence with an inline dotted blank>           [1]
-// honouring the part's answer-space choice ('inline' dotted gap — the default,
-// Q17 style; 'lines' ruled lines below; or 'none'). In marking-key mode the
-// blank is filled with the expected answer in green.
+// instruction stem (the question's text). `partAnswerSpace` decides each part's
+// room to answer, for the preview, the PDF and Word alike: full ruled lines, one
+// per mark, under a part that asks a whole question; the gaps typed inside a
+// sentence; a short gap after a sum; or nothing. The expected answers are listed
+// in the green marking-key block below the question, never here.
 function PaperSubParts({ block }) {
   const parts = Array.isArray(block.subParts) ? block.subParts : []
   return (
     <div className="sv-paper-subparts" style={{ margin: '4px 0 2px' }}>
       {parts.map((part, i) => {
         const marks = Number(part?.marks) || 0
-        const format = part?.answerFormat || 'inline'
+        const space = partAnswerSpace(part)
         return (
           <div
             key={i}
@@ -669,44 +680,23 @@ function PaperSubParts({ block }) {
             style={{ display: 'flex', gap: 8, margin: '8px 0', fontSize: 13, lineHeight: 1.9 }}
           >
             <strong style={{ flex: '0 0 auto' }}>({subPartLabel(i)})</strong>
-            <span style={{ flex: 1 }}>
-              {renderSubPartBody(part, format)}
-              {marks > 0 && <span style={{ whiteSpace: 'nowrap' }}> [{marks}]</span>}
-              {format === 'lines' && <PaperAnswerSpace block={part} defaultLines={DEFAULT_ANSWER_LINES.short} />}
-            </span>
+            <div style={{ flex: 1, minWidth: 0 }}>
+              {partPieces(space, marks).map((piece, k) => (
+                piece.text == null
+                  ? <PaperBlank key={k} {...piece} rule="dotted" />
+                  : <span key={k} style={piece.marks ? { whiteSpace: 'nowrap' } : undefined}>
+                    {piece.text}{piece.marks ? ` [${piece.marks}]` : ''}
+                  </span>
+              ))}
+              {space.kind === 'lines' && (
+                <PaperAnswerSpace block={{ answerFormat: 'lines', answerLines: space.count }} />
+              )}
+            </div>
           </div>
         )
       })}
     </div>
   )
-}
-
-// Weave the inline dotted blank(s) into a sub-part's sentence. A blank authored
-// in the text (underscores/dots/ellipsis) becomes a ruled gap; if the part is
-// 'inline' but the author typed no blank, one is appended at the end (so a bare
-// "… called" still gets a gap to write in). 'none'/'lines' print the text as-is
-// (the answer space, if any, is drawn separately). The expected answers are
-// listed in the green marking-key block below the question, like every other
-// type — so the body always shows blank gaps, never the answer.
-function renderSubPartBody(part, format) {
-  const text = String(part?.text ?? '')
-  if (format === 'none' || format === 'lines') {
-    return <span>{text}</span>
-  }
-  const gap = (key) => (
-    <span key={key} style={{ display: 'inline-block', minWidth: 110, borderBottom: '1px dotted #000', margin: '0 4px', verticalAlign: 'middle', height: 14 }} />
-  )
-  if (countPartBlanks(text) > 0) {
-    const segments = splitPartBlanks(text)
-    const nodes = []
-    segments.forEach((segment, i) => {
-      if (segment) nodes.push(<span key={`s${i}`}>{segment}</span>)
-      if (i < segments.length - 1) nodes.push(gap(`b${i}`))
-    })
-    return nodes
-  }
-  // No authored blank — sentence then a trailing gap.
-  return <>{text ? <span>{text} </span> : null}{gap('b-end')}</>
 }
 
 // Renders the blank answer space under a written-answer question, honouring the

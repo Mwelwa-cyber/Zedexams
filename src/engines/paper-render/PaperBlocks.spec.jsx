@@ -510,3 +510,44 @@ describe('PaperBlocks — text choices', () => {
     expect(wide.style.gridTemplateColumns).toBe('repeat(2, minmax(0, 1fr))')
   })
 })
+
+// "Describe the process of fertilisation … [3]" had one short dotted gap to
+// answer on, and the gap fell to the next row by itself when the question
+// filled its own. The room each part leaves is decided once (partAnswerSpace),
+// so the preview and the PDF are checked against each other here.
+describe('PaperBlocks — room to answer a lettered part', () => {
+  afterEach(cleanup)
+  const question = {
+    localId: 'q1', type: 'short_answer', text: 'Chanda dissected a hibiscus flower.', marks: 7,
+    subParts: [
+      { text: 'Name ONE type of gamete.', marks: 1 },
+      { text: 'Describe the process of fertilisation.', marks: 3 },
+      { text: 'Pollen lands on the ____.', marks: 1 },
+      { text: '3.47 + 2.86', marks: 2 },
+    ],
+  }
+  const block = (mode = 'paper') => buildAssessmentDocument({ title: 'Test' }, [question], { mode }).blocks
+    .find((b) => b.kind === 'question')
+
+  it('gives a question one full line for each mark, and keeps a gap inside its sentence', () => {
+    const { container } = render(<PaperBlock block={block()} />)
+    const rows = [...container.querySelectorAll('.sv-paper-subpart')].map((row) => [
+      row.querySelectorAll('.sv-paper-answer-line').length, row.querySelectorAll('.sv-paper-gap').length,
+    ])
+    expect(rows).toEqual([[1, 0], [3, 0], [0, 1], [0, 1]])
+    const gap = container.querySelector('.sv-paper-gap').parentElement
+    expect(gap.style.whiteSpace).toBe('nowrap')
+    expect(gap.textContent).toBe('the . [1]')
+
+    const doc = new DOMParser().parseFromString(buildPrintableHtml({ title: 'Test' }, [question]), 'text/html')
+    const printed = [...doc.querySelectorAll('.subpart-row')].map((row) => [
+      row.querySelectorAll('.answer-line').length, row.querySelectorAll('.subpart-gap').length,
+    ])
+    expect(printed).toEqual(rows)
+  })
+
+  it('leaves no lines on the marking key', () => {
+    const { container } = render(<PaperBlock block={block('scheme')} />)
+    expect(container.querySelectorAll('.sv-paper-answer-line')).toHaveLength(0)
+  })
+})

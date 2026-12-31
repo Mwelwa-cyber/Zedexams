@@ -585,7 +585,7 @@ export function SplitIntoPartsButton({ question, onUpdate }) {
         <Icon name="sequence" size={14} /> Split into parts (a, b, c)
       </button>
       <p style={{ fontSize: 11, color: 'var(--sv-muted)', marginTop: 4 }}>
-        Turns the question above into an instruction with lettered sub-questions — each with its own blank and marks.
+        Turns the question above into an instruction with lettered sub-questions — each with its own marks and space to answer.
       </p>
     </div>
   )
@@ -656,7 +656,7 @@ export function SubPartsEditor({ question, onUpdate }) {
                   onChange={e => updatePart(i, 'answerFormat', e.target.value)}
                   style={{ padding: '2px 6px', border: '1px solid var(--sv-border)', borderRadius: 'var(--sv-r-sm)', fontSize: 11 }}
                 >
-                  <option value="inline">Inline blank ……</option>
+                  <option value="inline">Automatic</option>
                   <option value="lines">Ruled lines</option>
                   <option value="none">No space</option>
                 </select>
@@ -706,7 +706,7 @@ export function SubPartsEditor({ question, onUpdate }) {
         </button>
       </div>
       <p style={{ fontSize: 11, color: 'var(--sv-muted)', marginTop: 6 }}>
-        Tip: for an inline blank, type a gap with dots or underscores (<code>……</code> / <code>____</code>) where the answer goes — or leave it and one is added at the end.
+        Tip: a part that asks a question prints full lines under it, one for each mark. To put a blank inside a sentence, type dots or underscores (<code>……</code> / <code>____</code>) where the answer goes.
       </p>
     </div>
   )

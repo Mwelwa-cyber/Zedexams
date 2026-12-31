@@ -14,7 +14,7 @@
 import { DEFAULT_ANSWER_LINES, passageParagraphs } from './assessmentPaperLayout.js'
 import { renderDiagramSvg } from '../curriculum/diagrams/diagramCatalog.js'
 import { splitStatementSegments, statementLabel } from './fillBlanks.js'
-import { subPartLabel, splitPartBlanks } from './questionParts.js'
+import { subPartLabel, partAnswerSpace, partPieces, gluedBlanks } from './questionParts.js'
 import { hydrateTableData } from './tableData.js'
 import { resolveFigureLabels, resolveAnswerKeyLabels } from './figureLabelLayout.js'
 import { resolveImageWidthPercent } from './imageWidth.js'
@@ -791,9 +791,11 @@ const PRINT_CSS = `
 .subparts { margin: 4pt 0; }
 .subpart-row { display: flex; gap: 8pt; margin: 8pt 0; font-size: 11pt; line-height: 1.9; }
 .subpart-label { flex: 0 0 auto; }
-.subpart-body { flex: 1; }
+.subpart-body { flex: 1; min-width: 0; }
 .subpart-gap { display: inline-block; min-width: 100pt; border-bottom: 1px dotted #000; height: 12pt; margin: 0 4pt; vertical-align: middle; }
-.subpart-lines { margin-left: 30pt; }
+.subpart-body .answer-lines { margin: 4pt 0 8pt; }
+/* A gap stays on the row of the word before it and the full stop after it. */
+.gap-held { white-space: nowrap; }
 /* ── labelled blanks answer space ── */
 .labelled-blanks { margin: 6pt 0; }
 .labelled-blank-row { display: flex; align-items: flex-end; gap: 8pt; margin: 4pt 0; }
@@ -1432,21 +1434,7 @@ function renderFillBlanksHtml(b) {
     const s = statements[si]
     const text = String(s?.text ?? '')
     const answers = Array.isArray(s?.answers) ? s.answers : []
-    // splitStatementSegments returns plain text segments; blanks sit between
-    // adjacent pairs (segs.length - 1 blanks total).
-    const segs = splitStatementSegments(text)
-    let inner = ''
-    for (let i = 0; i < segs.length; i++) {
-      inner += escapeHtml(segs[i])
-      if (i < segs.length - 1) {
-        const ans = answers[i]
-        if (b.showAnswer && ans) {
-          inner += `<span class="fill-answer">${escapeHtml(String(ans))}</span>`
-        } else {
-          inner += '<span class="fill-gap"></span>'
-        }
-      }
-    }
+    const inner = heldPiecesHtml(gluedBlanks(splitStatementSegments(text)), 'fill-gap', b.showAnswer ? answers : [])
     html += `<div class="fill-row">
       <span class="fill-label">${escapeHtml(statementLabel(si))}.</span>
       <span class="fill-text">${inner}</span>
@@ -1456,51 +1444,40 @@ function renderFillBlanksHtml(b) {
   return html
 }
 
-// Sub-parts: "(a) sentence text [marks]" rows, each honouring per-part answerFormat
-// ('inline' dotted-gap / 'lines' ruled lines / 'none' no space). Mirrors PaperSubParts
-// in PaperBlocks.jsx (~:427-479) and subPartParas in assessmentToDocx.js (~:908-952).
+// Text with its gaps, from gluedBlanks or partPieces: each gap is held to the
+// word before it, and a part's marks to the last word. A gap that has an answer
+// prints the answer instead, in green.
+function heldPiecesHtml(pieces, gapClass, answers = []) {
+  return pieces.map((piece) => {
+    const marks = piece.marks ? `<em class="qmarks" style="font-size:9.5pt;">&nbsp;[${piece.marks}]</em>` : ''
+    if (piece.text != null) {
+      return marks ? `<span class="gap-held">${escapeHtml(piece.text)}${marks}</span>` : escapeHtml(piece.text)
+    }
+    const answer = answers[piece.index]
+    if (answer) {
+      return `${escapeHtml(piece.before)}<span class="fill-answer">${escapeHtml(String(answer))}</span>${escapeHtml(piece.after)}`
+    }
+    return `<span class="gap-held">${escapeHtml(piece.before)}<span class="${gapClass}"></span>${escapeHtml(piece.after)}${marks}</span>`
+  }).join('')
+}
+
+// Sub-parts: "(a) sentence text [marks]" rows. partAnswerSpace decides the space
+// each one leaves, as in PaperSubParts (PaperBlocks.jsx) and subPartParas
+// (assessmentToDocx.js).
 function renderSubParts(b) {
   const subParts = Array.isArray(b.subParts) ? b.subParts : []
-  let html = '<div class="subparts">'
-  for (let i = 0; i < subParts.length; i++) {
-    const p = subParts[i]
-    const label = subPartLabel(i)
-    const pMarks = Number(p.marks ?? 1)
-    const marksTag = pMarks > 0 ? `<em class="qmarks" style="font-size:9.5pt;">&nbsp;[${pMarks}]</em>` : ''
-    const fmt = p.answerFormat ?? 'inline'
-    let partBody = ''
-    if (fmt === 'none') {
-      partBody = `<span>${escapeHtml(p.text || '')}</span>${marksTag}`
-    } else if (fmt === 'lines') {
-      const n = p.answerLines != null && Number.isFinite(Number(p.answerLines)) && Number(p.answerLines) >= 0
-        ? Number(p.answerLines)
-        : DEFAULT_ANSWER_LINES.short
-      const linesHtml = n > 0
-        ? `<div class="subpart-lines">${Array.from({ length: n }).map(() => '<div class="answer-line"></div>').join('')}</div>`
-        : ''
-      partBody = `<span>${escapeHtml(p.text || '')}</span>${marksTag}${linesHtml}`
-    } else {
-      // 'inline' (default): blanks are dotted gaps within the sentence.
-      // splitPartBlanks returns plain text segments; blanks sit between pairs.
-      const segs = splitPartBlanks(p.text || '')
-      let inner = ''
-      for (let j = 0; j < segs.length; j++) {
-        inner += escapeHtml(segs[j])
-        if (j < segs.length - 1) {
-          inner += '<span class="subpart-gap"></span>'
-        }
-      }
-      // No blank typed: the gap goes at the end, as in the preview and Word.
-      if (segs.length === 1) inner += `${inner ? ' ' : ''}<span class="subpart-gap"></span>`
-      partBody = `<span>${inner}</span>${marksTag}`
-    }
-    html += `<div class="subpart-row">
-      <span class="subpart-label">(${escapeHtml(label)})</span>
-      <span class="subpart-body">${partBody}</span>
+  const rows = subParts.map((p, i) => {
+    const space = partAnswerSpace(p)
+    const body = heldPiecesHtml(partPieces(space, Number(p.marks ?? 1)), 'subpart-gap')
+    const lines = space.kind === 'lines'
+      ? answerSpaceHtml({ answerFormat: 'lines', answerLines: space.count }, space.count)
+      : ''
+    return `<div class="subpart-row">
+      <span class="subpart-label">(${escapeHtml(subPartLabel(i))})</span>
+      <div class="subpart-body"><span>${body}</span>${lines}</div>
     </div>`
-  }
-  html += '</div>'
-  return html
+  })
+  return `<div class="subparts">${rows.join('')}</div>`
 }
 
 // Numeric questions get a single short answer line with an optional unit

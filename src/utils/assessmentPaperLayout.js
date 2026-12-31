@@ -14,7 +14,7 @@ import { richTextToPlainText, richTextHasFormatting } from './quizRichText.js'
 import { richTextToPaperHtml } from '../editor/utils/safeRender.js'
 import { analyzeTiming } from './assessmentTiming.js'
 import { canonicalizeQuestionType } from '../editor/schema/question.js'
-import { normalizeSubParts, sumSubPartMarks, countPartBlanks } from './questionParts.js'
+import { normalizeSubParts, sumSubPartMarks, partAnswerSpace } from './questionParts.js'
 import { hydrateTableData } from './tableData.js'
 import { parsePaperContent } from './paperContentModel.js'
 import { orderPaperGroups } from './quizSections.js'
@@ -979,15 +979,18 @@ function buildQuestionBlock(stored, number, includeAnswer, mcqOpts = {}, section
   // stem. When present the question owns no marks of its own — the total is the
   // sum of the parts' marks. Text + answer are flattened to plain (sub-parts are
   // short sentences, not rich-math blocks).
-  const subParts = normalizeSubParts(q.subParts).map(p => ({
-    text: plain(p.text),
-    answer: plain(p.answer),
-    marks: p.marks,
-    // The marking key prints the answer, so it leaves no space to write one.
-    // A gap typed inside the sentence stays: it is part of the question.
-    answerFormat: includeAnswer && !(p.answerFormat === 'inline' && countPartBlanks(p.text)) ? 'none' : p.answerFormat,
-    answerLines: p.answerLines,
-  }))
+  const subParts = normalizeSubParts(q.subParts).map(p => {
+    const space = partAnswerSpace({ ...p, text: plain(p.text) })
+    return {
+      text: space.text,
+      answer: plain(p.answer),
+      marks: p.marks,
+      // The marking key prints the answer, so it leaves no space to write one.
+      // A gap typed inside the sentence stays: it is part of the question.
+      answerFormat: includeAnswer && space.kind !== 'blanks' ? 'none' : p.answerFormat,
+      answerLines: p.answerLines,
+    }
+  })
 
   // The figure's physical box (§8), resolved against THIS document's column so
   // the preview, the print window and Word all draw it at the same number of

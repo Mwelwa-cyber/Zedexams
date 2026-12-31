@@ -442,6 +442,27 @@ console.log('\nEssay answer space honours the shared line-count constant (previe
   assert(ruled === DEFAULT_ANSWER_LINES.essay, `essay prints DEFAULT_ANSWER_LINES.essay (${DEFAULT_ANSWER_LINES.essay}) ruled lines, got ${ruled}`)
 }
 
+console.log('\nA lettered part has room for its answer, and a gap never starts a row by itself')
+{
+  const doc = await buildDocxDocument(
+    { subject: 'Biology', grade: '7', showNameField: false, showDateField: false, showMarksField: false },
+    [
+      { id: 'q1', order: 1, type: 'short_answer', text: 'A flower was cut open.', subParts: [
+        { text: 'Name ONE type of gamete.', marks: 1 },
+        { text: 'Describe the process of fertilisation.', marks: 3 },
+        { text: 'Pollen lands on the ____.', marks: 1 },
+      ] },
+      { id: 'q2', order: 2, type: 'fill_blanks', text: 'Complete.', marks: 1, statements: [{ text: 'Food goes to the ____.', answers: ['stomach'] }] },
+    ],
+    { mode: 'paper' },
+  )
+  const docXml = strFromU8(unzipSync(new Uint8Array(await Packer.toBuffer(doc)))['word/document.xml'])
+  const ruled = (docXml.match(RULED_LINE) || []).length
+  assert(ruled === 4, `one full line for each mark of the two questions, got ${ruled}`)
+  assert((docXml.match(/>the\u00a0</g) || []).length === 2, 'each gap is held to the word before it')
+  assert(docXml.includes('……….<') && docXml.includes('__________.<'), 'the full stop stays with its gap')
+}
+
 console.log('\nDrawing canvas prints ABOVE the ruled answer lines (preview block order)')
 {
   const doc = await buildDocxDocument(

@@ -68,7 +68,7 @@ import {
 import { latexToMathTree, needsEquation } from './latexToUnicode.js'
 import { buildAnswerSheet, answerSheetLayout } from './assessmentAnswerSheet.js'
 import { splitStatementSegments, statementLabel } from './fillBlanks.js'
-import { subPartLabel, splitPartBlanks, countPartBlanks } from './questionParts.js'
+import { subPartLabel, partAnswerSpace, partPieces, gluedBlanks } from './questionParts.js'
 import { sanitizeXmlText } from './xmlText.js'
 import { fetchImageBytes } from './fetchImageBytes.js'
 import { designDrawsLearnerFields, headerDurationText } from './paperHeaderDesign.js'
@@ -2012,8 +2012,8 @@ function answerSpaceParas(b, defaultLines) {
 // An answer line that runs to the right-hand margin: a tab with an underscore
 // leader, so it fits the page whatever the paper size or font. `lead` is what
 // stands before it on the same line ("P: ", "1. ").
-function ruleToMarginPara(lead = []) {
-  return para([...lead, ruleTab(20)], { tabStops: [ruleTabStop()] })
+function ruleToMarginPara(lead = [], opts = {}) {
+  return para([...lead, ruleTab(20)], { tabStops: [ruleTabStop()], ...opts })
 }
 
 function ruleTab(size) {
@@ -2027,42 +2027,51 @@ function ruleTabStop() {
 // A fixed-width dotted gap for an inline sub-part blank ("called …………… [1]").
 const INLINE_GAP = '………………………'
 
+// The text around a question's gaps, from gluedBlanks or partPieces. A no-break
+// space holds each gap to the word before it, and a part's marks to the last
+// word, so neither starts a row by itself.
+function heldRuns(pieces, gap, size, answers = []) {
+  const runs = []
+  const marksRun = (marks) => runText(`\u00a0\u00a0[${marks}]`, { size: 20, color: '6b7280', italics: true })
+  pieces.forEach((piece) => {
+    if (piece.text != null) {
+      if (piece.text) runs.push(runText(piece.text, { size }))
+      if (piece.marks) runs.push(marksRun(piece.marks))
+      return
+    }
+    const before = piece.before.replace(/\s+$/, '')
+    if (before) runs.push(runText(`${before}\u00a0`, { size }))
+    const answer = answers[piece.index]
+    runs.push(answer
+      ? runText(answer, { size, bold: true, color: '047857' })
+      : runText(`${gap}${piece.after}`, { size }))
+    if (answer && piece.after) runs.push(runText(piece.after, { size }))
+    if (piece.marks) runs.push(marksRun(piece.marks))
+  })
+  return runs
+}
+
 // Render a question's short-answer SUB-PARTS as Word paragraphs:
-//   (a)  <sentence with an inline dotted blank>           [1]
-// honouring each part's answer-space choice ('inline' dotted gap — the default;
-// 'lines' ruled lines below the part; or 'none'). The answers themselves are
-// printed in the green marking-key block, not here.
+//   (a)  <sentence>  [1]
+// partAnswerSpace decides the space each part leaves: full ruled lines, one per
+// mark, the gaps inside its sentence, a short gap after a sum, or nothing. The
+// answers themselves are printed in the green marking-key block, not here.
 function subPartParas(subParts) {
   const out = []
   subParts.forEach((part, i) => {
-    const label = subPartLabel(i)
-    const text = String(part?.text ?? '')
-    const format = part?.answerFormat || 'inline'
-    const marks = Number(part?.marks) || 0
-    const marksTag = marks > 0 ? `  [${marks}]` : ''
-    const runs = [runText(`(${label})  `, { bold: true, size: 22 })]
-    if (format === 'inline') {
-      if (countPartBlanks(text) > 0) {
-        const segments = splitPartBlanks(text)
-        segments.forEach((segment, k) => {
-          if (segment) runs.push(runText(segment, { size: 22 }))
-          if (k < segments.length - 1) runs.push(runText(` ${INLINE_GAP} `, { size: 22 }))
-        })
-      } else {
-        if (text) runs.push(runText(`${text} `, { size: 22 }))
-        runs.push(runText(INLINE_GAP, { size: 22 }))
-      }
-    } else {
-      runs.push(runText(text, { size: 22 }))
-    }
-    if (marksTag) runs.push(runText(marksTag, { size: 20, color: '6b7280', italics: true }))
-    out.push(new Paragraph({ children: runs, spacing: { before: 60, after: format === 'lines' ? 20 : 40 } }))
-    if (format === 'lines') {
-      const lines = part?.answerLines != null && Number.isFinite(Number(part.answerLines)) && Number(part.answerLines) >= 0
-        ? Number(part.answerLines)
-        : DEFAULT_ANSWER_LINES.short
-      for (let k = 0; k < lines; k += 1) out.push(ruleToMarginPara())
-    }
+    const space = partAnswerSpace(part)
+    const runs = [
+      runText(`(${subPartLabel(i)})  `, { bold: true, size: 22 }),
+      ...heldRuns(partPieces(space, Number(part?.marks) || 0), INLINE_GAP, 22),
+    ]
+    const lines = space.kind === 'lines' ? space.count : 0
+    // A part and its lines stay on one page.
+    out.push(new Paragraph({
+      children: runs,
+      spacing: { before: 60, after: lines ? 20 : 40 },
+      ...(lines ? KEEP_WITH_NEXT : {}),
+    }))
+    for (let k = 0; k < lines; k += 1) out.push(ruleToMarginPara([], k < lines - 1 ? KEEP_WITH_NEXT : {}))
   })
   return out
 }
@@ -2253,19 +2262,8 @@ async function renderQuestion(b, stats = null) {
     const statements = Array.isArray(b.statements) ? b.statements : []
     statements.forEach((statement, i) => {
       const runs = [runText(`${statementLabel(i)}.  `, { bold: true, size: 22 })]
-      const segments = splitStatementSegments(String(statement?.text ?? ''))
-      const answers = Array.isArray(statement?.answers) ? statement.answers : []
-      segments.forEach((segment, segIndex) => {
-        if (segment) runs.push(runText(segment, { size: 22 }))
-        if (segIndex < segments.length - 1) {
-          const answer = answers[segIndex]
-          if (b.showAnswer && answer) {
-            runs.push(runText(answer, { size: 22, bold: true, color: '047857' }))
-          } else {
-            runs.push(runText(' __________ ', { size: 22 }))
-          }
-        }
-      })
+      const answers = b.showAnswer && Array.isArray(statement?.answers) ? statement.answers : []
+      runs.push(...heldRuns(gluedBlanks(splitStatementSegments(String(statement?.text ?? ''))), '__________', 22, answers))
       out.push(para(runs, { spacing: { after: 200 } }))
     })
   } else if (b.type === 'mcq' || b.type === 'truefalse' || b.type === 'true_false' || b.type === 'tf') {
