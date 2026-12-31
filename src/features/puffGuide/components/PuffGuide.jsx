@@ -25,6 +25,13 @@ import PuffSpot from './PuffSpot'
 import '../puffGuide.css'
 
 const LESSON_PLAN = '/teacher/lesson-plans/new'
+const BOTTOM_BARS = '.lpw-nav, .studio-sticky-bar, .quiz-action-bar'
+const FIRST_WORDS = 2500 // the page comes first
+const TROUBLE = {
+  late: 'Puff’s voice is on its way. You can read the words here.',
+  lost: 'Puff’s voice did not come through. You can read the words here, or press Hear again.',
+  press: 'Press Hear again to hear Puff.',
+}
 
 const readStored = (key) => { try { return localStorage.getItem(key) } catch { return null } }
 const writeStored = (key, value) => { try { localStorage.setItem(key, value) } catch { /* it is asked again next time */ } }
@@ -101,6 +108,7 @@ function answersFor(state, { navigate, openPicker, isAdmin }) {
   }
   if (mode === 'places') return [...placesOf(part).map(([at, name, says]) => [name, () => guide.tell(at, says)]), ['Back', () => guide.list('rest')]]
   if (mode === 'asks') return [...part.asks.map(([at, asked, says]) => [asked, () => guide.tell(at, says)]), ['Back', () => guide.list('rest')]]
+  if (mode === 'steps' && state.chosen && !state.done) return [['Keep it', guide.next, true]]
   if (mode === 'look' && state.scene === 'finish') {
     return [
       ['Yes, make a lesson plan', () => { navigate(LESSON_PLAN); guide.brief('make', 'key') }, true],
@@ -118,7 +126,7 @@ export default function PuffGuide() {
   const consentAnswered = useConsentAnswered()
   const state = useSyncExternalStore(guide.subscribe, guide.getState, guide.getState)
   const [picking, setPicking] = useState(false)
-  const [trouble, setTrouble] = useState('') // 'none': no voice here. 'press': the browser waits for a press.
+  const [trouble, setTrouble] = useState('') // why Puff is not heard (lib/theGuide.js), or ''
   const [covered, setCovered] = useState(false) // a dialog of the page is open
   const panel = useRef(null)
   const saved = useRef(false)
@@ -131,6 +139,14 @@ export default function PuffGuide() {
   const words = withName(state.words, firstNameOf(userProfile?.displayName || currentUser?.displayName))
   const quiet = mode === 'corner'
   useEffect(() => { if (!quiet && aloud) bringVoices({ mode, part }) }, [quiet, aloud, mode, part])
+  // Its first words are fetched while it stands in the corner, once the page itself is in: on a slow network
+  // they would come long after the press. They are kept on the device, so this is one small file, once.
+  useEffect(() => {
+    if (!quiet || !on || !aloud || navigator.connection?.saveData) return undefined
+    const timer = setTimeout(() => bringVoices({ mode: 'corner' }), FIRST_WORDS)
+    return () => clearTimeout(timer)
+  }, [quiet, on, aloud])
+  useEffect(() => { if (quiet) setTrouble('') }, [quiet])
 
   // ── A new account ─────────────────────────────────────────────────
   const createdAtMs = accountCreatedMs({ profile: userProfile, user: currentUser })
@@ -173,7 +189,20 @@ export default function PuffGuide() {
     return () => clearInterval(timer)
   }, [quiet])
 
-  // How much of a phone's screen Puff takes, so that the page can be scrolled clear of it.
+  // A studio's own bar at the bottom, with Next and Save, stays free: Puff stands on top of it (--puff-lift).
+  useEffect(() => {
+    if (!on && quiet) return undefined
+    const root = document.documentElement
+    const look = () => {
+      const bar = [...document.querySelectorAll(BOTTOM_BARS)].map((b) => b.getBoundingClientRect()).find((b) => b.height && b.bottom > window.innerHeight * 0.85 && b.top < window.innerHeight)
+      root.style.setProperty('--puff-lift', `${bar ? Math.round(window.innerHeight - bar.top) : 0}px`)
+    }
+    look()
+    const timer = setInterval(look, 300)
+    return () => { clearInterval(timer); root.style.removeProperty('--puff-lift') }
+  }, [on, quiet])
+
+  // How much of the screen Puff takes, so that the page can be scrolled clear of it.
   const shows = !quiet && mode !== 'welcome'
   useLayoutEffect(() => {
     const root = document.documentElement
@@ -235,6 +264,8 @@ export default function PuffGuide() {
   const inSteps = mode === 'steps'
   const pauses = goesOnAlone(state)
   const chips = mode === 'places'
+  // Something is filled in there already: it is the teacher's to keep or to change.
+  const keeps = inSteps && state.chosen && !state.done && !state.missing
   const pairs = answers.length === 2 && (mode === 'menu' || mode === 'end')
   return (
     <>
@@ -248,8 +279,8 @@ export default function PuffGuide() {
         </div>
         {inSteps && <p className="puff-count">Step {state.n + 1} of {part.steps.length}</p>}
         {inSteps && state.missing && !state.done && <p className="puff-note">I can’t see this on the page now. Do the step before it first, or press Next.</p>}
-        {trouble === 'none' && aloud && <p className="puff-note">This device has no reading voice, so Puff’s words are written here.</p>}
-        {trouble === 'press' && aloud && <p className="puff-note">Press Hear again to hear Puff.</p>}
+        {trouble && aloud && <p className="puff-note">{TROUBLE[trouble]}</p>}
+        {keeps && <p className="puff-note">Filled in already. Keep it, or change it.</p>}
         {answers.length > 0 && (
           <div className={`puff-answers${chips ? ' is-chips' : ''}${pairs ? ' is-pairs' : ''}`}>
             {answers.map(([label, what, main]) => (
@@ -263,7 +294,7 @@ export default function PuffGuide() {
             {inSteps && state.n > 0 && <Key icon={ArrowLeft} onClick={guide.back}>Back</Key>}
             <Key icon={RotateCcw} onClick={guide.again}>Hear again</Key>
             {!inSteps && <Key icon={aloud ? Volume2 : VolumeX} onClick={() => setPuffPref('aloud', !aloud)}>{aloud ? 'Sound on' : 'Sound off'}</Key>}
-            {(inSteps || (mode === 'look' && pauses)) && <Key icon={ArrowRight} strong onClick={guide.next}>Next</Key>}
+            {((inSteps && !keeps) || (mode === 'look' && pauses)) && <Key icon={ArrowRight} strong onClick={guide.next}>Next</Key>}
             {mode === 'help' && <Key icon={Ellipsis} onClick={guide.more}>More</Key>}
             <Key icon={X} onClick={guide.corner}>Close</Key>
           </div>

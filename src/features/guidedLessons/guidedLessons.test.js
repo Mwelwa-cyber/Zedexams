@@ -98,6 +98,22 @@ await test('the voices come one pack at a time, what is said first first', async
   voices.destroy()
 })
 
+await test('a pack that did not come is fetched again when it is asked for again, and no other', async () => {
+  const asked = []
+  let online = false
+  const voices = createVoices(pretend, async (name) => { asked.push(name); if (name === 'b1' && !online) throw new Error('no internet'); return new Blob(['12345678']) })
+  await voices.bring()
+  online = true
+  const again = voices.bring()
+  assert.equal(voices.find('puff', 'two').coming, true)
+  await again
+  assert.deepEqual(asked, ['a1', 'b1', 'a2', 'b1'])
+  assert.match(voices.find('puff', 'two').url(), /^blob:/)
+  await voices.bring()
+  assert.equal(asked.length, 4)
+  voices.destroy()
+})
+
 await test('a note written in front of a pack does not move its lines, and a short file is not cut up', async () => {
   const cut = async (text) => {
     const made = []

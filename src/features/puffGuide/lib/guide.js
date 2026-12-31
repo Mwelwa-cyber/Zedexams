@@ -11,11 +11,13 @@
  *         setup    beside the Teaching Profile setup
  *         look     Home, part by part, and the first lesson plan
  *         help, more, menu, end, rest, places, asks   the buttons under the bubble
- *         steps    step by step through one part
+ *         steps    step by step through one part. Where something is filled in already (`chosen`) Puff
+ *                  waits until the teacher keeps it or changes it, and it goes along when the teacher
+ *                  presses the place of another step
  *         brief    one line, then back to the corner
  */
 import { LINES } from './lines.js'
-import { findPlace, isChosen, pageNow, valueOf } from './findPlace.js'
+import { findPlace, isAnswered, isPressed, isSeveral, opensAgain, pageNow, valueOf } from './findPlace.js'
 import { orElse, placeAt, restAt } from './looks.js'
 import { isAway, partAt, partOf } from './partAt.js'
 
@@ -32,18 +34,20 @@ const SETUP = { name: 'example', school: 'check', teach: 'ponder', form: 'ponder
 const BEAT = 200 // how often the page is looked at while Puff points at something
 const AFTER_DONE = 750 // the teacher sees that it was right before Puff goes on
 const TO_LOOK = 1300 // time to look at a part that only has to be seen
-const TO_CHANGE = 2600 // time to choose something else, when a choice was made already
+const TO_SEE = 2200 // time to see what was chosen, and to choose again
+const SETTLE = 400 // a press changes a choice at once: what it was before is read after that
 const READ = 330 // for each word, when nothing is heard
 const WAITS_FOR_PAGE = 2500 // then Puff says that the place is not here
 
+const ANSWERS = ['select', 'choice', 'box', 'toggle'] // what a teacher fills in, and what may be filled in already
 const SAMPLE = 'locked.unlock'
 
-const CORNER = { mode: 'corner', part: null, n: 0, words: '', act: 'done', place: null, scene: null, setupStep: null, paused: false, done: false, missing: false }
+const CORNER = { mode: 'corner', part: null, n: 0, words: '', act: 'done', place: null, scene: null, setupStep: null, paused: false, done: false, missing: false, chosen: false }
 
 /**
  * @param {object} o
  * @param {{speak: Function, hush: Function, isTalking: () => boolean}} o.talk
- * @param {() => boolean} o.silent  nothing is heard: the sound is off, or this device has no voice
+ * @param {() => boolean} o.silent  nothing is heard, because the sound is off. For one line that is not heard: unheard()
  * @param {() => Document} [o.doc]
  */
 export function createGuide({ talk, silent = () => false, doc = () => document }) {
@@ -58,6 +62,10 @@ export function createGuide({ talk, silent = () => false, doc = () => document }
   let share = 0 // how much of it has been said
   let before = '' // what stood in it
   let since = 0 // when the look for it began
+  let settled = 0 // until then `before` is not known yet
+  let doneAt = 0
+  let saying = ''
+  let lost = false // this line is not heard, for another reason than the switch
   let then = null // what comes when Puff has finished speaking
   let readBy = 0
   let timer = 0
@@ -68,10 +76,14 @@ export function createGuide({ talk, silent = () => false, doc = () => document }
   const set = (next) => { state = { ...state, ...next }; listeners.forEach((tell) => tell()) }
   const later = (ms, what) => { clearTimeout(timer); timer = setTimeout(what, ms) }
 
+  const toRead = (words) => words.split(/\s+/).length * READ
+
   function say(words, act, next = null) {
     clearTimeout(timer)
     then = next
-    readBy = Date.now() + (silent() ? words.split(/\s+/).length * READ : 0)
+    saying = words
+    lost = false
+    readBy = Date.now() + (silent() ? toRead(words) : 0)
     from = Date.now()
     share = 0
     talk.speak('puff', words)
@@ -89,13 +101,13 @@ export function createGuide({ talk, silent = () => false, doc = () => document }
     share = 0
     from = 0
     since = Date.now()
-    set({ place, done: false, missing: false })
+    set({ place, done: false, missing: false, chosen: false })
     look()
   }
   /** How much of the line has been said. With no sound it goes by the time it takes to read. */
   function said() {
     if (!from) return 0
-    if (silent()) return Math.min(1, (Date.now() - from) / Math.max(1, readBy - from))
+    if (silent() || lost) return Math.min(1, (Date.now() - from) / Math.max(1, readBy - from))
     if (!talk.isTalking()) return state.paused ? share : 1
     return talk.said?.() ?? share
   }
@@ -115,11 +127,12 @@ export function createGuide({ talk, silent = () => false, doc = () => document }
     // While a page is on its way in, or a dialog has just opened, it may not be here yet.
     const page = pageNow(doc(), inBars())
     const found = findPlace(page, state.place)
-    if (found !== el) { el = found; before = valueOf(el) }
+    if (found !== el) { el = found; before = valueOf(el) } else if (Date.now() < settled) before = valueOf(el)
     const named = namedNow()
     lamp = named === state.place ? el : named ? findPlace(page, named) : null
     const missing = !el && Date.now() - since > WAITS_FOR_PAGE
-    if (missing !== state.missing) set({ missing })
+    const chosen = state.mode === 'steps' && isAnswered(el, state.place[0])
+    if (missing !== state.missing || chosen !== state.chosen) set({ missing, chosen })
   }
 
   /* ── Going on by itself ──────────────────────────────────────── */
@@ -136,32 +149,96 @@ export function createGuide({ talk, silent = () => false, doc = () => document }
     if (waiting() && el && !el.matches('input, textarea') && kindOf() === 'select' && valueOf(el) !== before) done()
   }
   const kindOf = () => state.place?.[0]
-  const waiting = () => state.mode === 'steps' && !state.done && !state.paused
+  const waiting = () => state.mode === 'steps' && !state.done && !state.paused && Date.now() >= settled
+  /** The boxes and choices that a line asks a teacher to look at. With two of them, a change to one is not the end of it. */
+  const answersOf = ([name, , , path]) => [...new Set([name, ...(path ?? []).filter((_, i) => i % 2 === 0)])].filter((n) => ANSWERS.includes(state.part.places[n]?.[0]))
 
   function done() {
     if (state.mode !== 'steps' || state.done) return
-    set({ done: true })
     then = null
+    const answer = ANSWERS.includes(kindOf())
+    if (answer && answersOf(state.part.steps[state.n]).length > 1) { before = valueOf(el); clearTimeout(timer); return }
+    set({ done: true })
+    doneAt = Date.now()
     talk.hush()
-    later(AFTER_DONE, next)
+    later(answer ? TO_SEE : AFTER_DONE, answer ? seen : next)
+  }
+
+  /** What was chosen has been seen. Where several can be ticked, the teacher says when it is all of them. */
+  function seen() {
+    if (kindOf() !== 'choice' || !isSeveral(el)) { next(); return }
+    before = valueOf(el)
+    set({ done: false })
+  }
+
+  /* ── The teacher goes to another step ────────────────────────── */
+
+  /** The step whose own place was pressed: the smallest one, and of the same one the nearest. */
+  function stepOf(target) {
+    const page = pageNow(doc(), inBars())
+    let best = null
+    state.part.steps.forEach((s, n) => {
+      if (n === state.n) return
+      const [name, , how] = s
+      const kind = state.part.places[name][0]
+      const button = kind === 'button' || kind === 'file'
+      // A part of the page that is only shown has much in it that is not Puff's to follow.
+      if (!button && !ANSWERS.includes(kind) && (how === 'go' || !target.closest('button, a, [role=button], [role=tab], label, input'))) return
+      for (const place of new Set([name, ...answersOf(s)])) {
+        const found = findPlace(page, state.part.places[place])
+        if (!isPressed(found, target)) continue
+        const nearer = !best || (found === best.found ? Math.abs(n - state.n) < Math.abs(best.n - state.n) : best.found.contains(found))
+        if (nearer) best = { n, found, answer: ANSWERS.includes(kind) || place !== name, button }
+      }
+    })
+    return best
+  }
+  /** Puff explains it there, and goes on from there. A button that was pressed has nothing more to wait for. */
+  function goTo({ n, answer, button }) {
+    const go = state.part.steps[n][2] === 'go'
+    clear()
+    settled = Date.now() + SETTLE
+    step(n)
+    if (!answer && !(button && go)) done()
   }
 
   function onClick(e) {
-    if (state.mode !== 'steps' || state.done || !el || !(e.target instanceof Element)) return
+    if (state.mode !== 'steps' || !(e.target instanceof Element) || e.target.closest('[data-puff]')) return
     const page = pageNow(doc(), inBars())
-    if (orElse(looks ?? []).some((name) => findPlace(page, state.part.places[name])?.contains(e.target))) { done(); return }
-    const inIt = el.contains(e.target) || (el.id && e.target.closest(`label[for="${CSS.escape(el.id)}"]`))
-    if (!inIt) return
+    const mine = isPressed(el, e.target)
+    const alike = !mine && [...(looks ?? [])].some((name, i) => i % 2 === 0 && state.part.places[name] && isPressed(findPlace(page, state.part.places[name]), e.target))
+    // In a part of the page that is only shown there may be the box of another step.
+    const other = mine && (kindOf() === 'button' || ANSWERS.includes(kindOf())) ? null : !alike && stepOf(e.target)
+    if (other && (!mine || (other.answer && other.found !== el && el.contains(other.found)))) { goTo(other); return }
+    if (!mine && !alike) return
+    if (state.done) {
+      // Still at it: the teacher is not hurried on. The click that comes with a change is not another one.
+      if (!ANSWERS.includes(kindOf()) || Date.now() - doneAt < 300) return
+      set({ done: false })
+      before = valueOf(el)
+    }
     // Someone who has begun is not hurried on.
     then = null
     clearTimeout(timer)
+    if (orElse(looks ?? []).some((name) => isPressed(findPlace(page, state.part.places[name]), e.target))) { done(); return }
+    if (!mine) return
     const kind = kindOf()
     if (kind === 'select' || kind === 'box') return
-    if ((kind === 'choice' || kind === 'tabs') && !e.target.closest('button, a, label, input, [role=radio], [role=tab], [role=option]')) return
+    const pressed = e.target.closest('button, a, label, input, [role=radio], [role=tab], [role=option]')
+    if ((kind === 'choice' || kind === 'tabs') && (!pressed || opensAgain(pressed))) return
     done()
   }
   function onChange(e) {
-    if (state.mode === 'steps' && !state.done && el && (el === e.target || el.contains(e.target)) && kindOf() !== 'box') done()
+    if (state.mode !== 'steps' || !(e.target instanceof Element) || e.target.closest('[data-puff]')) return
+    if (!el?.contains(e.target)) {
+      // Another step's box, filled in without a press on it, as with the Tab key.
+      const other = !state.done && !e.target.matches('[type=checkbox], [type=radio]') && stepOf(e.target)
+      if (other?.answer) { goTo(other); done() }
+      return
+    }
+    if (kindOf() === 'box' || (Date.now() < settled && !e.target.matches('select'))) return
+    if (state.done) later(TO_SEE, seen)
+    else done()
   }
   function onLeaveBox(e) {
     if (state.mode === 'steps' && !state.done && el === e.target && kindOf() === 'box' && el.value?.trim() && el.value !== before) done()
@@ -205,14 +282,14 @@ export function createGuide({ talk, silent = () => false, doc = () => document }
     set({ mode: 'steps', n, words })
     point(places[name], name, path)
     say(words, 'check', () => {
-      if (how === 'go') later(TO_LOOK, next)
-      else if (['select', 'choice'].includes(kindOf()) && isChosen(el)) later(TO_CHANGE, next)
+      // What is filled in already stays with the teacher: "Keep it" goes on.
+      if (how === 'go' && !state.chosen) later(TO_LOOK, next)
     })
   }
   const next = () => step(state.n + 1)
   function ending() {
     clear()
-    set({ mode: 'end', place: null })
+    set({ mode: 'end', place: null, chosen: false })
     say(LINES.more, 'done')
   }
 
@@ -254,6 +331,8 @@ export function createGuide({ talk, silent = () => false, doc = () => document }
     },
     /** The box under the light, for drawing round it. */
     lit: () => lamp,
+    /** The line that Puff says now is not heard after all: there has to be time to read it. */
+    unheard() { lost = true; readBy = Math.max(readBy, from + toRead(saying)) },
     destroy() { clear(); clearTimeout(leaving); stop(); listeners.clear() },
     /** Says one of its lines over what is on the screen. */
     say(name) { clear(); say(LINES[name], 'ponder') },
@@ -300,6 +379,7 @@ export function createGuide({ talk, silent = () => false, doc = () => document }
       const words = state.words
       talk.hush()
       clearTimeout(timer)
+      lost = false
       talk.speak('puff', words)
       then = kept
       set({ paused: false })
@@ -315,4 +395,4 @@ export function createGuide({ talk, silent = () => false, doc = () => document }
 }
 
 /** Whether Puff goes on alone from here, so that it needs a Pause. */
-export const goesOnAlone = (state) => (state.mode === 'look' && Boolean(LOOK[state.scene]?.then)) || (state.mode === 'steps' && state.part.steps[state.n]?.[2] === 'go')
+export const goesOnAlone = (state) => (state.mode === 'look' && Boolean(LOOK[state.scene]?.then)) || (state.mode === 'steps' && !state.chosen && state.part.steps[state.n]?.[2] === 'go')
