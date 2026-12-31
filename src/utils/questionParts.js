@@ -23,8 +23,10 @@
  *                   ellipsis ("…"); the renderers turn it into a ruled gap.
  *   - answer        the expected answer for the marking key.
  *   - marks         per-sub-part marks. The question's total auto-sums these.
- *   - answerFormat  'inline' (default — a dotted blank inside the sentence,
- *                   Q17 style), 'lines' (N ruled lines under the part) or
+ *   - answerFormat  'inline' (default — the space fits the part: a dotted
+ *                   blank inside a sentence, Q17 style, or full ruled lines
+ *                   under a part that asks a whole question, one per mark; see
+ *                   partAnswerSpace), 'lines' (N ruled lines under the part) or
  *                   'none' (no space — e.g. the part is answered on a diagram).
  *   - answerLines   ruled-line count for the 'lines' format (default 2).
  *
@@ -44,6 +46,9 @@ export const SUBPART_FORMATS = new Set(['inline', 'lines', 'none'])
 // more ellipsis characters. Forgiving so a teacher can type "__", "...." or "…"
 // and get the same single ruled gap.
 const PART_BLANK_RE = /_{2,}|\.{2,}|…+/g
+
+// Ruled lines a part set to 'lines' gets when no number was chosen.
+const DEFAULT_PART_LINES = 2
 
 /**
  * Sub-part label by position: 0 → 'a', 1 → 'b', … 25 → 'z', 26 → 'aa'. Mirrors a
@@ -76,6 +81,101 @@ export function countPartBlanks(text) {
 export function splitPartBlanks(text) {
   if (typeof text !== 'string' || text === '') return ['']
   return text.split(PART_BLANK_RE)
+}
+
+// "State …", "Why …", "Give …": a part that asks for an answer in the learner's
+// own words, even when its full stop was left off.
+const ASKS_RE = /^(?:how|what|why|when|where|which|who|whose|whom|is|are|was|were|do|does|did|can|could|will|would|should|state|give|name|list|describe|explain|define|identify|mention|outline|suggest|compare|contrast|distinguish|differentiate|discuss|write|draw|label|calculate|work out|find|show|prove|solve|simplify|evaluate|estimate|convert|express|arrange|complete|use|tell|predict|justify|classify|copy|round|measure|construct)\b/i
+
+// "3.47 + 2.86", "Work out 3/5 + 1/5", "7.30 - 4.65 =": a sum on its own. Its
+// answer is one number, so its line stays beside it.
+const SUM_RE = /^(?:(?:work out|calculate|find|evaluate|simplify|add|subtract|multiply|divide)\b[:\s]*)?(?=.*\d)(?=.*[+\-−–×*÷/=])[\dK$\s.,+\-−–×x*÷/=()%°]+$/i
+
+/** The most ruled lines one part is given by its marks. */
+const MAX_LINES_BY_MARKS = 10
+
+/**
+ * The space one part leaves for its answer, decided once for the preview, the
+ * PDF and Word:
+ *
+ *   { kind: 'none',   text }          nothing
+ *   { kind: 'lines',  text, count }   full ruled lines under the part
+ *   { kind: 'blanks', text }          the gaps typed inside the sentence
+ *   { kind: 'after',  text }          one short gap after the text
+ *
+ * An 'inline' part used to get the short gap whatever it asked. "Describe the
+ * process of fertilisation … [3]" had a third of a line to answer on, and when
+ * the question filled its row the gap fell to the next one by itself. A part
+ * that asks a whole question now gets full lines, one for each mark.
+ */
+export function partAnswerSpace(part) {
+  const text = String(part?.text ?? '').trim()
+  const format = part?.answerFormat || 'inline'
+  if (format === 'none') return { kind: 'none', text }
+  if (format === 'lines') {
+    const n = part?.answerLines == null ? NaN : Number(part.answerLines)
+    return { kind: 'lines', text, count: Number.isFinite(n) && n >= 0 ? n : DEFAULT_PART_LINES }
+  }
+  const marks = Math.round(Number(part?.marks)) || 0
+  const byMarks = Math.min(MAX_LINES_BY_MARKS, Math.max(1, marks))
+  const blanks = countPartBlanks(text)
+  if (blanks > 0) {
+    // "Give TWO ways … thunderstorm. ____": the question is finished before the
+    // gap, and two answers do not fit in it.
+    const [head, tail] = splitPartBlanks(text)
+    if (blanks === 1 && marks >= 2 && !tail.trim() && /[.?!:]$/.test(head.trim())) {
+      return { kind: 'lines', text: head.trim(), count: byMarks }
+    }
+    return { kind: 'blanks', text }
+  }
+  if (!text || (SUM_RE.test(text) && marks <= 2)) return { kind: 'after', text }
+  if (/=$/.test(text) && marks <= 2) return { kind: 'after', text }
+  if (/[.?!:;]$/.test(text) || ASKS_RE.test(text) || marks >= 2) {
+    return { kind: 'lines', text, count: byMarks }
+  }
+  // "Foods such as meat and eggs belong to the group called": a sentence the
+  // learner finishes.
+  return { kind: 'after', text }
+}
+
+/**
+ * The text around the blanks, cut so that a blank never starts a row by itself:
+ * each blank carries the word before it and the punctuation after it, and a
+ * renderer keeps those three together.
+ *
+ *   ['Food goes to the ', '.'] → [{ text: 'Food goes to ' },
+ *                                 { before: 'the ', index: 0, after: '.' }]
+ */
+export function gluedBlanks(segments) {
+  const list = Array.isArray(segments) ? segments.map((s) => String(s ?? '')) : ['']
+  const out = []
+  let rest = list[0] || ''
+  for (let i = 0; i < list.length - 1; i += 1) {
+    const [, lead, before] = /^([\s\S]*?)(\S*[^\S\n]*)$/.exec(rest)
+    if (lead) out.push({ text: lead })
+    const next = list[i + 1]
+    const after = /^[.,;:?!)\]'"’”%]+/.exec(next)?.[0] || ''
+    out.push({ before, index: i, after })
+    rest = next.slice(after.length)
+  }
+  if (rest) out.push({ text: rest })
+  return out
+}
+
+/**
+ * One part's line of print, as the pieces of gluedBlanks. The marks ride on the
+ * last piece, so "[1]" never falls to a row of its own either.
+ */
+export function partPieces(space, marks = 0) {
+  const text = String(space?.text ?? '')
+  let pieces = [{ text }]
+  if (space?.kind === 'blanks') pieces = gluedBlanks(splitPartBlanks(text))
+  if (space?.kind === 'after') pieces = gluedBlanks([text ? `${text} ` : '', ''])
+  if (!(marks > 0)) return pieces
+  const last = pieces.pop()
+  if (last.text == null) return [...pieces, { ...last, marks }]
+  const [, head, word] = /^([\s\S]*?)(\S*)\s*$/.exec(last.text)
+  return [...pieces, ...(head ? [{ text: head }] : []), { text: word, marks }]
 }
 
 /** Normalise + clamp a single sub-part for storage / rendering. */

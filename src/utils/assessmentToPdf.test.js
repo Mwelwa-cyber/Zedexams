@@ -227,17 +227,22 @@ console.log('\nB3 — answer space + sub-parts + defaults')
   ok(out.includes('(a)'), 'sub-parts: first part labelled "(a)"')
   ok(out.includes('(b)'), 'sub-parts: second part labelled "(b)"')
   ok(out.includes('(c)'), 'sub-parts: third part labelled "(c)"')
-  ok(out.includes('subpart-gap'), 'sub-parts inline format: .subpart-gap blank rendered')
-  ok(out.includes('subpart-lines'), 'sub-parts lines format: .subpart-lines block rendered')
+  ok((out.match(/class="answer-line"/g) || []).length === 1 + 3, 'sub-parts: one line for a 1 mark question, and the 3 lines the teacher chose')
 }
 
 {
-  // An inline sub-part with no typed blank still gets one gap, at the end.
-  const gaps = (text) => (html({}, [makeQ({
-    type: 'short_answer', subParts: [{ text, marks: 1, answerFormat: 'inline' }],
-  })]).match(/<span class="subpart-gap">/g) || []).length
-  ok(gaps('Name the largest organ') === 1, 'inline sub-part with no typed blank: one gap at the end')
-  ok(gaps('The ____ is the largest organ') === 1, 'inline sub-part with a typed blank: that gap only')
+  // A part that asks a question gets one full line for each mark; a gap stays
+  // inside a sentence, held to the word before it.
+  const part = (text, marks = 1) => {
+    const out = html({}, [makeQ({ type: 'short_answer', subParts: [{ text, marks, answerFormat: 'inline' }] })])
+    return [/<span class="subpart-gap">/g, /class="answer-line"/g].map((re) => (out.match(re) || []).length).join()
+  }
+  ok(part('Name the largest organ') === '0,1', 'a 1 mark question: one full line')
+  ok(part('Describe the process of fertilisation.', 3) === '0,3', 'a 3 mark question: three full lines')
+  ok(part('The ____ is the largest organ') === '1,0', 'a gap typed in the sentence: that gap only')
+  ok(part('3.47 + 2.86', 2) === '1,0', 'a sum: its short line stays beside it')
+  const held = html({}, [makeQ({ type: 'short_answer', subParts: [{ text: 'Food goes to the ____.', marks: 1 }] })])
+  ok(held.includes('<span class="gap-held">the <span class="subpart-gap"></span>.<em class="qmarks" style="font-size:9.5pt;">&nbsp;[1]</em></span>'), 'a gap never starts a row by itself')
 }
 
 {
