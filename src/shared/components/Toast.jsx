@@ -2,6 +2,7 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
   useRef,
   useState,
@@ -85,6 +86,14 @@ function Toaster({ toasts, onDismiss }) {
 export function ToastProvider({ children }) {
   const [toasts, setToasts] = useState([])
   const idRef = useRef(0)
+  const timers = useRef(new Set())
+
+  // Nobody is left to dismiss a message for once this is gone. Without this the
+  // timer fires into a page (or a test) that is already taken down.
+  useEffect(() => {
+    const running = timers.current
+    return () => running.forEach((timer) => clearTimeout(timer))
+  }, [])
 
   const dismiss = useCallback((id) => {
     setToasts((prev) => prev.filter((t) => t.id !== id))
@@ -97,7 +106,11 @@ export function ToastProvider({ children }) {
       const duration = opts.duration ?? DEFAULT_DURATION[variant] ?? 4500
       setToasts((prev) => [...prev, { id, message: String(message ?? ''), variant }])
       if (duration > 0 && typeof window !== 'undefined') {
-        window.setTimeout(() => dismiss(id), duration)
+        const timer = window.setTimeout(() => {
+          timers.current.delete(timer)
+          dismiss(id)
+        }, duration)
+        timers.current.add(timer)
       }
       return id
     },

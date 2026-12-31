@@ -58,6 +58,18 @@ describe('useToast / ToastProvider', () => {
     expect(screen.queryByText('Something broke')).not.toBeInTheDocument()
   })
 
+  it('stops its timer when the page is taken down', () => {
+    const set = vi.spyOn(window, 'setTimeout')
+    const clear = vi.spyOn(globalThis, 'clearTimeout')
+    const { unmount } = renderWithProvider()
+    fireEvent.click(screen.getByText('fire-error'))
+    const timer = set.mock.results[set.mock.calls.findIndex(([, ms]) => ms === 6000)].value
+    unmount()
+    expect(clear).toHaveBeenCalledWith(timer)
+    set.mockRestore()
+    clear.mockRestore()
+  })
+
   it('dismisses immediately via the close button', () => {
     renderWithProvider()
     fireEvent.click(screen.getByText('fire-error'))
