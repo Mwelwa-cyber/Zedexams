@@ -22,6 +22,7 @@ import app, { db } from '../../../firebase/config'
 import { withSharedParts } from '../../../utils/bankSharedPart.js'
 import { questionFingerprint, examPaperQuestionToBank, MASTER_REVIEW_STATE } from '../../../utils/questionBankCore.js'
 import { captureQuestionsToBank, promoteQuestionsToMaster, parseBankQuestion } from '../../../utils/questionBankService'
+import { questionsInBank } from './bankTidyService'
 import {
   VALID_GRADES, buildGradeIndexFromCurriculum, candidateTopic, createGradeSender,
   inGroups, lookupGradeClient, normalizeGrade, pickBankRow, planBankAction,
@@ -32,10 +33,8 @@ const classifyQuestionGradesCallable = httpsCallable(functions, 'classifyQuestio
 
 /* ----------------------------- source reads ------------------------------ */
 
-// Quizzes read at a time, and questions looked up at a time (Firestore's limit
-// for one `in` query). One by one, a few hundred questions took a minute.
-const QUIZZES_AT_ONCE = 8
-const LOOKUPS_AT_ONCE = 30
+// Quizzes read at a time. One by one, a few hundred questions took a minute.
+const QUIZZES_AT_ONCE = 20
 
 /** Pull every candidate question (editor-shaped) from quizzes + AI exam papers. */
 async function collectCandidates(onProgress) {
@@ -78,20 +77,18 @@ async function collectCandidates(onProgress) {
  * importing admin owns, so an earlier pending import is promoted rather than
  * created again. Throws when the bank cannot be read: taking a failed read for
  * "not there" would add the question a second time.
+ *
+ * The server says what the bank holds. Reading the rows here brought every
+ * question's 1,536 numbers with it, which took a quarter of an hour.
  */
 async function lookupInBank(fingerprints, adminUid, onProgress) {
-  const wanted = [...new Set(fingerprints)]
+  const wanted = new Set(fingerprints)
+  onProgress?.({ step: 'questions', done: 0, of: wanted.size })
   const rowsFor = new Map()
-  let checked = 0
-  for (const group of inGroups(wanted, LOOKUPS_AT_ONCE)) {
-    const hit = await getDocs(query(collection(db, 'questionBank'), where('fingerprint', 'in', group)))
-    for (const d of hit.docs) {
-      const row = { id: d.id, ...(d.data() || {}) }
-      rowsFor.set(row.fingerprint, [...(rowsFor.get(row.fingerprint) || []), row])
-    }
-    checked += group.length
-    onProgress?.({ step: 'questions', done: checked, of: wanted.length })
+  for (const row of await questionsInBank()) {
+    if (wanted.has(row.fingerprint)) rowsFor.set(row.fingerprint, [...(rowsFor.get(row.fingerprint) || []), row])
   }
+  onProgress?.({ step: 'questions', done: wanted.size, of: wanted.size })
   return new Map([...rowsFor].map(([fp, rows]) => [fp, pickBankRow(rows, adminUid)]))
 }
 

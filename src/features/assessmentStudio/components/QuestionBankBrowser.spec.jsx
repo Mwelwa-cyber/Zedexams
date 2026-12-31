@@ -63,6 +63,7 @@ vi.mock('../../../utils/questionBankService', () => ({
 }))
 
 vi.mock('../../../curriculum/diagrams/DiagramSvg', () => ({ default: () => <div data-testid="diagram" /> }))
+vi.mock('../../../editor/RichContent', () => ({ default: ({ value, fallback = null }) => (value ? <span>{String(value)}</span> : fallback) }))
 vi.mock('../../../utils/quizRichText', () => ({ extractRichTextPlain: (v) => (typeof v === 'string' ? v : '') }))
 
 function card(text) {
@@ -184,9 +185,30 @@ describe('QuestionBankBrowser', () => {
     await waitFor(() => expect(screen.getByText('Add 1/2 and 1/4')).toBeInTheDocument())
     fireEvent.click(within(card('Add 1/2 and 1/4')).getByRole('button', { name: 'Preview' }))
     const dialog = await screen.findByRole('dialog', { name: /Question preview/i })
-    expect(within(dialog).getByText(/A\. 3\/4/)).toBeInTheDocument()
-    expect(within(dialog).getByText(/Answer:/)).toBeInTheDocument()
+    const marked = within(dialog).getByText('3/4').closest('li')
+    expect(marked).toHaveTextContent(/^A\./)
+    expect(marked).toHaveTextContent('Right answer')
+    expect(within(dialog).getAllByText('✓ Right answer')).toHaveLength(1)
     expect(within(dialog).getByText(/Grade 4/)).toBeInTheDocument()
+  })
+
+  it('preview shows the pictures on the choices, and every other picture of the question', async () => {
+    const url = (name) => `https://x.test/${name}.png`
+    const question = {
+      text: 'Which icon opens a file?', type: 'mcq', options: ['', 'A folder'], correctAnswer: 1, marks: 1,
+      optionMedia: [{ imageUrl: url('disk'), alt: 'A disk' }, { diagram: { libraryKey: 'circle', params: {} } }],
+      images: [{ url: url('screen'), alt: 'A screen' }], explanation: 'The folder opens files.',
+    }
+    searchQuestionBank.mockResolvedValue({
+      rows: [{ ...ROWS[1], id: 'q-icon', type: 'mcq', preview: question.text, data: JSON.stringify(question) }], error: null, hasMore: false,
+    })
+    renderBrowser()
+    await waitFor(() => expect(screen.getByText(question.text)).toBeInTheDocument())
+    fireEvent.click(within(card(question.text)).getByRole('button', { name: 'Preview' }))
+    const dialog = await screen.findByRole('dialog', { name: /Question preview/i })
+    expect([...dialog.querySelectorAll('img')].map(img => img.getAttribute('src'))).toEqual([url('screen'), url('disk')])
+    expect(within(dialog).getByTestId('diagram')).toBeInTheDocument()
+    expect(within(dialog).getByText('The folder opens files.')).toBeInTheDocument()
   })
 
   it('Use hands the row and the parsed question up — and writes NOTHING to the bank', async () => {

@@ -317,6 +317,18 @@ export async function duplicateBankQuestion(uid, row, meta = {}) {
   }, 'manual')
 }
 
+/** Every field of a bank row that is worked out from its question. */
+export function contentFieldsOf(question, row) {
+  return {
+    data: JSON.stringify(question),
+    preview: bankPreview(question),
+    fingerprint: questionFingerprint(question),
+    captureKey: questionCaptureKey(question),
+    simhashTokens: questionTokens(question),
+    keywords: extractKeywords(question, row || {}),
+  }
+}
+
 /**
  * Edit one of the signed-in teacher's own banked questions. Updates the stem /
  * marking guide / marks and re-enters review (clears the old verdict so Qix
@@ -330,13 +342,8 @@ export async function editMyBankQuestion(id, edits, row) {
   if (typeof edits.explanation === 'string') question.explanation = edits.explanation
   if (edits.marks != null && Number.isFinite(Number(edits.marks))) question.marks = Number(edits.marks)
   await updateDoc(doc(db, 'questionBank', id), {
-    data: JSON.stringify(question),
-    preview: bankPreview(question),
+    ...contentFieldsOf(question, row),
     marks: Number(question.marks) || row?.marks || 1,
-    fingerprint: questionFingerprint(question),
-    captureKey: questionCaptureKey(question),
-    simhashTokens: questionTokens(question),
-    keywords: extractKeywords(question, row || {}),
     version: (Number(row?.version) || 1) + 1,
     reviewStatus: REVIEW_STATUS.PENDING_REVIEW,
     masterEligible: false,

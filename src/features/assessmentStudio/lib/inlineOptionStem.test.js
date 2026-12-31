@@ -95,6 +95,17 @@ const untouched = sanitizeQuestionStem(clean)
 assert.equal(untouched.status, STEM_SANITIZE.CLEAN)
 assert.equal(untouched.question, clean)
 
+// Fractions, as the studio stores them, in the question and in the typed choices.
+const half = (num, den) => ({ type: 'mathFraction', attrs: { whole: '', num: String(num), den: String(den) } })
+const say = (text) => ({ type: 'text', text })
+const line = (...content) => JSON.stringify({ type: 'doc', content: [{ type: 'paragraph', content }] })
+const fractions = sanitizeQuestionStem({
+  text: line(say('Which fraction is the same as '), half(2, 4), say(' ? A. '), half(1, 4), say(' B. '), half(1, 2), say(' C. '), half(3, 4)),
+  options: ['1/4', '1/2', '3/4'],
+})
+assert.equal(fractions.status, STEM_SANITIZE.REMOVED)
+assert.equal(fractions.text, line(say('Which fraction is the same as '), half(2, 4), say(' ?')))
+
 /* ── HTML stems ──────────────────────────────────────────────────────────── */
 
 const html = sanitizeQuestionStem({

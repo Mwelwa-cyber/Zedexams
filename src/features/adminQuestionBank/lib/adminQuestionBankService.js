@@ -9,10 +9,10 @@
 import {
   collection, query, where, limit, getDocs, doc, getDoc, updateDoc,
   serverTimestamp, increment, orderBy, startAfter, documentId,
-  getCountFromServer, writeBatch,
+  getCountFromServer, writeBatch, runTransaction, deleteField,
 } from 'firebase/firestore'
 import { db } from '../../../firebase/config'
-import { parseBankQuestion, bumpQuestionUsage } from '../../../utils/questionBankService'
+import { parseBankQuestion, bumpQuestionUsage, contentFieldsOf } from '../../../utils/questionBankService'
 import { seenOrThrow } from '../../../shared/utils/liveRead.js'
 import { bankPreview, REVIEW_STATUS } from '../../../utils/questionBankCore.js'
 import { extractRichTextPlain } from '../../../utils/quizRichText.js'
@@ -326,4 +326,54 @@ export async function clearReviewQueue({ adminUid, onProgress = () => {}, should
     report()
   }
   return { ...tally, stopped: false }
+}
+
+/**
+ * Save a question's words without the choices that were typed after them, on it
+ * and its copies. Its choices, answer, topic and place stay, so a question
+ * teachers use now stays shared. What the words were is kept on the row.
+ * A row that has changed since it was looked up is left alone.
+ *
+ * @param {{ids: string[], before: string, after: string}} found  one entry of findTypedTwice()
+ * @returns {string[]} the ids that were saved
+ */
+export function takeOutTypedChoices({ ids, before, after }) {
+  return changeWords(ids, (row, question) => {
+    if (question.text !== before) return null
+    const { textJSON, ...rest } = question
+    return {
+      question: { ...rest, text: after },
+      // As text: a document can hold lists inside lists, which Firestore refuses.
+      wordsBefore: JSON.stringify({ text: before, ...(textJSON === undefined ? {} : { textJSON }) }),
+    }
+  })
+}
+
+/** Put the words back as they were. Returns the ids that were put back. */
+export function putTypedChoicesBack({ ids, after }) {
+  return changeWords(ids, (row, question) => (
+    question.text === after && typeof row.wordsBefore === 'string'
+      ? { question: { ...question, ...JSON.parse(row.wordsBefore) }, wordsBefore: deleteField() }
+      : null
+  ))
+}
+
+/** One transaction for all of them: a question and its copies change together or not at all. */
+function changeWords(ids, change) {
+  return runTransaction(db, async (tx) => {
+    const refs = ids.map(id => doc(db, 'questionBank', id))
+    const snaps = await Promise.all(refs.map(ref => tx.get(ref)))
+    const done = []
+    snaps.forEach((snap, i) => {
+      const row = snap.exists() ? snap.data() : null
+      const question = row && parseBankQuestion(row)
+      const next = question && change(row, question)
+      if (!next) return
+      tx.update(refs[i], {
+        ...contentFieldsOf(next.question, row), wordsBefore: next.wordsBefore, updatedAt: serverTimestamp(),
+      })
+      done.push(ids[i])
+    })
+    return done
+  })
 }

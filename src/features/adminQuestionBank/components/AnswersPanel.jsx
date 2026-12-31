@@ -10,7 +10,7 @@ import { changeAnswer, changedAnswers, checkAnswers, planAnswers, undoAnswer } f
 import { answerKind, canEditAsPlainText, markedChoice, plainTextInShapeOf } from '../lib/reviewQueueCore'
 import { extractRichTextPlain } from '../../../utils/quizRichText.js'
 import AnswerEditor from './AnswerEditor'
-import BankQuestionView from './BankQuestionView'
+import BankQuestionView from '../../../curriculum/diagrams/BankQuestionView'
 import useBankQuestion from './useBankQuestion'
 
 const n = v => (Number(v) || 0).toLocaleString()

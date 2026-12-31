@@ -7,6 +7,10 @@
  *   {action: 'putAway', run, groups}      groups: lists of ids from a plan
  *   {action: 'choose', run, ids, right}   the question with the right answer
  *   {action: 'undo', run}                 puts a clean-up back
+ *   {action: 'typedTwice'}                questions whose choices are typed in their words
+ *                                         as well (stemChoicesCore.js). Writes nothing.
+ *   {action: 'known'}                     which questions the bank holds, by fingerprint,
+ *                                         for the import page. Writes nothing.
  *
  * `run` is one press of a button, made up by the page, so a clean-up sent in
  * several calls is one thing to undo. Each group is read again and worked out
@@ -14,7 +18,9 @@
  * that changed since the plan is left alone.
  */
 
+const {eachAtOnce} = require("../questionBankImages/sharedParts");
 const core = require("./tidyCore");
+const {withoutTypedChoices} = require("./stemChoicesCore");
 const rowsOf = require("./bankRows");
 const {BadRequest, idsOf, runOf, readAll, eachOf, settleGroup, remember} = rowsOf;
 
@@ -45,6 +51,58 @@ async function plan({bank, documentId}) {
   };
 }
 
+const parse = (data) => {
+  try {
+    return JSON.parse(data);
+  } catch {
+    return null;
+  }
+};
+
+/**
+ * Bank questions whose choices are typed twice, each with its words as they are
+ * and as they would be, and the published quizzes that show the same fault. A
+ * quiz holds its own copy, so it is only named here.
+ * @returns {{found: {id, ids: string[], shared: boolean, before: string, after: string}[], quizzes: {id, title, numbers: number[]}[]}}
+ */
+async function typedTwice({db, bank, documentId}) {
+  const read = (query) => readAll(query, documentId, ["data", "masterEligible"]);
+  const [waiting, shared, quizzes] = await Promise.all([
+    read(bank.where("reviewStatus", "in", [...core.WAITING])), read(bank.where("masterEligible", "==", true)),
+    readAll(db.collection("quizzes").where("isPublished", "==", true), documentId, ["title"]),
+  ]);
+  const groups = new Map();
+  for (const row of new Map([...shared, ...waiting].map((r) => [r.id, r])).values()) {
+    const question = parse(row.data);
+    const after = withoutTypedChoices(question);
+    if (!after) continue;
+    const key = JSON.stringify([question.text, question.options, question.correctAnswer, question.imageUrl || "", question.passage || null]);
+    const same = groups.get(key) || {id: row.id, ids: [], shared: false, before: question.text, after};
+    same.ids.push(row.id);
+    if (row.masterEligible === true) Object.assign(same, {id: same.shared ? same.id : row.id, shared: true});
+    groups.set(key, same);
+  }
+  const named = await eachAtOnce(quizzes, async ({id, title}) => {
+    const {docs} = await db.collection("quizzes").doc(id).collection("questions").select("text", "textJSON", "options", "optionMedia", "order").get();
+    const list = docs.map((d) => d.data()).sort((a, b) => (Number(a.order) || 0) - (Number(b.order) || 0));
+    // As the quiz page reads it: `textJSON` first.
+    const twice = (q) => withoutTypedChoices({...q, text: q.textJSON ? JSON.stringify(q.textJSON) : q.text});
+    return {id, title: title || "", numbers: list.flatMap((q, i) => (twice(q) ? [i + 1] : []))};
+  });
+  return {
+    found: [...groups.values()].sort((a, b) => Number(b.shared) - Number(a.shared) || (a.id < b.id ? -1 : 1)),
+    quizzes: named.filter((quiz) => quiz.numbers.length),
+  };
+}
+
+/** Only what the import page compares with: a whole row carries 1,536 numbers nothing there uses. */
+async function known({bank, documentId}) {
+  const rows = await readAll(bank, documentId, ["fingerprint", "ownerId", "masterEligible", "reviewStatus"]);
+  return {rows: rows.filter((r) => r.fingerprint).map((r) => ({
+    id: r.id, fingerprint: r.fingerprint, ownerId: r.ownerId || "", masterEligible: r.masterEligible === true, reviewStatus: r.reviewStatus || "",
+  }))};
+}
+
 /**
  * @param {{db, uid: string, data: object, documentId, serverTimestamp, deleteField, increment}} deps
  *   everything outside is passed in, so a plain-node test drives it
@@ -53,6 +111,8 @@ async function tidyQuestionBank({db, uid, data, documentId, serverTimestamp, del
   const bank = db.collection("questionBank");
   const {action} = data || {};
   if (action === "plan") return plan({bank, documentId});
+  if (action === "typedTwice") return typedTwice({db, bank, documentId});
+  if (action === "known") return known({bank, documentId});
 
   const run = runOf(data && data.run);
   const stamp = {run, uid, serverTimestamp};

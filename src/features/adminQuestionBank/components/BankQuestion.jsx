@@ -7,7 +7,7 @@ import { isAnswerMissing } from '../../../utils/quizValidation.js'
 import { changeAnswer, undoAnswer } from '../lib/bankAnswersService'
 import { answerKind, withSavedAnswer } from '../lib/reviewQueueCore'
 import AnswerEditor from './AnswerEditor'
-import BankQuestionView from './BankQuestionView'
+import BankQuestionView from '../../../curriculum/diagrams/BankQuestionView'
 
 const words = value => {
   try { return extractRichTextPlain(value) } catch { return String(value || '') }

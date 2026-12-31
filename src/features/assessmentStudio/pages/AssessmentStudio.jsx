@@ -3346,7 +3346,7 @@ function AssessmentStudioPaper({ onAdopt }) {
         const saved = serializeQuizSections(sections, parts)
         captureQuestionsToBank(
           currentUser.uid,
-          withSharedParts(saved.questions, saved.passages),
+          withSharedParts(sanitizePaperStems(saved.questions).questions, saved.passages),
           { subject: form.subject, grade: form.grade, topic: form.topic },
           'assessment_studio',
           {

@@ -18,7 +18,7 @@ const row = (q, over = {}) => ({
 const dup = (q, of, over) => row(q, {reviewStatus: "duplicate", duplicateOf: of, similarity: 1, ...over});
 const shared = (q, over) => row(q, {reviewStatus: "approved", masterEligible: true, ...over});
 
-function fakeDb(bank) {
+function fakeDb(bank, quizzes = {}) {
   const rows = new Map(Object.entries(bank));
   const control = {};
   const get = (o, p) => p.split(".").reduce((v, k) => (v == null ? v : v[k]), o);
@@ -35,9 +35,16 @@ function fakeDb(bank) {
     get: async () => ({docs: [...rows.keys()].sort().filter((id) => (!after || id > after) && filters.every(([f, op, v]) =>
       (op === "in" ? v.includes(get(rows.get(id), f)) : get(rows.get(id), f) === v))).slice(0, max).map(snap)}),
   });
+  const listOf = (entries, doc) => {
+    const all = {get: async () => ({docs: entries.map(([id, v]) => ({id, data: () => v}))}), doc};
+    for (const f of ["where", "select", "orderBy", "limit"]) all[f] = () => all;
+    return all;
+  };
   return {
     rows, control, before: null,
-    collection: () => ({...query(), doc: (id) => ({id})}),
+    collection: (name) => (name === "quizzes" ? listOf(Object.entries(quizzes).map(([id, {title}]) => [id, {title}]), (id) => ({
+      collection: () => listOf(quizzes[id].questions.map((q, i) => [`q${i}`, q])),
+    })) : {...query(), doc: (id) => ({id})}),
     doc: () => ({get: async () => ({data: () => control}), set: async ({tidy}) => {
       if (tidy === DELETE) delete control.tidy;
       else control.tidy = {...tidy, count: typeof tidy.count === "object" ? control.tidy.count + tidy.count.add : tidy.count};
@@ -193,6 +200,29 @@ const tests = {
     assert.deepEqual(await ask(db, {action: "choose", run: RUN, ids: ["s", "w"], right: "s"}), {putAway: 1});
     assert.deepEqual([db.rows.get("s"), state(db, "w")], [bank.s, ["merged", "s"]]);
     assert.deepEqual(await ask(db, {action: "choose", run: RUN, ids: ["s", "w"], right: "w"}), {putAway: 0});
+  },
+
+  "questions with their choices typed twice are found, the shared ones first, and nothing is written": async () => {
+    const twice = {...mcq, text: "Which nutrient repairs tissues? A. Proteins B. Fats"};
+    const doc = (t) => ({type: "doc", content: [{type: "paragraph", content: [{type: "text", text: t}]}]});
+    const db = fakeDb(
+        {a: row(twice), b: row(twice), c: shared(twice), d: row({...twice, correctAnswer: 1}), e: row(mcq), f: {...row(twice), reviewStatus: "merged"}, g: {...row(mcq), data: "not json"}},
+        {one: {title: "Food", questions: [{...mcq, order: 2}, {...twice, order: 1}, {...twice, order: 3, text: "", textJSON: doc(JSON.stringify(doc(twice.text)))}]}, two: {title: "Fine", questions: [mcq]}},
+    );
+    const before = JSON.stringify([...db.rows]);
+    const out = await ask(db, {action: "typedTwice"});
+    assert.deepEqual(out.found.map((x) => [x.id, x.ids, x.shared]), [["c", ["c", "a", "b"], true], ["d", ["d"], false]]);
+    assert.deepEqual([out.found[0].before, out.found[0].after], [twice.text, mcq.text]);
+    assert.deepEqual(out.quizzes, [{id: "one", title: "Food", numbers: [1, 3]}]);
+    assert.equal(JSON.stringify([...db.rows]), before);
+  },
+
+  "the import page is told what the bank holds, and no more": async () => {
+    const db = fakeDb({a: shared(mcq, {fingerprint: "f1", embedding: [1, 2]}), b: row(mcq, {fingerprint: "f2"}), old: row(mcq)});
+    assert.deepEqual(await ask(db, {action: "known"}), {rows: [
+      {id: "a", fingerprint: "f1", ownerId: "t", masterEligible: true, reviewStatus: "approved"},
+      {id: "b", fingerprint: "f2", ownerId: "t", masterEligible: false, reviewStatus: "needs_admin"},
+    ]});
   },
 
   "a group that could not be saved is counted, and the rest goes on": async () => {

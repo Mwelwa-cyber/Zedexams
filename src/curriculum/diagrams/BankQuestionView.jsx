@@ -1,11 +1,11 @@
-import RichContent from '../../../editor/RichContent'
-import DiagramSvg from '../../../curriculum/diagrams/DiagramSvg'
-import BankSharedPart from '../../../curriculum/diagrams/BankSharedPart'
-import ExtraQuestionImages from '../../../shared/components/ExtraQuestionImages'
-import ZoomableImage from '../../../shared/components/ZoomableImage'
-import { optionLabel } from '../../../utils/mcqChoices'
-import { resolveQuestionFigure } from '../../../utils/questionFigure'
-import { isAnswerMissing } from '../../../utils/quizValidation.js'
+import RichContent from '../../editor/RichContent'
+import DiagramSvg from './DiagramSvg'
+import BankSharedPart from './BankSharedPart'
+import ExtraQuestionImages from '../../shared/components/ExtraQuestionImages'
+import ZoomableImage from '../../shared/components/ZoomableImage'
+import { optionLabel } from '../../utils/mcqChoices'
+import { resolveQuestionFigure } from '../../utils/questionFigure'
+import { isAnswerMissing } from '../../utils/quizValidation.js'
 
 function OptionPicture({ media, letter }) {
   if (media?.diagram) {

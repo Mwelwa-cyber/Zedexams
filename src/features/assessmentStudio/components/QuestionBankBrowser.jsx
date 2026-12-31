@@ -52,7 +52,7 @@ import { createSearchCacheKey } from '../../../utils/cache/cacheKeys.js'
 import { topicWithGrade } from '../../../utils/topicGrade'
 import DiagramSvg from '../../../curriculum/diagrams/DiagramSvg'
 import ActionMenu from '../../../shared/components/ActionMenu'
-import BankSharedPart from '../../../curriculum/diagrams/BankSharedPart'
+import BankQuestionView from '../../../curriculum/diagrams/BankQuestionView'
 import ConfirmDialog from '../../../shared/components/ConfirmDialog'
 import Skeleton from '../../../shared/components/Skeleton'
 import { useStudioDialog } from '../../../shared/hooks/useStudioDialog'
@@ -73,16 +73,6 @@ export const EMPTY_BANK_FILTERS = {
 
 function plain(value) {
   try { return extractRichTextPlain(value) } catch { return String(value || '') }
-}
-
-function answerText(question) {
-  if (!question) return '—'
-  const correct = question.correctAnswer
-  if (Array.isArray(question.options) && typeof correct === 'number' && question.options[correct] != null) {
-    return plain(question.options[correct])
-  }
-  if (correct != null && correct !== '') return plain(String(correct))
-  return question.answer ? plain(question.answer) : '—'
 }
 
 /**
@@ -220,37 +210,7 @@ function PreviewModal({ row, onClose, onUse, useLabel }) {
           <h2 className="text-lg font-black text-gray-800 m-0">Question preview</h2>
           <button onClick={onClose} className="grid h-11 w-11 -mt-2 -mr-2 shrink-0 place-items-center text-gray-500 text-xl" aria-label="Close preview">✕</button>
         </div>
-        <BankSharedPart part={question?.passage} />
-        {question?.imageDiagram?.libraryKey ? (
-          <div className="bg-white rounded-xl border theme-border p-3 flex justify-center">
-            <DiagramSvg
-              libraryKey={question.imageDiagram.libraryKey}
-              params={question.imageDiagram.params}
-              color="#1c1612"
-              alt={question.diagramText || 'Question diagram'}
-              className="w-full max-w-xs [&_svg]:w-full [&_svg]:h-auto"
-            />
-          </div>
-        ) : question?.imageUrl ? (
-          <img src={question.imageUrl} alt="" className="w-full rounded-xl border theme-border" />
-        ) : null}
-        <p className="text-sm text-gray-800 font-bold">{plain(question?.text)}</p>
-        {Array.isArray(question?.options) && question.options.length > 0 && (
-          <ul className="space-y-1 list-none p-0 m-0">
-            {question.options.map((option, i) => (
-              <li
-                key={i}
-                className={`text-sm px-3 py-1.5 rounded-lg border ${question.correctAnswer === i ? 'bg-green-50 border-green-200 font-bold' : 'theme-border'}`}
-              >
-                {String.fromCharCode(65 + i)}. {plain(option)}
-              </li>
-            ))}
-          </ul>
-        )}
-        <div className="text-sm"><span className="font-black">Answer:</span> {answerText(question)}</div>
-        {question?.explanation && (
-          <div className="text-sm text-gray-600"><span className="font-black">Marking guide:</span> {plain(question.explanation)}</div>
-        )}
+        <BankQuestionView question={question} fallbackText={row.preview} />
         <div className="flex gap-1.5 flex-wrap text-[11px] text-gray-500 pt-2 border-t theme-border">
           {row.grade && <span>Grade {row.grade}</span>}
           {row.subject && <span>· {row.subject}</span>}
