@@ -5,6 +5,42 @@ on every push to `main`. Newest entries at the top.
 
 ## Unreleased
 
+## 2026-12-31
+
+### Added
+
+- Blop stands on the phone's first screen too (#3495)
+
+### Changed
+
+- AI test papers: multiple choice is always 1 mark, and up to 60 questions for Grades 5 to 7 (#3522)
+- Question bank: a question keeps the map or passage it shares with others (#3521)
+- Question bank: pictures open again, and new copies keep their key (#3520)
+- Guided lessons: every step fits on one screen, nothing hiding below (#3514)
+- Question review: topics from the old and new syllabus (#3519)
+- Puff guides teachers: a spoken welcome, and help with every page (#3513)
+- Teacher studios: keep work, letters on shared pictures, and small wrong turns (#3518)
+- Question review: clear the extra copies in one go, with undo (#3517)
+- Question bank: each question is added once, and an edit updates its own row (#3516)
+- AI papers: no bonus marks, answers spread over A to D, letters on pictures once (#3515)
+- Blop welcomes a new learner, and can say their first name (#3512)
+- Planning studios: schemes, forecasts, lesson plans and class lists (#3511)
+- AI test papers: whole questions, real fractions, answers in the key (#3510)
+- Guided lessons: a Lessons tab beside Notes, taught by Blop, Puff and Zing (#3509)
+- SBA papers: pictures that don't print the answers, and small sheet faults (#3508)
+- Class register: print the class's own teacher (#3507)
+- Record of work: print only what was taught (#3506)
+- SBA papers: one standard sheet, with the marks right and no answers printed (#3505)
+- Diagrams: draw the digestive system the right way round (#3504)
+- Assessment Studio: give the AI room to finish a paper (#3503)
+- Learners: a Text size setting for every page, and two-finger zoom in the app (#3502)
+- Zing asks before a learner leaves a quiz, with a small buzz (#3499)
+- Fruits note: new fruit bowl picture, a little smaller (#3500)
+- Learner Home on phones: a clearer plan, pictures in Holiday revision, and Zing reacts (#3498)
+- Notes: Puff speaks in a bubble, and boxes that stand together share one Puff (#3497)
+- Kalimba up and Kalimba down for right and wrong answers (#3496)
+- Zing in the race, daily challenge and quiz games, Blop in the reminders (#3494)
+
 ## 2026-12-30
 
 ### Added
