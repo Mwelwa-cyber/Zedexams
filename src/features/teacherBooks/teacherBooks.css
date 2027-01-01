@@ -61,6 +61,17 @@
 .tbk-continue-words > .tbk-btn { margin-top: 12px; border: 0; color: var(--zt-on-accent); }
 .tbk-continue-words > .tbk-progress { height: 6px; width: min(320px, 100%); margin-top: 8px; border-radius: 9px; background: rgba(255, 255, 255, .22); overflow: hidden; }
 .tbk-progress i { display: block; height: 100%; border-radius: 9px; background: var(--zt-accent-on-dark); }
+/* The second and third book to go on with: smaller cards, side by side under the first. */
+.tbk-recent { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.tbk-recent > .tbk-continue:first-child { grid-column: 1 / -1; }
+.tbk-continue.is-small { grid-template-columns: minmax(0, 1fr) 150px; border-radius: 16px; }
+.tbk-continue.is-small .tbk-pic { min-height: 0; }
+.tbk-continue.is-small .tbk-continue-words { padding: 16px 18px; gap: 4px; }
+.tbk-continue.is-small .tbk-continue-words > strong { font-size: 19px; }
+.tbk-continue.is-small .tbk-continue-words > .tbk-btn { margin-top: 8px; }
+/* A workbook's cover is upright: it stands in the card, on the dark ground. */
+.tbk-continue.is-workbook .tbk-pic { width: 110px; height: auto; min-height: 0; margin: 18px 18px 18px auto; align-self: center; aspect-ratio: 480 / 681; }
+.tbk-continue.is-workbook .tbk-pic img { object-fit: contain; }
 .tbk > h2.tbk-title { font-size: 23px; margin: 30px 0 14px; }
 .tbk > h2.tbk-title:first-child { margin-top: 0; }
 .tbk-shelf { display: grid; gap: 28px; }
@@ -368,6 +379,13 @@
   .tbk-continue-words { padding: 18px 18px 20px; }
   .tbk-continue-words > strong { font-size: 25px; }
   .tbk-continue-words > .tbk-btn { width: 100%; }
+  .tbk-recent { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  /* A small card on a phone: words beside a small picture, no bar. */
+  .tbk-continue.is-small { grid-template-columns: minmax(0, 1fr) 96px; }
+  .tbk-continue.is-small .tbk-pic { order: 0; aspect-ratio: auto; }
+  .tbk-continue.is-small .tbk-progress { display: none; }
+  .tbk-continue.is-small .tbk-continue-words > strong { font-size: 17px; }
+  .tbk-continue.is-workbook .tbk-pic { order: 0; width: 78px; margin: 14px 14px 14px auto; aspect-ratio: 480 / 681; }
   .tbk-shelf-set { padding: 14px; }
   .tbk-shelf-book { grid-template-columns: 116px minmax(0, 1fr); gap: 16px; }
   /* Two workbooks side by side: the cover on top, one button. Printing is one tap further, on the workbook. */

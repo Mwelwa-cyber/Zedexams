@@ -33,6 +33,7 @@ vi.mock('../../utils/saveBlob', () => disk)
 
 import { paywall } from '../../engines/payment-engine/paywall'
 import { BooksShelf } from './index'
+import { writePlace } from './lib/bookCore'
 import BookPage from './pages/BookPage'
 import BookReaderPage from './pages/BookReaderPage'
 import BookSearchPage from './pages/BookSearchPage'
@@ -426,6 +427,22 @@ describe('the workbooks', () => {
     expect(asked()).not.toContain(0)
     expect(asked()).not.toContain(22)
     expect(api.fetchPage.mock.calls.every((c) => !c[3])).toBe(true)
+  })
+
+  it('are gone on with from the shelf too, beside the book, newest first', async () => {
+    const uid = account.currentUser.uid
+    writePlace(uid, 'made-up', 17)
+    writePlace(uid, 'made-up-work', 12)
+    api.fetchShelf.mockResolvedValue({ books: [onShelf(true), card], forAdminsOnly: false })
+    api.fetchContents.mockImplementation(async (id) => (id === 'made-up-work' ? workbook('pro') : contents(true)))
+    open(HOME)
+    expect(await screen.findByText('Open page 12')).toBeTruthy()
+    expect(await screen.findByText('Open page 17')).toBeTruthy()
+    const cards = [...document.querySelectorAll('.tbk-continue')]
+    expect(cards.map((c) => c.classList.contains('is-small'))).toEqual([false, true])
+    expect(cards[0]).toHaveTextContent('Continue reading')
+    fireEvent.click(cards[1])
+    expect(where).toBe(`${HOME}/made-up/read?page=17`)
   })
 
   it('offer the kept page beside it, and looking at the cover does not lose it', async () => {

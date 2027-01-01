@@ -199,6 +199,15 @@ ok('no page is ever wider or taller than its place, on any screen', () => {
     }
   }
 })
+ok('the last three books opened are kept, newest first, one reader apart from another', () => {
+  const kept = new Map()
+  const store = { getItem: (k) => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, v) }
+  for (const id of ['a', 'b', 'c', 'a', 'd']) core.writePlace('u1', id, 5, store)
+  assert.deepEqual(core.readRecent('u1', store), ['d', 'a', 'c'])
+  assert.deepEqual(core.readRecent('u2', store), [])
+  kept.set('zedexams:book-recent:u3', 'not a list')
+  assert.deepEqual(core.readRecent('u3', store), [])
+})
 ok('the place is kept for one reader and one book', () => {
   const kept = new Map()
   const storage = { getItem: (k) => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, v) }
