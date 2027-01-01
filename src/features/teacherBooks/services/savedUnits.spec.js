@@ -37,12 +37,15 @@ function fakeCaches() {
 const unit = (n, from, to) => ({ n, title: `Example ${n}`, topic: 1, from, to })
 const book = { id: 'made-up', title: 'An example book', pages: 40, whole: true, units: [unit(1, 3, 14), unit(2, 15, 25), unit(3, 26, 39)] }
 const later = () => Date.now() + 30 * 24 * 60 * 60 * 1000
+// A page as the real fetch gives it. jsdom's own Blob cannot go into Node's Response
+// (it has no stream()), so the test makes its pages through Response, as a browser does.
+const pageBlob = (page) => new Response(`page ${page}`, { headers: { 'Content-Type': 'image/webp' } }).blob()
 
 beforeEach(() => {
   globalThis.caches = fakeCaches()
   localStorage.clear()
   api.fetchPage.mockReset()
-  api.fetchPage.mockImplementation(async (_id, page) => new Blob([`page ${page}`], { type: 'image/webp' }))
+  api.fetchPage.mockImplementation(async (_id, page) => pageBlob(page))
 })
 
 describe('units saved on this phone', () => {
@@ -102,7 +105,7 @@ describe('units saved on this phone', () => {
   it('are saved whole or not at all', async () => {
     api.fetchPage.mockImplementation(async (_id, page) => {
       if (page === 20) throw Object.assign(new Error('offline'), { name: 'TypeError' })
-      return new Blob([`page ${page}`], { type: 'image/webp' })
+      return pageBlob(page)
     })
     await expect(saveUnit({ uid: 'u1', book, unit: book.units[1], planEndsAt: later() })).rejects.toThrow('offline')
     expect(await savedUnitsOf('u1', 'made-up')).toEqual([])
