@@ -117,7 +117,7 @@ export default function BookPage() {
         <div>
           <h1 className="tbk-title">{book.title}</h1>
           <p className="tbk-muted">
-            Learner’s Book with answers and notes for the teacher. {book.units.length} units in {book.topics.length} topics.
+            {book.about || 'Learner’s Book with answers and notes for the teacher.'} {book.units.length} units in {book.topics.length} topics.
             {book.whole ? null : <b> {freeText} {book.freeUnits === 1 ? 'is' : 'are'} free to read. The other {book.units.length - book.freeUnits} come with Pro.</b>}
           </p>
           <div className="tbk-acts is-beside">

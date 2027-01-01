@@ -157,6 +157,7 @@ function createTeacherBooksHandler({
           shelf.push({
             id: entry.id, title: book.title, pages: book.pages, units: book.units.length,
             freeUnits: entry.freeUnits, whole: standing.whole,
+            ...(core.aboutOf(book) ? {about: core.aboutOf(book)} : {}),
           });
         }
         return res.status(200).json({books: shelf, forAdminsOnly: standing.who === "admin" && !(await readSwitch())});

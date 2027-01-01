@@ -41,7 +41,8 @@
   display: inline-flex; align-items: center; gap: 4px; width: fit-content; margin-top: 8px; padding: 3px 9px;
   border-radius: 99px; background: var(--tbk-tint); color: var(--zt-accent-text); font-size: 13px; font-weight: 700; line-height: 1.3;
 }
-.tbk-tag.is-free { background: #E4F3EA; color: #17683C; }
+/* Green for free, mixed with the theme's own card and text, so it is soft in Night too. */
+.tbk-tag.is-free { background: color-mix(in srgb, #2FA864 16%, var(--zt-card)); color: color-mix(in srgb, #1F8A4C 60%, var(--zt-text)); }
 
 .tbk-pic { display: block; position: relative; overflow: hidden; background: color-mix(in srgb, var(--zt-text) 9%, var(--zt-card)); }
 .tbk-pic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
