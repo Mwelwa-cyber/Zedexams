@@ -248,6 +248,21 @@ export function readPlace(uid, bookId, storage = globalThis.localStorage) {
   } catch { return null }
 }
 
+/** The books and workbooks this reader opened last on this device, newest first. */
+export const RECENT_MAX = 3
+const recentKey = (uid) => `zedexams:book-recent:${uid}`
+
+export function readRecent(uid, storage = globalThis.localStorage) {
+  try {
+    const list = JSON.parse(storage.getItem(recentKey(uid)) || '[]')
+    return Array.isArray(list) ? list.filter((id) => typeof id === 'string').slice(0, RECENT_MAX) : []
+  } catch { return [] }
+}
+
 export function writePlace(uid, bookId, page, storage = globalThis.localStorage) {
-  try { storage.setItem(placeKey(uid, bookId), String(page)) } catch { /* storage full or shut: the book opens at the start */ }
+  try {
+    storage.setItem(placeKey(uid, bookId), String(page))
+    const recent = [bookId, ...readRecent(uid, storage).filter((id) => id !== bookId)].slice(0, RECENT_MAX)
+    storage.setItem(recentKey(uid), JSON.stringify(recent))
+  } catch { /* storage full or shut: the book opens at the start */ }
 }

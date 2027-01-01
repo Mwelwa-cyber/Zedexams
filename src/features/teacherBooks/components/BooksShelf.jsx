@@ -5,7 +5,7 @@ import { usePlatformSettings } from '../../../contexts/PlatformSettingsContext'
 import { BookOpen, Lock } from '../../../shared/components/icons'
 import { fillScreen, isTouch } from '../lib/fullScreen'
 import {
-  byClass, classOf, classesOf, freeUnitsText, headingAt, isLocked, isWorkbook, isWorksheets, lastPageOf, nameOf, pageFrom, readPath, readPlace, shelfOf, unitAt, unitsPath,
+  byClass, classOf, classesOf, freeUnitsText, headingAt, isLocked, isWorkbook, isWorksheets, lastPageOf, nameOf, numberOf, pageFrom, readPath, readPlace, readRecent, shelfOf, unitAt, unitsPath,
 } from '../lib/bookCore'
 import { useBook, useStanding } from '../hooks/useBook'
 import { fetchShelf } from '../services/bookApi'
@@ -13,7 +13,8 @@ import BookPicture from './BookPicture'
 import WorkbookShelf from './WorkbookShelf'
 import '../teacherBooks.css'
 
-function ContinueReading({ bookId, place }) {
+/** One book or workbook to go on with. `small`: the second and third, under the first. */
+function ContinueReading({ bookId, place, small = false }) {
   const { book } = useBook(bookId)
   const navigate = useNavigate()
   if (!book) return null
@@ -21,24 +22,27 @@ function ContinueReading({ bookId, place }) {
   const unit = unitAt(book, page)
   const last = lastPageOf(book, unit)
   const locked = isLocked(book, page)
+  const workbook = isWorkbook(book)
+  const shownPage = numberOf(book, page) || page
   const open = () => {
     if (isTouch() && !locked) fillScreen(true)
     navigate(readPath(bookId, page))
   }
   return (
-    <button type="button" className="tbk-continue" onClick={open}>
+    <button type="button" className={`tbk-continue${small ? ' is-small' : ''}${workbook ? ' is-workbook' : ''}`} onClick={open}>
       <span className="tbk-continue-words">
-        <span>Continue reading</span>
+        <span>{small ? book.title : 'Continue reading'}</span>
         <strong>{nameOf(unit)}</strong>
-        <span>{headingAt(book, page) === unit.title ? '' : `${headingAt(book, page)}, `}page {page}</span>
+        <span>{headingAt(book, page) === unit.title ? '' : `${headingAt(book, page)}, `}page {shownPage}</span>
         {locked ? <span>Your place is kept.</span> : null}
         <span className="tbk-progress"><i style={{ width: `${Math.round(((page - unit.from + 1) / (last - unit.from + 1)) * 100)}%` }} /></span>
         <span className="tbk-btn is-go">
           {locked ? <Lock size={18} aria-hidden="true" /> : <BookOpen size={18} aria-hidden="true" />}
-          {locked ? 'Upgrade to open it' : `Open page ${page}`}
+          {locked ? 'Upgrade to open it' : `Open page ${shownPage}`}
         </span>
       </span>
-      <BookPicture bookId={bookId} name={unit.n ? `unit-${unit.n}` : 'cover'} />
+      {/* A workbook has no unit pictures: its cover stands there. */}
+      <BookPicture bookId={bookId} name={unit.n && !workbook ? `unit-${unit.n}` : 'cover'} className={workbook ? 'is-cover is-workbook' : ''} />
     </button>
   )
 }
@@ -116,8 +120,12 @@ export default function BooksShelf({ children = null }) {
   }
   if (!state.books.length) return children
 
-  // Only a book is gone on with from here: a workbook is opened for one page or for printing.
-  const started = state.books.filter((b) => !isWorkbook(b)).map((b) => ({ id: b.id, place: readPlace(uid, b.id) })).find((b) => b.place)
+  // What was opened last on this device, books and workbooks, newest first. A device
+  // that kept only places (before the list was kept) goes on with its first book.
+  const onShelf = new Set(state.books.map((b) => b.id))
+  const recent = readRecent(uid).filter((id) => onShelf.has(id) && readPlace(uid, id))
+  const started = (recent.length ? recent : state.books.filter((b) => !isWorkbook(b) && readPlace(uid, b.id)).slice(0, 1).map((b) => b.id))
+    .map((id) => ({ id, place: readPlace(uid, id) }))
   // A grade or class picked above the shelf. It is kept in the address, and replaces it (a filter, not a new page).
   const classes = classesOf(state.books)
   const picked = classes.includes(params.get('class')) ? params.get('class') : ''
@@ -133,7 +141,11 @@ export default function BooksShelf({ children = null }) {
       {state.forAdminsOnly ? (
         <p className="tbk-note" role="note">Only admins see these books for now. Teachers see that books are coming soon, until Books open to teachers is turned on in Settings.</p>
       ) : null}
-      {started ? <ContinueReading bookId={started.id} place={started.place} /> : null}
+      {started.length ? (
+        <div className="tbk-recent">
+          {started.map((b, i) => <ContinueReading key={b.id} bookId={b.id} place={b.place} small={i > 0} />)}
+        </div>
+      ) : null}
       <h2 className="tbk-title">Your books</h2>
       {classes.length > 1 ? (
         <div className="tbk-topics tbk-classes" role="group" aria-label="Show the books for">
