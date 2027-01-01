@@ -187,6 +187,23 @@
   border: 2px dashed var(--zt-line); border-radius: 18px; color: var(--zt-text-muted);
 }
 
+/* ── Read without data: units saved on this phone ─────────────────── */
+.tbk-offline { width: min(620px, 100%); margin-top: 18px; background: var(--zt-card); border: 1px solid var(--zt-line); border-radius: 14px; }
+.tbk-offline > summary { display: flex; align-items: center; gap: 10px; min-height: 50px; padding: 0 16px; font-weight: 700; cursor: pointer; list-style: none; }
+.tbk-offline > summary::-webkit-details-marker { display: none; }
+.tbk-offline > summary small { margin-inline-start: auto; color: var(--zt-accent-text); font-size: 14px; }
+.tbk-offline > p { padding: 0 16px; font-size: 15px; }
+.tbk-offline-list { margin: 10px 0 0; padding: 0 8px 8px; list-style: none; }
+.tbk-offline-list li { display: flex; align-items: center; gap: 12px; padding: 8px; border-top: 1px solid var(--zt-line); }
+.tbk-offline-name { flex: 1; min-width: 0; }
+.tbk-offline-name b { display: block; line-height: 1.3; font-weight: 600; }
+.tbk-offline-name small { display: block; margin-top: 2px; font-size: 14px; color: var(--zt-text-muted); }
+.tbk-offline-name small.is-bad { color: var(--zt-text); font-weight: 600; }
+.tbk-offline-list .tbk-btn { flex: none; min-width: 92px; }
+.tbk-offline-list .tbk-btn:disabled { opacity: .5; cursor: default; }
+.tbk-saved-here { margin-top: 18px; }
+.tbk-saved-here h2 { font-size: 19px; margin-bottom: 4px; }
+
 /* ── A book's units ─────────────────────────────────────────────────── */
 .tbk-back { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; font-weight: 600; color: var(--zt-accent-text); }
 .tbk-head { display: grid; grid-template-columns: 170px minmax(0, 1fr); gap: 28px; align-items: center; margin-top: 6px; }

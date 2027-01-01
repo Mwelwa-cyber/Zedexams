@@ -11,7 +11,9 @@ import Workbook from '../components/Workbook'
 import WorkbookPrint from '../components/WorkbookPrint'
 import WorkbookShelf from '../components/WorkbookShelf'
 import Worksheets from '../components/Worksheets'
+import SaveUnits from '../components/SaveUnits'
 import { useBook } from '../hooks/useBook'
+import { useSavedUnits } from '../hooks/useSavedUnits'
 import { fillScreen, isTouch } from '../lib/fullScreen'
 import {
   BOOKS_HOME, findPath, freeUnitsText, isLocked, isUnitLocked, isWorkbook, isWorksheets, nameOf, pageFrom, readPath, readPlace, unitAt, unitsPath,
@@ -28,6 +30,7 @@ export default function BookPage() {
   const navigate = useNavigate()
   const { currentUser } = useAuth()
   const { status, book, reload } = useBook(bookId)
+  const units = useSavedUnits(book)
   const back = useGoUp(BOOKS_HOME)
   const backToWorkbook = useGoUp(unitsPath(bookId))
   const [place] = useState(() => readPlace(currentUser?.uid || '', bookId))
@@ -132,7 +135,10 @@ export default function BookPage() {
       </button>
 
 
+      {book.offline ? <p className="tbk-note" role="note">There is no internet, so only the units saved on this phone open.</p> : null}
+
       <WorkbookShelf workbooks={book.workbooks || []} title="Workbooks for this book" />
+      <SaveUnits book={book} units={units} />
 
       <div className="tbk-topics" role="group" aria-label="Topics" ref={tabs}>
         {book.topics.map((t) => (
@@ -162,6 +168,7 @@ export default function BookPage() {
                     <b>{u.title.replace(/(\d) (?=\d)/g, '$1\u00a0')}</b>
                     <small>{u.to - u.from + 1} pages, with test and answers</small>
                     {book.whole ? null : locked ? <ProTag /> : <span className="tbk-tag is-free">Free</span>}
+                    {units.saved.includes(u.n) ? <span className="tbk-tag">Saved on this phone</span> : book.offline ? <span className="tbk-tag">Needs internet</span> : null}
                   </span>
                 </button>
               )
