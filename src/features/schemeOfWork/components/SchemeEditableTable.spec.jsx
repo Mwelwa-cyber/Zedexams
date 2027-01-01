@@ -7,8 +7,8 @@ const SCHEME = {
   header: { curriculum: 'cbc' },
   weeks: [1, 2, 3].map((week) => ({ week, topic: `Topic ${week}`, subtopic: '', specificCompetences: [], learningActivities: [], methods: [], tlAids: [] })),
 }
-function Table(props) {
-  const [scheme, setScheme] = useState(SCHEME)
+function Table({ start = SCHEME, ...props }) {
+  const [scheme, setScheme] = useState(start)
   return <SchemeEditableTable scheme={scheme} onChange={setScheme} {...props} />
 }
 const openWeeks = () => screen.getAllByRole('button', { expanded: true }).map((b) => b.textContent)
@@ -36,5 +36,32 @@ describe('SchemeEditableTable', () => {
     fireEvent.click(screen.getByRole('button', { name: /Add week/ }))
     expect(screen.getByLabelText('TOPIC')).toHaveValue('')
     screen.getAllByRole('textbox').forEach((box) => expect(box).toHaveAccessibleName())
+  })
+
+  it('switches a finished OBC scheme between its two looks, and back', () => {
+    const weeks = SCHEME.weeks.map((w) => ({ ...w, knowledge: [`k${w.week}`], skills: ['s'], values: ['v'] }))
+    render(<Table start={{ header: { curriculum: 'obc' }, weeks }} />)
+    expect(screen.getByRole('radio', { name: 'Standard' })).toBeChecked()
+    expect(screen.queryByLabelText(/CONTENT/)).toBeNull()
+    fireEvent.click(screen.getByRole('radio', { name: 'With Knowledge, Skills and Values' }))
+    expect(screen.getByLabelText('CONTENT: KNOWLEDGE (one per line)')).toHaveValue('k1')
+    expect(screen.queryByRole('status')).toBeNull()
+    fireEvent.click(screen.getByRole('radio', { name: 'Standard' }))
+    expect(screen.queryByLabelText(/CONTENT/)).toBeNull()
+  })
+
+  it('says so when a scheme has nothing under Content, and names the empty weeks', () => {
+    render(<Table start={{ ...SCHEME, header: { curriculum: 'obc', obcLayout: 'content' } }} />)
+    expect(screen.getByRole('status')).toHaveTextContent('no Knowledge, Skills or Values yet')
+    const box = screen.getByLabelText('CONTENT: KNOWLEDGE (one per line)')
+    fireEvent.change(box, { target: { value: 'Gradient\nGradient point form' } })
+    expect(box).toHaveValue('Gradient\nGradient point form')
+    expect(screen.getByRole('status')).toHaveTextContent('in weeks 1, 2, 3.')
+  })
+
+  it('offers a CBC scheme no second look', () => {
+    render(<Table start={{ ...SCHEME, header: { curriculum: 'cbc', obcLayout: 'content' } }} />)
+    expect(screen.queryByRole('radio')).toBeNull()
+    expect(screen.queryByLabelText(/CONTENT/)).toBeNull()
   })
 })

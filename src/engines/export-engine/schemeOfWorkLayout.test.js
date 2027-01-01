@@ -43,6 +43,34 @@ assert.ok(docXml.includes(`w:w="${CONTENT_WIDTH}"`), 'table is the full content 
 assert.match(docXml, /<w:cantSplit/, 'week rows do not split across pages')
 assert.ok(!docXml.includes('w:bullet'), 'no Symbol-font default bullets')
 
+// OBC: CONTENT is one heading over three columns, on a two-row head that repeats.
+{
+  const { buildSchemeOfWorkPrintableHtml } = await import('./schemeOfWorkToPdf.js')
+  const obc = (content, header) => ({ ...scheme, header: { ...scheme.header, curriculum: 'obc', obcLayout: 'content', ...header }, weeks: [{ ...scheme.weeks[0], ...content }] })
+  const filled = obc({ knowledge: ['Gradient point form'], skills: ['Calculation'], values: ['Accuracy'] })
+  const { docXml: xml } = await unzipDoc(buildOfficialSchemeOfWorkDocument(filled))
+  assert.equal((xml.match(/<w:tblHeader/g) || []).length, 2, 'obc: both heading rows repeat on every page')
+  assert.equal((xml.match(/<w:gridSpan w:val="3"/g) || []).length, 1, 'obc: CONTENT spans three columns')
+  assert.equal((xml.match(/<w:vMerge w:val="restart"/g) || []).length, 7, 'obc: the other seven headings cover both rows')
+  assert.equal((xml.match(/<w:gridCol /g) || []).length, 10, 'obc: ten columns')
+  const html = buildSchemeOfWorkPrintableHtml(filled)
+  assert.match(html, /<th colspan="3"[^>]*>CONTENT<\/th>/, 'obc pdf: CONTENT spans three columns')
+  assert.equal((html.match(/<col style/g) || []).length, 10, 'obc pdf: ten fixed widths')
+  for (const text of ['Gradient point form', 'KNOWLEDGE', 'SKILLS', 'VALUES']) {
+    assert.ok(xml.includes(text) && html.includes(text), `obc: ${text} is printed`)
+  }
+  // The plain layout, and the Content one with nothing in it yet: seven columns.
+  const content = { knowledge: ['Gradient point form'], skills: ['Calculation'], values: ['Accuracy'] }
+  for (const plain of [obc(content, { obcLayout: undefined }), obc(content, { obcLayout: 'plain' }), obc({})]) {
+    const { docXml: plainXml } = await unzipDoc(buildOfficialSchemeOfWorkDocument(plain))
+    const plainHtml = buildSchemeOfWorkPrintableHtml(plain)
+    assert.equal((plainXml.match(/<w:gridCol /g) || []).length, 7, 'plain obc: seven columns')
+    for (const out of [plainXml, plainHtml]) {
+      assert.ok(!/CONTENT|KNOWLEDGE|Gradient point form|colspan/.test(out), 'plain obc: nothing of Content is printed')
+    }
+  }
+}
+
 // The forecast and the record print on the same grid: fixed columns with real
 // widths on every cell, wide enough for "Wednesday" (about 17 mm at 9 pt).
 const { buildWeeklyForecastDocument } = await import('./weeklyForecastToDocx.js')

@@ -8,6 +8,7 @@ const assert = require("node:assert/strict");
 const {
   SYSTEM_PROMPT_CBC,
   SYSTEM_PROMPT_PREVIOUS,
+  pickSystemPrompt,
   buildUserPrompt,
   buildSchoolResourceLines,
 } = require("./schemeOfWorkPrompt");
@@ -48,6 +49,26 @@ test("CBC asks for a \"Class test on <subtopic>\" activity and keeps it out of t
   assert.match(user, /Class test on <the subtopic/);
   assert.match(user, /Keep the test out of expectedStandard/);
   assert.match(user, /"expectedStandard": string, .*never mention a class test/);
+});
+
+test("only the OBC layout with Content asks for knowledge, skills and values", () => {
+  const inputs = {...BASE, curriculum: "previous", obcLayout: "content"};
+  const system = pickSystemPrompt(inputs);
+  assert.match(system, /10-column format/);
+  assert.match(system, /SPECIFIC OUTCOMES, CONTENT \(KNOWLEDGE, SKILLS, VALUES\), METHODS/);
+  assert.match(system, /"Syllabus CONTENT"[^\n]*syllabus's own words/);
+  assert.equal(pickSystemPrompt({...BASE, obcLayout: "content"}), SYSTEM_PROMPT_CBC);
+  assert.equal(pickSystemPrompt({...BASE, curriculum: "previous"}), SYSTEM_PROMPT_PREVIOUS);
+  const withContent = buildUserPrompt(inputs);
+  const others = [
+    buildUserPrompt({...BASE, curriculum: "previous"}),
+    buildUserPrompt({...BASE, obcLayout: "content"}),
+  ];
+  for (const key of ["knowledge", "skills", "values"]) {
+    assert.ok(withContent.includes(`"${key}": [string, ...]`), `Content asks for ${key}`);
+    for (const other of others) assert.ok(!other.includes(`"${key}"`), `the others do not ask for ${key}`);
+  }
+  assert.ok(!/CONTENT|KNOWLEDGE|\n\n-/.test(SYSTEM_PROMPT_CBC + SYSTEM_PROMPT_PREVIOUS));
 });
 
 test("the school's resource level reaches the prompt with the lesson plan's own lines", () => {

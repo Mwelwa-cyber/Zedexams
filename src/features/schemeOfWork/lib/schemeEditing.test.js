@@ -11,6 +11,7 @@ import {
   deleteRow,
   splitRow,
   mergeRows,
+  setObcLayout,
   moveTopicToWeek,
 } from './schemeEditing.js'
 
@@ -94,6 +95,27 @@ console.log('mergeRows — combines two weeks into one')
   assert(m.weeks[0].topic === 'A', 'same topic stays singular')
   assert(m.weeks[0].subtopic === 'a1; a2', 'subtopics joined')
   assert(mergeRows(sample(), 2).weeks.length === 3, 'merging the last row is a no-op')
+}
+
+console.log('content columns — edited, split and merged on OBC; never added to CBC')
+{
+  const obc = { header: { curriculum: 'obc' }, weeks: [ { week: 1, topic: 'A', knowledge: ['k1'], skills: ['s1'], values: [] }, { week: 2, topic: 'A', knowledge: ['k1', 'k2'] } ] }
+  const edited = updateCell(obc, 0, 'values', 'Accuracy\n\nNeatness ')
+  assert(edited.weeks[0].values.join() === 'Accuracy,Neatness' && obc.weeks[0].values.length === 0, 'a box is saved as a list, the input untouched')
+  assert(splitRow(obc, 0).weeks[1].knowledge.join() === 'k1', 'split carries the content')
+  const merged = mergeRows(obc, 0).weeks[0]
+  assert(merged.knowledge.join() === 'k1,k2' && merged.skills.join() === 's1', 'merge joins the content')
+  const cbc = mergeRows(sample(), 0).weeks[0]
+  assert(!('knowledge' in cbc) && !('values' in cbc), 'a week without them is left without them')
+}
+
+console.log('setObcLayout — changes the look, never the words')
+{
+  const obc = { header: { curriculum: 'obc', term: 1 }, weeks: [{ week: 1, topic: 'A', knowledge: ['k1'] }] }
+  const on = setObcLayout(obc, 'content')
+  assert(on.header.obcLayout === 'content' && on.header.term === 1 && !('obcLayout' in obc.header), 'only the layout is set, the input untouched')
+  const back = setObcLayout(on, 'plain')
+  assert(back.weeks[0].knowledge.join() === 'k1', 'switching back keeps the content')
 }
 
 console.log('moveTopicToWeek — reorders + renumbers')

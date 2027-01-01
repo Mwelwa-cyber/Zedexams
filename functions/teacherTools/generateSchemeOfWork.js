@@ -45,6 +45,7 @@ const {
   summarizeTimetableForSubject,
 } = require("./schemeTimetable");
 const {buildSchemeAdvisories} = require("./schemeAdvisories");
+const {fillSchemeContent} = require("./schemeContent");
 const {SCHOOL_RESOURCE_VALUES} = require("./schoolResources");
 
 const RESOURCE_VALUES = new Set(SCHOOL_RESOURCE_VALUES);
@@ -154,6 +155,9 @@ function sanitizeInputs(raw = {}) {
     framework: String(raw.framework) === "2013" ? "2013" : "2023",
     curriculum: String(raw.curriculum || "").toLowerCase() === "previous" ?
       "previous" : "cbc",
+    // Which of the two OBC layouts the teacher picked. Absent is the plain one.
+    ...(String(raw.curriculum || "").toLowerCase() === "previous" &&
+      raw.obcLayout === "content" ? {obcLayout: "content"} : {}),
   };
 }
 
@@ -297,6 +301,7 @@ async function runSchemeOfWork({uid, rawInputs, apiKey, idempotencyKey}) {
         term: inputs.term,
         framework: inputs.framework,
         weeksByTerm: inputs.weeksByTerm,
+        withContent: inputs.obcLayout === "content",
       }),
       // Uploaded curriculum modules arranged at term level — the backup
       // source. The per-sub-topic module lookup can't fire for a whole-term
@@ -481,9 +486,15 @@ async function runSchemeOfWork({uid, rawInputs, apiKey, idempotencyKey}) {
   scheme.header.term = inputs.term;
   scheme.header.numberOfWeeks = inputs.numberOfWeeks;
   scheme.header.year = String(inputs.year || new Date().getUTCFullYear());
-  // Curriculum drives the printed column set (CBC 9-col vs OBC 7-col). Stamp
+  // Curriculum drives the printed column set (CBC 9-col vs OBC). Stamp
   // it from the teacher's explicit choice, never the model's guess.
   scheme.header.curriculum = inputs.curriculum === "previous" ? "obc" : "cbc";
+  // A plain OBC scheme keeps the syllabus content too, unprinted, so the
+  // teacher can change its layout later without making it again.
+  if (scheme.header.curriculum === "obc") {
+    scheme = fillSchemeContent(scheme, outline.topics);
+    scheme.header.obcLayout = inputs.obcLayout || "plain";
+  }
   // Timetable is the source of truth for the period allocation + days when one
   // is attached — never let the model override the teacher's real schedule.
   if (periodsPerWeek) scheme.header.periodsPerWeek = periodsPerWeek;

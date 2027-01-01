@@ -13,7 +13,10 @@
  */
 
 /** Fields carried on every week row (matches schemeOfWorkSchema.js). */
-const LIST_FIELDS = ['specificCompetences', 'learningActivities', 'methods', 'tlAids']
+const LIST_FIELDS = ['specificCompetences', 'learningActivities', 'methods', 'tlAids', 'knowledge', 'skills', 'values']
+// Under CONTENT on an OBC scheme. A week without them (CBC, or an older OBC
+// scheme) is left without them.
+const CONTENT_FIELDS = ['knowledge', 'skills', 'values']
 const TEXT_FIELDS = ['topic', 'subtopic', 'expectedStandard', 'references']
 
 /** A blank week row (week number is set by renumberWeeks). */
@@ -40,7 +43,18 @@ function cloneWeek(w) {
     learningActivities: [...(w?.learningActivities || [])],
     methods: [...(w?.methods || [])],
     tlAids: [...(w?.tlAids || [])],
+    ...contentOf(w),
   }
+}
+
+/** The CONTENT lists of the given weeks, joined, for the fields any of them has. */
+function contentOf(...rows) {
+  const out = {}
+  for (const key of CONTENT_FIELDS) {
+    const lists = rows.map((w) => w?.[key]).filter(Array.isArray)
+    if (lists.length) out[key] = rows.length > 1 ? uniq(lists.flat()) : [...lists[0]]
+  }
+  return out
 }
 
 function withWeeks(scheme, weeks) {
@@ -49,6 +63,14 @@ function withWeeks(scheme, weeks) {
 
 function renumber(weeks) {
   return weeks.map((w, i) => ({ ...w, week: i + 1 }))
+}
+
+/**
+ * Show an OBC scheme in the other layout. Only the layout is changed: what is
+ * under CONTENT stays in the weeks, so switching back loses nothing.
+ */
+export function setObcLayout(scheme, obcLayout) {
+  return { ...scheme, header: { ...scheme?.header, obcLayout } }
 }
 
 /** Renumber a whole scheme's weeks to 1..N (contiguous). */
@@ -132,6 +154,7 @@ export function mergeRows(scheme, weekIndex) {
     methods: uniq([...a.methods, ...b.methods]),
     tlAids: uniq([...a.tlAids, ...b.tlAids]),
     references: joinText(a.references, b.references),
+    ...contentOf(a, b),
   }
   weeks.splice(weekIndex, 2, merged)
   return withWeeks(scheme, weeks)

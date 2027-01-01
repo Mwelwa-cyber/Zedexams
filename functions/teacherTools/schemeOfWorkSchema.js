@@ -9,6 +9,7 @@
  */
 
 const {normalizeSource} = require("./schemeCurriculumOutline");
+const {CONTENT_KEYS} = require("./syllabus2013Content");
 
 const SCHEMA_VERSION = "2.0";
 
@@ -16,7 +17,7 @@ function isNonEmptyString(v) { return typeof v === "string" && v.trim().length >
 function isPositiveNumber(v) { return typeof v === "number" && Number.isFinite(v) && v > 0; }
 function cleanString(v) { return isNonEmptyString(v) ? v.trim() : ""; }
 
-// Curriculum drives CBC (9-column) vs OBC (7-column) rendering. Kept in step
+// Curriculum drives CBC (9-column) vs OBC (7 or 10) rendering. Kept in step
 // with normalizeCurriculum() in src/shared/utils/schemeFormat.js — 'previous'/'2013'
 // mean OBC; everything else (incl. absent) is CBC, the historical default.
 function normalizeCurriculum(v) {
@@ -27,6 +28,17 @@ function normalizeCurriculum(v) {
 function cleanStringArray(v) {
   if (!Array.isArray(v)) return [];
   return v.filter(isNonEmptyString).map((s) => s.trim());
+}
+
+// The three columns under CONTENT on an OBC scheme. Only an OBC week carries
+// them, so a CBC week keeps exactly the fields it always had.
+function contentColumns(w) {
+  const out = {};
+  for (const key of CONTENT_KEYS) {
+    if (w[key] === undefined) continue;
+    out[key] = cleanStringArray(typeof w[key] === "string" ? [w[key]] : w[key]);
+  }
+  return out;
 }
 
 // ── Class-test wording ─────────────────────────────────────────
@@ -135,6 +147,7 @@ function validateSchemeOfWork(input) {
       topic: cleanString(w.topic) || `Week ${idx + 1}`,
       subtopic: cleanString(w.subtopic),
       specificCompetences: cleanStringArray(w.specificCompetences),
+      ...contentColumns(w),
       learningActivities: tidyClassTestActivities(
           cleanStringArray(w.learningActivities),
           cleanString(w.subtopic), cleanString(w.topic)),

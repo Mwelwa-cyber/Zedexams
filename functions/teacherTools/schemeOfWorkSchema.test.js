@@ -146,6 +146,16 @@ test("junk values are normalised, never crash", () => {
   assert.equal(w.references, "");
 });
 
+test("the OBC content columns are kept and cleaned; a CBC week gains none", () => {
+  const res = validateSchemeOfWork({
+    header: goodHeader,
+    weeks: [{...goodWeek, knowledge: [" Gradient ", ""], skills: "Calculation of gradient", values: null}, goodWeek],
+  });
+  const [obc, cbc] = res.value.weeks;
+  assert.deepEqual([obc.knowledge, obc.skills, obc.values], [["Gradient"], ["Calculation of gradient"], []]);
+  for (const key of ["knowledge", "skills", "values"]) assert.equal(key in cbc, false);
+});
+
 test("per-week source is normalised to a known label", () => {
   const res = validateSchemeOfWork({
     header: goodHeader,

@@ -11,7 +11,7 @@
  */
 import { makePdfExporter, escapeHtml as safe } from '../../utils/htmlPdfExport.js'
 import { isOfficialScheme } from '../../shared/utils/weeklyForecast.js'
-import { schemeColumns, schemeCurriculum, cleanCellText, cleanCellList } from '../../shared/utils/schemeFormat.js'
+import { schemePrintColumns, schemeHeadings, cleanCellText, cleanCellList } from '../../shared/utils/schemeFormat.js'
 
 const cellBullets = (items) => {
   const list = cleanCellList(items)
@@ -28,8 +28,8 @@ function officialBody(scheme) {
   const metaLine = `GRADE: ${safe(gradeLabel)} &middot; TERM ${safe(h.term ?? '')} ${safe(h.year ?? '')}` +
     (h.periodsPerWeek ? ` &middot; PERIODS PER WEEK: ${safe(h.periodsPerWeek)}` : '')
 
-  // Shared CBC (9-col) / OBC (7-col) column spec — same as view + DOCX export.
-  const columns = schemeColumns(schemeCurriculum(scheme))
+  // Shared CBC (9-col) / OBC (10-col) column spec — same as view + DOCX export.
+  const columns = schemePrintColumns(scheme)
 
   const cellFor = (w, col) => {
     if (col.type === 'week') return `<td class="wk"><strong>${safe(w.week ?? '')}</strong></td>`
@@ -41,8 +41,20 @@ function officialBody(scheme) {
 
   const rows = (scheme.weeks || []).map((w) =>
     `<tr>${columns.map((col) => cellFor(w, col)).join('')}</tr>`).join('')
-  const head = columns.map((col) =>
-    `<th style="width:${col.width}%">${safe(col.label)}</th>`).join('')
+  const { top, sub } = schemeHeadings(columns)
+  const head = [
+    top.map((cell) => {
+      const width = cell.columns.reduce((n, col) => n + col.width, 0)
+      const span = cell.group ? ` colspan="${cell.columns.length}"` : (sub.length ? ' rowspan="2"' : '')
+      const middle = sub.length ? ';vertical-align:middle' : ''
+      return `<th${span} style="width:${width}%${middle}">${safe(cell.label)}</th>`
+    }).join(''),
+    sub.map((col) => `<th style="width:${col.width}%">${safe(col.label)}</th>`).join(''),
+  ].filter(Boolean).map((cells) => `<tr>${cells}</tr>`).join('')
+  // A fixed table takes its widths from the first row, where CONTENT is one cell.
+  const cols = sub.length
+    ? `<colgroup>${columns.map((col) => `<col style="width:${col.width}%">`).join('')}</colgroup>`
+    : ''
 
   return `
   <h1>${subject ? `${safe(subject)} ` : ''}SCHEMES OF WORK</h1>
@@ -51,9 +63,9 @@ function officialBody(scheme) {
     <strong>NAME OF SCHOOL:</strong> ${safe(h.school || '____________________')}
     &nbsp;&nbsp; <strong>TEACHER&rsquo;S NAME:</strong> ${safe(h.teacherName || '____________________')}
   </p>` : ''}
-  <table class="grid official">
+  <table class="grid official">${cols}
     <thead>
-      <tr>${head}</tr>
+      ${head}
     </thead>
     <tbody>${rows}</tbody>
   </table>`

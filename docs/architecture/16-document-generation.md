@@ -25,7 +25,7 @@
 | Export | Library | Server/Client | Images | Notes |
 |---|---|---|---|---|
 | lessonPlanToDocx / lessonPlanToPdf | docx / htmlToPdf | client (also **server** DOCX path) | Yes (Storage diagram + red placeholder) | 3 schema versions |
-| schemeOfWorkToDocx | docx (landscape) | client | — | CDC 9/7-col grid |
+| schemeOfWorkToDocx | docx (landscape) | client | — | CDC 9/7-col grid, 10 for OBC with Content |
 | worksheetToDocx / worksheetToPdf | docx / htmlToPdf | client | — | worksheet/answer-key modes |
 | quizToDocx | docx | client | — | **no watermark** (inconsistency) |
 | notesToDocx / homeworkToDocx | docx | client | — | |

@@ -24,11 +24,12 @@ import {
   TableLayoutType,
   TableRow,
   TextRun,
+  VerticalAlign,
   WidthType,
 } from 'docx'
 import { attributionSection } from '../../utils/docxAttribution.js'
 import { isOfficialScheme } from '../../shared/utils/weeklyForecast.js'
-import { schemeColumns, schemeCurriculum, cleanCellText, cleanCellList } from '../../shared/utils/schemeFormat.js'
+import { schemePrintColumns, schemeHeadings, cleanCellText, cleanCellList } from '../../shared/utils/schemeFormat.js'
 
 const CELL_BORDER = {
   top:    { style: BorderStyle.SINGLE, size: 4, color: '888888' },
@@ -255,8 +256,9 @@ function officialBullets(items = []) {
   }))
 }
 
-function officialHeadCell(label, twips) {
+function officialHeadCell(label, twips, span = {}) {
   return new TableCell({
+    ...span,
     children: [para(text(label, { bold: true, size: 16 }), { alignment: AlignmentType.CENTER })],
     width: { size: twips, type: WidthType.DXA },
     margins: CELL_MARGINS,
@@ -282,19 +284,25 @@ export function buildOfficialSchemeOfWorkDocument(scheme, opts = {}) {
   const subject = String(h.subject || '').toUpperCase()
   const gradeLabel = String(h.grade || '').replace(/^G/i, '')
 
-  // CBC (9-column) vs OBC (7-column) share one column spec with the on-screen
+  // CBC (9-column) vs OBC (10-column) share one column spec with the on-screen
   // view + PDF export, so the printed page never diverges between formats.
-  const columns = schemeColumns(schemeCurriculum(scheme))
+  const columns = schemePrintColumns(scheme)
 
   const widths = columnTwips(columns)
 
   // Header repeats on every page; neither it nor a week may split across a
   // page break (a row taller than a page still flows — Word has no choice).
-  const headerRow = new TableRow({
-    tableHeader: true,
-    cantSplit: true,
-    children: columns.map((col, i) => officialHeadCell(col.label, widths[i])),
-  })
+  const widthOf = (cols) => cols.reduce((n, col) => n + widths[columns.indexOf(col)], 0)
+  const { top, sub } = schemeHeadings(columns)
+  const headSpan = (head) => {
+    if (head.group) return { columnSpan: head.columns.length }
+    return sub.length ? { rowSpan: 2, verticalAlign: VerticalAlign.CENTER } : {}
+  }
+  const headerRows = [
+    top.map((head) => officialHeadCell(head.label, widthOf(head.columns), headSpan(head))),
+    sub.map((col) => officialHeadCell(col.label, widthOf([col]))),
+  ].filter((cells) => cells.length)
+    .map((children) => new TableRow({ tableHeader: true, cantSplit: true, children }))
 
   const officialCellFor = (w, col, i) => {
     const tw = widths[i]
@@ -335,7 +343,7 @@ export function buildOfficialSchemeOfWorkDocument(scheme, opts = {}) {
     width: { size: CONTENT_WIDTH, type: WidthType.DXA },
     columnWidths: widths,
     layout: TableLayoutType.FIXED,
-    rows: [headerRow, ...weekRows],
+    rows: [...headerRows, ...weekRows],
   }))
 
   return new Document({
