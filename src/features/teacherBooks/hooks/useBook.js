@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useAuth } from '../../../contexts/AuthContext'
 import { fetchContents } from '../services/bookApi'
+import { confirmBook, savedContents } from '../services/savedUnits'
+import { endMs } from '../lib/savedUnitsCore'
 
 // The contents of a book as this reader may see them. Kept for as long as who
 // is reading, and what they have paid for, stay the same: paying opens the
@@ -22,6 +24,9 @@ export function useStanding() {
  */
 export function useBook(bookId) {
   const standing = useStanding()
+  const { currentUser, userProfile } = useAuth()
+  const uid = currentUser?.uid || ''
+  const planEndsAt = endMs(userProfile?.teacherPlanExpiresAt)
   const key = `${standing}|${bookId}`
   const [attempt, setAttempt] = useState(0)
   const [state, setState] = useState({ key: '', bookId: '', status: 'loading', book: null })
@@ -30,8 +35,20 @@ export function useBook(bookId) {
     if (!bookId) return undefined
     let live = true
     if (!kept.has(key)) {
-      const job = fetchContents(bookId)
-      job.catch(() => kept.delete(key))
+      const job = fetchContents(bookId).then(
+        (book) => {
+          // The server has answered: units saved on this phone are trusted again, or deleted if the plan has ended.
+          confirmBook(uid, book, planEndsAt).catch(() => {})
+          return book
+        },
+        async (err) => {
+          // No connection (no answer at all): the units saved on this phone, if any may still be read.
+          const saved = err?.status ? null : await savedContents(uid, bookId).catch(() => null)
+          if (saved) return saved
+          throw err
+        },
+      )
+      job.then((book) => { if (book?.offline) kept.delete(key) }, () => kept.delete(key))
       if (kept.size > 8) kept.clear()
       kept.set(key, job)
     }
@@ -40,7 +57,7 @@ export function useBook(bookId) {
       (err) => { if (live) setState({ key, bookId, status: err?.status === 404 || err?.status === 403 ? 'missing' : 'error', book: null }) },
     )
     return () => { live = false }
-  }, [bookId, key, attempt])
+  }, [bookId, key, attempt]) // eslint-disable-line react-hooks/exhaustive-deps -- uid and the plan's end are in `key`
 
   const reload = useCallback(() => {
     kept.delete(key)

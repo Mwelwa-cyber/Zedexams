@@ -32,6 +32,7 @@ import { clearAllSearchCaches } from '../utils/cache/searchCache.js'
 import { isAccountDeletionInFlight, onAccountDeletionStart } from '../utils/accountDeletionState'
 import { beginSignUp, endSignUp, isSignUpInFlight } from '../utils/signUpState'
 import { clearSignupFlow } from '../utils/signupOnboarding'
+import { dropTeacherBookCopies } from '../utils/teacherBookCopies'
 import { useAuthRecovery } from '../hooks/useAuthRecovery'
 import { shouldExpireSession, REFRESH_THROTTLE_MS } from '../hooks/authRecoveryPolicy'
 import { attestationDegraded } from '../firebase/appCheckResilient'
@@ -651,6 +652,8 @@ export function AuthProvider({ children }) {
     ])
     // A sign-up left part-way belongs to this account, not to the next person.
     clearSignupFlow()
+    // Units of a book saved to read without data go with the account (owner, 2027-01-01).
+    dropTeacherBookCopies()
     setUserProfile(null)
     setProfileIssue(null)
     return signOut(auth)

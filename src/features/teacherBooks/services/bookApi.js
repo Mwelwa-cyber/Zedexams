@@ -1,9 +1,11 @@
 /**
  * The books' only door on the server: GET /api/teacher/books
  * (functions/teacherBooks/teacherBooksHandler.js). There is no other way to a
- * page, no Storage link, and no page is kept on the device. Only the cover and
- * a unit's small picture, which every teacher may see, are kept by the browser
+ * page, no Storage link, and the browser keeps no page. Only the cover and a
+ * unit's small picture, which every teacher may see, are kept by the browser
  * for a day (the server says so), so the shelf does not fetch them every visit.
+ * A unit the teacher saves on purpose to read without data is kept apart, by
+ * services/savedUnits.js, and only while their plan runs.
  */
 import { auth, getAppCheckToken } from '../../../firebase/config'
 import { apiUrl } from '../../../utils/runtime'

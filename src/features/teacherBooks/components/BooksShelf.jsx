@@ -9,6 +9,7 @@ import {
 } from '../lib/bookCore'
 import { useBook, useStanding } from '../hooks/useBook'
 import { fetchShelf } from '../services/bookApi'
+import { savedBooks } from '../services/savedUnits'
 import BookPicture from './BookPicture'
 import WorkbookShelf from './WorkbookShelf'
 import '../teacherBooks.css'
@@ -77,6 +78,31 @@ function ShelfWaiting() {
 }
 
 /**
+ * With no internet, the books saved on this phone, so a teacher can still open
+ * them. Nothing shows when nothing is saved.
+ */
+function SavedOnPhone({ uid }) {
+  const navigate = useNavigate()
+  const [books, setBooks] = useState([])
+  useEffect(() => {
+    let live = true
+    savedBooks(uid).then((list) => { if (live) setBooks(list) }, () => {})
+    return () => { live = false }
+  }, [uid])
+  if (!books.length) return null
+  return (
+    <section className="tbk-saved-here" aria-label="Saved on this phone">
+      <h2 className="tbk-title">Saved on this phone</h2>
+      {books.map((b) => (
+        <button key={b.id} type="button" className="tbk-parent" onClick={() => navigate(unitsPath(b.id))}>
+          <span><small>{b.units.length === 1 ? '1 unit saved' : `${b.units.length} units saved`}</small><b>{b.title || 'Your book'}</b></span>
+        </button>
+      ))}
+    </section>
+  )
+}
+
+/**
  * ZedExams' own books, on Books & Guides. `children` is what the page says when
  * there is no book for this account: today, that they are coming soon.
  *
@@ -108,13 +134,15 @@ export default function BooksShelf({ children = null }) {
   }, [on, standing, attempt])
 
   if (waiting) return <ShelfWaiting />
-  if (!on) return children
+  // With no internet the switch can read as off; what is saved on this phone still opens.
+  if (!on) return live === false && uid ? <>{children}<div className="tbk"><SavedOnPhone uid={uid} /></div></> : children
   if (state.status === 'loading') return <ShelfWaiting />
   if (state.status === 'error') {
     return (
       <div className="tbk tbk-card tbk-missing" role="alert">
         <p><b>Your books did not load. Check your connection.</b></p>
         <button type="button" className="tbk-btn" onClick={() => { setState({ status: 'loading', books: [] }); setAttempt((n) => n + 1) }}>Try again</button>
+        {uid ? <SavedOnPhone uid={uid} /> : null}
       </div>
     )
   }

@@ -10,6 +10,8 @@ import { createPageStore } from '../lib/pageStore'
 import { createPageTurner } from '../lib/pageTurner'
 import { canFillScreen, fillScreen, isTouch } from '../lib/fullScreen'
 import { fetchCover, fetchPage } from '../services/bookApi'
+import { savedPage } from '../services/savedUnits'
+import { useAuth } from '../../../contexts/AuthContext'
 import { paywall } from '../../../engines/payment-engine/paywall'
 import BookContents from './BookContents'
 import BookLock from './BookLock'
@@ -79,6 +81,7 @@ function UnitEnd({ book, unit, next, onOpen, onLeave }) {
  * @param {() => void} p.onRefused the server refused a page: what the reader may open has changed
  */
 export default function BookReader({ book, asked, onPage, onOpen, onLeave, onFind, onRefused }) {
+  const uid = useAuth().currentUser?.uid || ''
   const screen = useRef(null)
   const strip = useRef(null)
   const slider = useRef(null)
@@ -115,7 +118,12 @@ export default function BookReader({ book, asked, onPage, onOpen, onLeave, onFin
   const [store, setStore] = useState(null)
   useEffect(() => {
     const made = createPageStore({
-      load: (n, signal) => (workbook && isCover(book, n) ? fetchCover(book.id, signal) : fetchPage(book.id, n, signal, answers)),
+      load: async (n, signal) => {
+        if (workbook && isCover(book, n)) return fetchCover(book.id, signal)
+        // A page saved on this phone opens from there: no data, and it works with none.
+        const saved = workbook || answers ? null : await savedPage(uid, book.id, n)
+        return saved || fetchPage(book.id, n, signal, answers)
+      },
       onRefused: () => {
         if (Date.now() - refusedAt.current < REFUSED_AGAIN_MS) return
         refusedAt.current = Date.now()

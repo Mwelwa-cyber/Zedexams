@@ -80,6 +80,7 @@ export const SAVED_CONTENT_CACHES = Object.freeze([
   'zx-blop-voices-v1',
   'zedexams-papers-offline',
   'zx-app-files-v1',
+  'zx-teacher-books-saved-v1',
 ])
 
 /**
