@@ -23,7 +23,7 @@ export const FIRESTORE_REGION = 'africa-south1'
 
 // Function exports that have MOVED to the Firestore region. Keep in sync with
 // `migrated` in functions/functionRegions.json — the guard test compares them.
-export const MIGRATED_FUNCTIONS = Object.freeze([])
+export const MIGRATED_FUNCTIONS = Object.freeze(['apiTeacherBooksAfrica'])
 
 const MIGRATED = new Set(MIGRATED_FUNCTIONS)
 

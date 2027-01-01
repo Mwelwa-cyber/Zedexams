@@ -315,6 +315,34 @@ const reset = () => {
     assert.equal((await d.ask("unpaid teacher", {book: ID, page: "1"})).headers["Content-Type"], "image/webp");
   });
 
+  await test("only the cover and a unit's small picture may stay in the teacher's own browser, for a day", async () => {
+    const d = door();
+    for (const picture of ["cover", "unit-3"]) {
+      const res = await d.ask("unpaid teacher", {book: ID, picture});
+      assert.equal(res.code, 200);
+      assert.equal(res.headers["Cache-Control"], "private, max-age=86400", picture);
+      assert.ok(!res.headers["Cache-Control"].includes("public"), "never Hosting");
+    }
+    const page = await d.ask("Pro teacher", {book: ID, page: "30"});
+    assert.equal(page.headers["Cache-Control"], "private, no-store", "a page is never kept");
+  });
+
+  await test("the book list is read a few at a time, and keeps its order", async () => {
+    const {inTurns} = require("./teacherBooksHandler");
+    let now = 0;
+    let most = 0;
+    const out = await inTurns([5, 1, 4, 2, 3, 0, 6], 3, async (n) => {
+      now += 1;
+      most = Math.max(most, now);
+      await new Promise((done) => setTimeout(done, n));
+      now -= 1;
+      return n * 10;
+    });
+    assert.deepEqual(out, [50, 10, 40, 20, 30, 0, 60]);
+    assert.equal(most, 3);
+    assert.deepEqual(await inTurns([], 3, async () => 1), []);
+  });
+
   await test("only GET, and the phone app's question before it", async () => {
     const d = door();
     for (const method of ["POST", "PUT", "DELETE", "HEAD"]) assert.equal((await d.ask("admin", {}, {req: {method}})).code, 405);
