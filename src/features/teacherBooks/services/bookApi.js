@@ -1,6 +1,7 @@
 /**
  * The books' only door on the server: GET /api/teacher/books
- * (functions/teacherBooks/teacherBooksHandler.js). There is no other way to a
+ * (functions/teacherBooks/teacherBooksHandler.js), asked at its copy in
+ * Johannesburg first (utils/booksDoor.js). There is no other way to a
  * page, no Storage link, and the browser keeps no page. Only the cover and a
  * unit's small picture, which every teacher may see, are kept by the browser
  * for a day (the server says so), so the shelf does not fetch them every visit.
@@ -8,7 +9,7 @@
  * services/savedUnits.js, and only while their plan runs.
  */
 import { auth, getAppCheckToken } from '../../../firebase/config'
-import { apiUrl } from '../../../utils/runtime'
+import { askBooks } from '../../../utils/booksDoor'
 
 /** `reason` is the server's own word: locked, no-book, signed-out, … ('' when it never answered). */
 export class BookError extends Error {
@@ -26,7 +27,7 @@ async function ask(query, signal, { keep = false } = {}) {
   const [idToken, appCheck] = await Promise.all([user.getIdToken(), getAppCheckToken()])
   const headers = { Authorization: `Bearer ${idToken}` }
   if (appCheck) headers['X-Firebase-AppCheck'] = appCheck
-  const res = await fetch(`${apiUrl('/api/teacher/books')}?${new URLSearchParams(query)}`, { headers, signal, cache: keep ? 'default' : 'no-store' })
+  const res = await askBooks(new URLSearchParams(query), { headers, signal, cache: keep ? 'default' : 'no-store' })
   if (!res.ok) {
     const said = await res.json().catch(() => ({}))
     throw new BookError(res.status, said.reason, said.error)

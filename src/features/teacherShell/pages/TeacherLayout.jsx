@@ -3,6 +3,7 @@ import { useNavigate, useLocation } from 'react-router-dom'
 import { confirmShellNavigation, isPlainInAppLinkClick } from '../../../shared/utils/shellNavGuardCore'
 import { ShieldCheck } from 'lucide-react'
 import { useAuth } from '../../../contexts/AuthContext'
+import { usePlatformSettings } from '../../../contexts/PlatformSettingsContext'
 import TeacherTopBar from '../components/TeacherTopBar'
 import ErrorBoundary from '../../../shared/components/ErrorBoundary'
 import PageLoader from '../../../shared/components/PageLoader'
@@ -14,6 +15,7 @@ import { MobileHeader, MobileBottomNav } from '../components/MobileChrome'
 import { TEACHER_NAV_GROUPS } from '../../../shared/constants/dashboardV2Config'
 import { teacherFromAuth } from '../../../shared/utils/dashboardV2Data'
 import { keepTeacherPages } from '../../../utils/swFirstInstall'
+import { wakeBooks } from '../../../utils/booksDoor'
 import { TEACHER_SEARCH_EVENT } from '../../../shared/utils/teacherSearchOpener'
 import { TEACHER_LOGOUT_EVENT, TEACHER_THEME_TOGGLE_EVENT } from '../../../shared/utils/teacherShellActions'
 import useDashboardTheme from '../hooks/useDashboardTheme'
@@ -112,6 +114,12 @@ export default function TeacherLayout({ children, variant = 'studio' }) {
 
   // Their pages open without internet after an update too.
   useEffect(() => { keepTeacherPages() }, [])
+
+  // The books' server sleeps when nobody reads, and takes seconds to start. It
+  // starts while the teacher is still on the way to Books & Guides.
+  const { settings } = usePlatformSettings()
+  const booksOpen = isAdmin || settings?.featureFlags?.booksForTeachers === true
+  useEffect(() => { if (booksOpen) wakeBooks() }, [booksOpen, pathname])
 
   // A page (currently the Class Register) can register an unsaved-changes gate
   // via the module-scope shell-nav registry. The shell's own nav lives outside
