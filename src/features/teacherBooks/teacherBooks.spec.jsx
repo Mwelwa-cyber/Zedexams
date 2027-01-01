@@ -267,6 +267,32 @@ describe('the workbooks', () => {
     expect(where).toBe(WORK)
   })
 
+  it('can be shown one grade or class at a time, the early ones by class', async () => {
+    const graded = { ...onShelf(true), id: 'grade-9-made-up', title: 'A graded book' }
+    const one = (id, className) => ({ ...early, id, className, short: `${className} Workbook`, title: `${className} workbook` })
+    api.fetchShelf.mockResolvedValue({ books: [graded, one('e1', 'Class A'), one('e2', 'Class B')], forAdminsOnly: false })
+    open(HOME)
+    const classes = await screen.findByRole('group', { name: 'Show the books for' })
+    expect([...classes.querySelectorAll('button')].map((b) => b.textContent)).toEqual(['All', 'Grade 9', 'Class A', 'Class B'])
+    expect(screen.getByRole('region', { name: 'Early childhood: Class A' })).toHaveTextContent('Class A Workbook')
+    expect(screen.getByRole('region', { name: 'Early childhood: Class B' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Class B' }))
+    expect(where).toBe(`${HOME}?class=Class+B`)
+    expect(screen.queryByText('A graded book')).toBeNull()
+    expect(screen.queryByRole('region', { name: 'Early childhood: Class A' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Class B' })).toHaveAttribute('aria-pressed', 'true')
+    fireEvent.click(screen.getByRole('button', { name: 'All' }))
+    expect(where).toBe(HOME)
+    expect(screen.getByText('A graded book')).toBeTruthy()
+  })
+
+  it('show no grade buttons while the shelf has one grade or none', async () => {
+    api.fetchShelf.mockResolvedValue({ books: [onShelf(true), card, early], forAdminsOnly: false })
+    open(HOME)
+    await screen.findByRole('region', { name: 'Workbooks for this book' })
+    expect(screen.queryByRole('group', { name: 'Show the books for' })).toBeNull()
+  })
+
   it('are on the page of their book too', async () => {
     api.fetchContents.mockResolvedValue({ ...contents(true), workbooks: [card] })
     open(`${HOME}/made-up`)

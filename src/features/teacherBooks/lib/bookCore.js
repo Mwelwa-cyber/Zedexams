@@ -99,6 +99,25 @@ export function shelfOf(list) {
   }
 }
 
+/**
+ * Which grade or class a shelf entry is for: an early childhood workbook's class
+ * ("Nursery One"), or the grade in the id of a book or of the book a workbook goes
+ * with ("grade-3-…" is "Grade 3"). '' when it says neither.
+ */
+export function classOf(entry) {
+  if (entry.className) return entry.className
+  const m = /^grade-(\d+)-/.exec(entry.goesWith || entry.id || '')
+  return m ? `Grade ${m[1]}` : ''
+}
+
+/** The grades and classes on the shelf, in the shelf's own order. */
+export const classesOf = (list) => [...new Set(list.map(classOf).filter(Boolean))]
+
+/** Early childhood workbooks by class, in the shelf's order. */
+export function byClass(workbooks) {
+  return [...new Set(workbooks.map(classOf))].map((name) => ({ name, workbooks: workbooks.filter((w) => classOf(w) === name) }))
+}
+
 /** Term 1 first. */
 export function termsOf(workbooks) {
   return [...new Set(workbooks.map((w) => w.term))].sort((a, b) => a - b).map((term) => ({ term, workbooks: workbooks.filter((w) => w.term === term) }))

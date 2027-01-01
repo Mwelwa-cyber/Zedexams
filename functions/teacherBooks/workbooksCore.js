@@ -108,6 +108,8 @@ const forClass = (entry, title) => (entry.className ? `${entry.className}: ${tit
 /** A workbook on the shelf, and under its book. */
 const cardFor = (entry, book, rules) => ({
   id: entry.id, kind: "workbook", title: forClass(entry, book.title), short: forClass(entry, book.short), forWhom: book.forWhom || "", term: book.term,
+  // The class an early childhood workbook is for, so the shelf can sort by it.
+  className: entry.className || null,
   goesWith: entry.goesWith || null, units: entry.goesWith ? book.units.filter((u) => !u.plain).map((u) => u.n) : [],
   papers: PAPERS.filter((p) => book.print && book.print[p]),
   worksheets: book.worksheets ? book.pages : 0, // how many sheets to pick from
