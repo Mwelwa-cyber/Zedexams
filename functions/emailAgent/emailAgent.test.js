@@ -1054,6 +1054,125 @@ function seed() {
     assert.deepEqual(running, {autoSend: true});
   });
 
+  // ── Holiday greetings ─────────────────────────────────────────────────
+
+  const OCT21 = new Date("2027-10-21T06:00:00Z"); // 08:00 in Lusaka, three days before
+  const TEACHERS_ID = "holiday_independence_2027_teachers";
+  const LEARNERS_ID = "holiday_independence_2027_learners";
+  const holidaySeed = () => ({
+    users: {
+      t1: {role: "teacher", email: "t1@example.com", displayName: "Mrs Banda"},
+      tOff: {role: "teacher", email: "toff@example.com", notificationPrefs: {channels: {email: false}}},
+      tSuspended: {role: "teacher", email: "tsus@example.com", suspended: true},
+      adult: {role: "learner", isMinor: false, email: "adult@example.com"},
+      kidYes: {role: "learner", isMinor: true, email: "kidyes@example.com",
+        guardian: {consentStatus: "granted", channel: "email", contact: "mum@example.com"}},
+      kidWaiting: {role: "learner", isMinor: true, email: "kidwait@example.com",
+        guardian: {consentStatus: "pending", channel: "email", contact: "dad@example.com"}},
+      kidNoFlag: {role: "learner", email: "noflag@example.com"},
+      boss: {role: "admin", email: "boss@example.com"},
+    },
+  });
+
+  await test("three days before a holiday: one greeting for teachers, one for learners, and never again", async () => {
+    const db = fakeDb(holidaySeed());
+    await runEmailDrafter({db, now: new Date("2027-10-20T06:00:00Z"), autoSend: false, mailer: null});
+    assert.equal(Object.keys(db.store.emailDrafts || {}).length, 0, "nothing four days before");
+
+    const s = await runEmailDrafter({db, now: OCT21, autoSend: false, mailer: null});
+    assert.deepEqual(s.errors, []);
+    assert.equal(s.holidayDrafted, 2);
+    assert.deepEqual(Object.keys(db.store.emailDrafts).sort(), [LEARNERS_ID, TEACHERS_ID]);
+    const t = db.store.emailDrafts[TEACHERS_ID];
+    assert.equal(t.status, "pending");
+    assert.equal(t.kind, "holiday");
+    assert.equal(t.mode, "manual");
+    assert.equal(t.to, "All teachers");
+    assert.equal(t.recipientCount, 1);
+    assert.equal(t.leftOutCount, 2);
+    assert.deepEqual(t.holiday, {key: "independence", name: "Independence Day", from: "2027-10-24", to: "2027-10-24"});
+    assert.match(t.text, /Independence Day is on Sunday 24 October/);
+    assert.equal(db.store.emailDrafts[LEARNERS_ID].recipientCount, 2);
+
+    // Rejected or not, the next mornings write nothing more.
+    t.status = "rejected";
+    for (const day of ["22", "23", "24"]) {
+      const again = await runEmailDrafter({db, now: new Date(`2027-10-${day}T06:00:00Z`), autoSend: false, mailer: null});
+      assert.equal(again.drafted, 0);
+    }
+    assert.equal(db.store.emailDrafts[TEACHERS_ID].status, "rejected");
+    assert.equal(Object.keys(db.store.emailDrafts).length, 2);
+  });
+
+  await test("Auto never sends a holiday greeting, and the admins are told it is waiting", async () => {
+    const db = fakeDb(holidaySeed());
+    const mailer = fakeMailer();
+    const s = await runEmailDrafter({db, now: OCT21, autoSend: true, mailer});
+    assert.equal(mailer.sent.length, 0);
+    assert.equal(s.sent, 0);
+    assert.equal(db.store.emailDrafts[TEACHERS_ID].status, "pending");
+    const told = [];
+    const notify = async (type, params) => told.push([type, params.count]);
+    const n = await notifyAdminsOfWaitingDrafts({db, summary: s, autoSend: true, notify});
+    assert.equal(n.notified, true);
+    assert.deepEqual(told, [["email_drafts_waiting", 2]]);
+  });
+
+  await test("an approved greeting keeps the opt-out, suspension, parent consent and unsubscribe rules", async () => {
+    const db = fakeDb(holidaySeed());
+    await runEmailDrafter({db, now: OCT21, autoSend: false, mailer: null});
+    const mailer = fakeMailer();
+    const nowMs = () => OCT21.getTime();
+    assert.equal((await sendGroupDraft({db, id: TEACHERS_ID, mailer, approvedBy: "a", nowMs})).status, "sent");
+    assert.deepEqual(mailer.sent.map((m) => m.to), ["t1@example.com"]);
+    // Someone turns email off between the draft and the approval.
+    db.store.users.adult.notificationPrefs = {channels: {email: false}};
+    assert.equal((await sendGroupDraft({db, id: LEARNERS_ID, mailer, approvedBy: "a", nowMs})).status, "sent");
+    assert.deepEqual(mailer.sent.slice(1).map((m) => m.to), ["kidyes@example.com"]);
+    for (const m of mailer.sent) {
+      assert.ok(m.text.includes("/api/email/unsubscribe?t="));
+      assert.ok(m.headers["List-Unsubscribe"]);
+    }
+    assert.equal((await sendGroupDraft({db, id: TEACHERS_ID, mailer, approvedBy: "a", nowMs})).status, "refused");
+    assert.equal(mailer.sent.length, 2, "nobody gets it twice");
+  });
+
+  await test("once the day has passed a greeting cannot be sent, and the next run closes it", async () => {
+    const db = fakeDb(holidaySeed());
+    await runEmailDrafter({db, now: OCT21, autoSend: false, mailer: null});
+    const mailer = fakeMailer();
+    const late = new Date("2027-10-25T06:00:00Z");
+    const r = await sendGroupDraft({db, id: TEACHERS_ID, mailer, approvedBy: "a", nowMs: () => late.getTime()});
+    assert.deepEqual(r, {status: "refused", reason: "holiday-over"});
+    assert.equal(mailer.sent.length, 0);
+    Object.assign(db.store.emailDrafts[LEARNERS_ID], {status: "partial", sentCount: 1, remainingCount: 1, decidedAt: OCT21});
+    const s = await runEmailDrafter({db, now: late, autoSend: false, mailer: null});
+    assert.deepEqual(s.errors, []);
+    assert.equal(s.drafted, 0);
+    assert.equal(db.store.emailDrafts[TEACHERS_ID].status, "skipped");
+    assert.equal(db.store.emailDrafts[TEACHERS_ID].skipReason, "holiday-over");
+    const cut = db.store.emailDrafts[LEARNERS_ID];
+    assert.equal(cut.status, "sent");
+    assert.equal(cut.endedEarly, true);
+    assert.equal(cut.sentAt, OCT21);
+  });
+
+  await test("the holiday dates agree with the site's school calendar", async () => {
+    const {MOE_CALENDAR} = await import("../../src/utils/moeCalendar.js");
+    const {holidaysIn} = require("./holidays");
+    const NAMES = {newyear: ["New Year's Day"], womensday: ["Women's Day"], youthday: ["Youth Day"],
+      easter: ["Good Friday", "Easter Monday"], kaundaday: ["Kenneth Kaunda Day"], labourday: ["Labour Day"],
+      africaday: ["Africa Freedom Day"], heroesunity: ["Heroes Day", "Unity Day"], farmersday: ["Farmers' Day"],
+      independence: ["Independence Day"], christmas: ["Christmas Day"]};
+    for (const [year, {terms}] of Object.entries(MOE_CALENDAR)) {
+      const dates = Object.fromEntries(terms.flatMap((t) => t.holidays).map((h) => [h.name, h.date]));
+      for (const h of holidaysIn(Number(year))) {
+        if (!NAMES[h.key]) continue; // the calendar does not list 29 December yet
+        assert.deepEqual([...new Set([h.from, h.to])], NAMES[h.key].map((n) => dates[n]), `${h.key} ${year}`);
+      }
+    }
+  });
+
   console.log(`\n${passed} passed`);
 })().catch((err) => {
   console.error(err);

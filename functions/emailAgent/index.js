@@ -21,6 +21,11 @@
  *                            link in every email's footer; turns the user's
  *                            email channel off (notificationPrefs.channels.email).
  *
+ * A few days before each Zambian public holiday it also writes two group
+ * drafts, a greeting for all teachers and one for all learners (kind
+ * "holiday", ./holidays.js). They are sent by the same batched Approve as
+ * "Write email" to a group, with the same checks, and never by Auto.
+ *
  * Before drafting, it reads the person's own recent ZedExams activity
  * (loadActivity: learnerStats, noteProgress, learnerTopicStats, aiGenerations,
  * classRegisters — only that person's own documents) so the email can talk
@@ -46,6 +51,7 @@ const {enforceRateLimit, standardBuckets, resolveClientIp} = require("../rateLim
 const {runAnchor} = require("../agents/runners/anchor");
 const core = require("./emailAgentCore");
 const activityCore = require("./activityCore");
+const holidays = require("./holidays");
 const {unsubscribePage} = require("./unsubscribePage");
 const {sendReportReply} = require("./reportReply");
 const {MAX_UIDS: AUTH_BATCH, signInFromRecord} = require("../adminUserSignInsCore");
@@ -433,7 +439,12 @@ async function loadSubscribers(db) {
   return out;
 }
 
-/** May this group member get an admin-written email now? */
+/**
+ * May this group member get this group email now? A holiday greeting goes out
+ * under the same rules as an email an admin wrote to the group: to the
+ * person's own address, and to an under-18 learner only once a parent has
+ * said yes to the account.
+ */
 function checkMember(m) {
   return m.subscriber ? core.checkSubscriber(m.user) : core.checkRecipient(m.user, {kind: "custom"});
 }
@@ -559,6 +570,11 @@ async function sendGroupDraft({db, id, mailer, approvedBy, edits = {}, nowMs = D
       if (!current || !current.audience || current.audience.type !== "group") {
         const e = new Error("not-a-group-email");
         e.reason = current ? "not-a-group-email" : "not-found";
+        throw e;
+      }
+      if (current.kind === "holiday" && holidays.isHolidayOver(current.holiday && current.holiday.to, new Date(nowMs()))) {
+        const e = new Error("holiday-over");
+        e.reason = "holiday-over";
         throw e;
       }
       // Edits only before anybody has it.
@@ -828,6 +844,72 @@ async function loadUsersByIds(db, uids) {
 }
 
 /**
+ * Holiday greetings: close the ones whose day has passed, then write the ones
+ * that are due. Counts go into `summary`; nothing is ever sent from here.
+ */
+async function draftHolidayGreetings({db, now, createdBy, summary}) {
+  // A greeting nobody approved in time must not sit there inviting a late
+  // send. (Approve refuses it as well, see sendGroupDraft.)
+  try {
+    const snap = await db.collection(DRAFTS).where("kind", "==", "holiday").get();
+    for (const d of snap.docs) {
+      const draft = d.data() || {};
+      if (!holidays.isHolidayOver(draft.holiday && draft.holiday.to, now)) continue;
+      const ref = db.collection(DRAFTS).doc(d.id);
+      const stuck = core.isStuckSending(draft, now.getTime());
+      if (draft.status === "pending" || (draft.status === "partial" && !(draft.sentCount > 0))) {
+        await ref.update({status: "skipped", skipReason: "holiday-over", decidedAt: FieldValue.serverTimestamp()});
+      } else if (draft.status === "partial" || stuck) {
+        // Some people have it, so it goes under Sent, marked as cut short.
+        await ref.update({status: "sent", endedEarly: true, sentAt: draft.decidedAt || draft.approvedAt || null});
+      }
+    }
+  } catch (err) {
+    summary.errors.push({stage: "holiday-close", message: clamp(err)});
+  }
+
+  for (const holiday of holidays.holidaysDue(now)) {
+    for (const group of holidays.GROUPS) {
+      try {
+        const ref = db.collection(DRAFTS).doc(holidays.holidayDraftId(holiday, group));
+        // Looked up first, so the group is only counted once per greeting.
+        if ((await ref.get()).exists) {
+          summary.alreadyDrafted += 1;
+          continue;
+        }
+        const {audience} = core.normalizeAudience({type: "group", group});
+        const counts = countGroup(await loadGroup(db, audience));
+        if (!counts.canEmail) {
+          summary.skipped["holiday:nobody-to-email"] = (summary.skipped["holiday:nobody-to-email"] || 0) + 1;
+          continue;
+        }
+        await ref.create({
+          kind: "holiday",
+          holiday: {key: holiday.key, name: holiday.name, from: holiday.from, to: holiday.to},
+          role: audience.role,
+          audience,
+          to: core.audienceLabel(audience),
+          name: core.audienceLabel(audience),
+          ...holidays.buildHolidayDraft(holiday, group),
+          recipientCount: counts.canEmail,
+          leftOutCount: counts.inGroup - counts.canEmail,
+          sentCount: 0,
+          status: "pending",
+          mode: "manual",
+          createdBy,
+          createdAt: FieldValue.serverTimestamp(),
+        });
+        summary.drafted += 1;
+        summary.holidayDrafted = (summary.holidayDrafted || 0) + 1;
+      } catch (err) {
+        if (err && (err.code === 6 || /already exists/i.test(String(err.message)))) summary.alreadyDrafted += 1;
+        else summary.errors.push({stage: `holiday-${group}`, message: clamp(err)});
+      }
+    }
+  }
+}
+
+/**
  * Find who is due an email and write the drafts. In Auto, send them too.
  *
  * @param {object} args
@@ -847,6 +929,10 @@ async function runEmailDrafter({db, now = new Date(), autoSend, mailer, createdB
   };
   const nowMs = now.getTime();
   const candidates = [];
+
+  // Holiday greetings first, so the run cap never pushes them out: they are
+  // no use a day late.
+  await draftHolidayGreetings({db, now, createdBy, summary});
 
   // 0. One-off, until the end of December 2026: people whose payment failed
   //    while Lenco blocked us (11–14 Dec) and who have not paid since. First,
@@ -1170,12 +1256,14 @@ function lusakaDay(now = new Date()) {
  * After a Manual-mode run that drafted something, drop one item into every
  * admin's notification bell: "N email drafts waiting for you". N is the whole
  * pending queue (older undecided drafts included), not only this run's.
- * Auto mode sends the drafts itself, so there is nothing to wait on.
+ * Auto mode sends the drafts itself, so there is nothing to wait on, except a
+ * holiday greeting: that always waits for Approve, and only until its day.
  * Best-effort: never throws back into the run.
  */
 async function notifyAdminsOfWaitingDrafts({db, summary, autoSend, notify, now = new Date()}) {
-  if (autoSend || !summary || !(summary.drafted > 0)) return {notified: false};
-  let count = summary.drafted;
+  const waiting = autoSend ? summary && summary.holidayDrafted : summary && summary.drafted;
+  if (!(waiting > 0)) return {notified: false};
+  let count = waiting;
   try {
     const agg = await db.collection(DRAFTS).where("status", "==", "pending").count().get();
     const pending = agg && agg.data ? Number(agg.data().count) : NaN;
@@ -1254,6 +1342,7 @@ const REASON_MESSAGES = {
   "recipient-changed": "The email address changed. Reload the page and check it.",
   "not-account-email": "That is not the email of the account that wrote this, so no reply was sent.",
   "reply-already-sending": "A reply to this message is already being sent.",
+  "holiday-over": "That holiday has passed, so this greeting can no longer be sent.",
   "needs-approve": "This email waits for an admin to approve it.",
   "unsubscribed": "They unsubscribed from the newsletter.",
   "not-subscribed": "That address is no longer on the newsletter list.",

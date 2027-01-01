@@ -9,6 +9,7 @@ export const KIND_CHIPS = {
   reminder: 'Come back',
   feedback: 'Feedback',
   missyou: 'We miss you',
+  holiday: 'Holiday',
   incident: 'Sorry, payments fixed',
   paymentfixed: 'Payments work again',
   newsletterwelcome: 'Newsletter welcome',
