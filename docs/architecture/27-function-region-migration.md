@@ -21,6 +21,9 @@
 > **wave 4 as written cannot be done**: a Hosting rewrite cannot name
 > africa-south1, and an `/api/*` endpoint moves only if its callers call the
 > function's own URL.
+>
+> The books' page does that now (`src/utils/booksDoor.js`): the twin first, and
+> the rewrite in `us-central1` when the twin cannot be reached.
 
 ## Why
 

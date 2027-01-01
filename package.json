@@ -1334,6 +1334,7 @@
     "test:teacher-books": "node functions/teacherBooks/teacherBooks.test.js",
     "test:teacher-books-core": "node src/features/teacherBooks/lib/bookCore.test.js",
     "test:teacher-books-saved": "node src/features/teacherBooks/lib/savedUnitsCore.test.js",
+    "test:books-door": "node src/utils/booksDoorCore.test.js",
     "test:zedphonics-content": "node src/features/zedphonics/lib/zedphonicsContent.test.js",
     "test:zedphonics-scope": "node scripts/zedphonics/screenScope.test.js",
     "test:zedphonics-screens": "node src/features/zedphonics/lib/zedphonicsScreens.test.js",
