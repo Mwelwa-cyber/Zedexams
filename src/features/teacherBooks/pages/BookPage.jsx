@@ -14,7 +14,7 @@ import Worksheets from '../components/Worksheets'
 import { useBook } from '../hooks/useBook'
 import { fillScreen, isTouch } from '../lib/fullScreen'
 import {
-  BOOKS_HOME, findPath, freeUnitsText, isLocked, isUnitLocked, isWorkbook, isWorksheets, nameOf, pageFrom, readPath, readPlace, unitAt, unitsPath,
+  BOOKS_HOME, findPath, freeUnitsText, isLocked, isUnitLocked, isWorkbook, isWorksheets, nameOf, pageFrom, readPath, readPlace, searchIdeas, unitAt, unitsPath,
 } from '../lib/bookCore'
 import '../teacherBooks.css'
 
@@ -128,7 +128,7 @@ export default function BookPage() {
       </div>
       <div className="tbk-acts is-below">{start}</div>
       <button type="button" className="tbk-find" onClick={() => navigate(findPath(book.id))}>
-        <Search size={20} aria-hidden="true" />Search the book, for example “mixtures”
+        <Search size={20} aria-hidden="true" />{searchIdeas(book)[0] ? `Search the book, for example “${searchIdeas(book)[0]}”` : 'Search the book'}
       </button>
 
 
