@@ -119,9 +119,8 @@ export const TEST_ONLY_FILES = [
   'documentEngine/structuredDocumentCore.js',
   'logger.js',
   'paginationCore.js',
-  // Read by scripts/ tooling and guards, never by a function.
-  'functionRegions.js',
-  'functionRegions.json',
+  // functionRegions.js/.json were here until 2027-01-01: index.js now reads
+  // regionFor() for apiTeacherBooksAfrica, so a change to them is a function change.
   'lessonPlanLibrary/contentHash.js',
   'lessonPlanLibrary/resolveLessonPlanArtifact.js',
   // Shared rules only the frontend (src/) and tests import.

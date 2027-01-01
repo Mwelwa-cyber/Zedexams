@@ -58,6 +58,7 @@ const {redactForLogs} = require("./learnerSafety/learnerSafetyCore");
 // Email-verification gate shared by callables + HTTP endpoints (see
 // authGuard.js for the exemption list).
 const {assertVerifiedAuth, assertDecodedVerified} = require("./authGuard");
+const {regionFor} = require("./functionRegions");
 const {assertLearnerCapability, assertMayStartPurchase} = require("./consentGuard");
 // Capability names, duplicated as plain strings ONLY because the shared
 // consent package is ESM and this file is CommonJS — importing it at module
@@ -3063,6 +3064,18 @@ exports.apiImageProxy = imageProxy.apiImageProxy;
 // See functions/teacherBooks/.
 exports.apiTeacherBooks = onRequest(
   {region: "us-central1", timeoutSeconds: 30, memory: "256MiB"},
+  require('./teacherBooks/teacherBooks').handleTeacherBooks,
+);
+
+// The same books door in africa-south1, beside Firestore and the books bucket:
+// served from us-central1, every user read and every page costs a US↔ZA round
+// trip. Wave 4 of docs/architecture/27-function-region-migration.md, asked for
+// by the owner on 2027-01-01 (books were slow). A TWIN, not a move: nothing
+// points at it yet. Once it answers in production, the /api/teacher/books
+// rewrite in firebase.json moves to it; apiTeacherBooks stays until the
+// runbook's deletion checklist is done. Same handler, same options.
+exports.apiTeacherBooksAfrica = onRequest(
+  {region: regionFor("apiTeacherBooksAfrica"), timeoutSeconds: 30, memory: "256MiB"},
   require('./teacherBooks/teacherBooks').handleTeacherBooks,
 );
 

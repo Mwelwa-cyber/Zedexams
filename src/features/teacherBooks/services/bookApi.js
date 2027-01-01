@@ -1,7 +1,9 @@
 /**
  * The books' only door on the server: GET /api/teacher/books
  * (functions/teacherBooks/teacherBooksHandler.js). There is no other way to a
- * page, no Storage link, and nothing here is kept on the device.
+ * page, no Storage link, and no page is kept on the device. Only the cover and
+ * a unit's small picture, which every teacher may see, are kept by the browser
+ * for a day (the server says so), so the shelf does not fetch them every visit.
  */
 import { auth, getAppCheckToken } from '../../../firebase/config'
 import { apiUrl } from '../../../utils/runtime'
@@ -16,13 +18,13 @@ export class BookError extends Error {
   }
 }
 
-async function ask(query, signal) {
+async function ask(query, signal, { keep = false } = {}) {
   const user = auth.currentUser
   if (!user) throw new BookError(401, 'signed-out')
   const [idToken, appCheck] = await Promise.all([user.getIdToken(), getAppCheckToken()])
   const headers = { Authorization: `Bearer ${idToken}` }
   if (appCheck) headers['X-Firebase-AppCheck'] = appCheck
-  const res = await fetch(`${apiUrl('/api/teacher/books')}?${new URLSearchParams(query)}`, { headers, signal, cache: 'no-store' })
+  const res = await fetch(`${apiUrl('/api/teacher/books')}?${new URLSearchParams(query)}`, { headers, signal, cache: keep ? 'default' : 'no-store' })
   if (!res.ok) {
     const said = await res.json().catch(() => ({}))
     throw new BookError(res.status, said.reason, said.error)
@@ -38,7 +40,8 @@ export const fetchContents = async (bookId) => (await ask({ book: bookId })).jso
 export const fetchSearch = async (bookId, words, signal) => (await ask({ book: bookId, find: words }, signal)).json()
 
 async function picture(query, signal) {
-  const blob = await (await ask(query, signal)).blob()
+  // A cover or unit picture may come from the browser's own copy; a page never does.
+  const blob = await (await ask(query, signal, { keep: query.picture !== undefined })).blob()
   // An address with no function behind it answers with the site's own page.
   if (!blob.type.startsWith('image/')) throw new BookError(502, 'not-a-picture')
   return blob
