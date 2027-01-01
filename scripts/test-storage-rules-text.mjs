@@ -538,6 +538,14 @@ test('teacher-books is closed to every browser: pages go out through apiTeacherB
   assert((body.match(/allow /g) || []).length === 1, 'teacher-books must have no other allow line')
 })
 
+test('teacher-guides is closed to every browser: an admin reads a guide through apiTeacherBooks only', () => {
+  const start = rules.indexOf('match /teacher-guides/{filePath=**}')
+  assert(start >= 0, 'teacher-guides match block not found')
+  const body = rules.slice(start, rules.indexOf('match /', start + 10))
+  assert(/allow read, write:\s*if false;/.test(body), 'teacher-guides must refuse every read and write')
+  assert((body.match(/allow /g) || []).length === 1, 'teacher-guides must have no other allow line')
+})
+
 // ── Report ──────────────────────────────────────────────────────
 
 console.log('')

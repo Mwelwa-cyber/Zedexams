@@ -1,11 +1,13 @@
 #!/usr/bin/env node
 /**
- * Teacher's Guides (src/features/notes/guides): every guide, live or held, is
- * whole and agrees with the Grade-7 bundle it sits beside.
+ * Teacher's Guides (src/features/notes/guides): the index of which notes have a
+ * guide agrees with the Grade-7 bundle, and the page's and the printout's own
+ * rules.
  *
- * Plain-node twin of guideCore.spec.js. It exists so the node suite loads the
- * guide data too: ~16k lines of content that nothing else in this suite
- * imports, which the src/ coverage ratchet otherwise counts as uncovered.
+ * The guides themselves are not in this repository (it is public): they are in
+ * the private bucket. `npm run guides:upload` checks every one against its note
+ * and practice quiz before it sends them. The printout is tried here on a
+ * made-up guide for each note (guides/fixtures/madeUpGuide.js).
  *
  * Run: npm run test:teacher-guides
  */
@@ -13,9 +15,9 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { TEACHER_GUIDES, HELD_GUIDES } from '../src/features/notes/guides/teacherGuides.js'
-import { validateGuide, heldNotesFromBundle } from '../src/features/notes/guides/guideCore.js'
-import { GUIDE_FILES, guideKeyForTopic, loadGuide } from '../src/features/notes/guides/guideIndex.js'
+import { heldNotesFromBundle } from '../src/features/notes/guides/guideCore.js'
+import { GUIDE_KEYS, HELD_KEYS, guideKeyForTopic, guideKeyIsKnown } from '../src/features/notes/guides/guideIndex.js'
+import { madeUpGuide } from '../src/features/notes/guides/fixtures/madeUpGuide.js'
 import { buildGuidePrintableHtml, guideFileName } from '../src/features/notes/guides/guidePrint.js'
 import {
   gradeFromProfile, gradeNumber, ownSubjectsFirst, readAddress, readLastPlace, subjectKey, writeLastPlace,
@@ -29,47 +31,25 @@ const noteByKey = new Map(seed.notes.map((n) => [n.seedKey, n]))
 const problems = []
 const bad = (msg) => problems.push(msg)
 
-function check(key, guide, held) {
-  for (const p of validateGuide(guide, key)) bad(p)
+// ── Which notes have a guide ─────────────────────────────────────────────────
+if (new Set(GUIDE_KEYS).size !== GUIDE_KEYS.length) bad('guideIndex.js lists a guide twice')
+if (GUIDE_KEYS.length !== 70) bad(`expected 70 guides, found ${GUIDE_KEYS.length}`)
+for (const key of GUIDE_KEYS) {
   const note = noteByKey.get(key)
-  if (!note) return bad(`${key}: no such note in the bundle`)
-  if (guide.title !== note.title) bad(`${key}: title "${guide.title}" != "${note.title}"`)
-  if (guide.subject !== note.subject) bad(`${key}: subject mismatch`)
-  if (String(guide.grade) !== String(note.grade)) bad(`${key}: grade mismatch`)
+  if (!note) { bad(`${key}: no such note in the bundle`); continue }
+  const held = HELD_KEYS.has(key)
   const reader = isReaderNote(note.blocks)
   if (!held && !reader) bad(`${key}: live guide for a note that is not in the reader format`)
-  if (held && reader) bad(`${key}: held guide, but its note is now a reader note; move it to TEACHER_GUIDES`)
-  const quizBlock = note.blocks.find((b) => b.type === 'quiz')
-  const bank = quizBlock ? seed.quizzes?.[quizBlock.quizKey] : null
-  const want = (bank || []).map((q) => 'ABCD'[q.answer]).join('')
-  const got = (guide.answers?.quiz || []).map((q) => q.letter).join('')
-  if (got !== want) bad(`${key}: quiz letters ${got} != ${want}`)
-  const count = (type) => note.blocks.filter((b) => b.type === type).length
-  if ((guide.answers?.sectionChecks || []).length !== count('sectioncheck')) bad(`${key}: sectionChecks count`)
-  if ((guide.answers?.quickChecks || []).length !== count('quickcheck')) bad(`${key}: quickChecks count`)
+  if (held && reader) bad(`${key}: held guide, but its note is now a reader note; take it out of HELD_KEYS`)
 }
-
-for (const [key, guide] of Object.entries(TEACHER_GUIDES)) check(key, guide, false)
-for (const [key, guide] of Object.entries(HELD_GUIDES)) check(key, guide, true)
-
-const live = Object.keys(TEACHER_GUIDES)
-const held = Object.keys(HELD_GUIDES)
-if (live.some((k) => held.includes(k))) bad('a guide is both live and held')
-if (live.length + held.length !== 70) bad(`expected 70 guides, found ${live.length + held.length}`)
-
-// The page reads the index, not the guides, so the two must list the same keys.
-for (const file of GUIDE_FILES) {
-  const inFile = Object.keys((await file.load()).default).sort().join()
-  if (inFile !== [...file.keys].sort().join()) bad(`guideIndex.js: a file holds ${inFile}`)
-}
-const indexed = GUIDE_FILES.flatMap((f) => f.keys).sort().join()
-if (indexed !== [...live, ...held].sort().join()) bad('guideIndex.js does not list every guide once')
+for (const key of HELD_KEYS) if (!GUIDE_KEYS.includes(key)) bad(`${key}: held, but not in GUIDE_KEYS`)
+const held = [...HELD_KEYS]
 if (guideKeyForTopic({ seedKey: 'g7sci_ss_1_1' }) !== 'g7sci_ss_1_1') bad('guideKeyForTopic misses a live guide')
-if ((await loadGuide('g7sci_ss_1_1'))?.title !== '1.1 What is Democracy?') bad('loadGuide loads the wrong guide')
+if (guideKeyIsKnown('no_such_note') || !guideKeyIsKnown('g7sci_ss_1_1')) bad('guideKeyIsKnown')
 
 // The teacher page shows held guides beside this copy of their notes.
 const heldNotes = JSON.parse(readFileSync(join(REPO, 'src/features/notes/guides/data/heldNotes.json'), 'utf8'))
-if (JSON.stringify(heldNotes) !== JSON.stringify(heldNotesFromBundle(seed, HELD_GUIDES))) {
+if (JSON.stringify(heldNotes) !== JSON.stringify(heldNotesFromBundle(seed, HELD_KEYS))) {
   bad('guides/data/heldNotes.json is out of date with the bundle or HELD_KEYS: run npm run sync:held-guide-notes')
 }
 if (guideKeyForTopic({ seedKey: held[0], learnerReady: false }) !== held[0]) bad('guideKeyForTopic misses a held guide')
@@ -102,7 +82,8 @@ same(readLastPlace('u2', storage), null, 'another teacher on the same device')
 same(readLastPlace('u1', { getItem: () => '{broken' }), null, 'a broken record')
 
 // ── The printed guide ───────────────────────────────────────────────────────
-for (const [key, guide] of Object.entries({ ...TEACHER_GUIDES, ...HELD_GUIDES })) {
+for (const key of GUIDE_KEYS) {
+  const guide = madeUpGuide(noteByKey.get(key), seed)
   const html = buildGuidePrintableHtml(guide, { schoolName: 'Kabulonga & Sons' })
   if (/>\s*(undefined|null)\b|\[object/.test(html)) bad(`${key}: the printed guide has an empty value`)
   if (!html.includes('Kabulonga &amp; Sons')) bad(`${key}: no school name on the printed guide`)
@@ -125,4 +106,4 @@ const previewZ = zOf(guideCss, /\.tng-modal \{[^}]*?z-index: (\d+)/)
 const dockZ = zOf(shellCss, /\.tdv2m-dockbar \{[^}]*?z-index: (\d+)/)
 assert.ok(previewZ > dockZ, `quiz preview (${previewZ}) must sit above the menu bar (${dockZ})`)
 
-console.log(`ok: ${live.length} live + ${held.length} held guides are whole and agree with the Grade-7 bundle`)
+console.log(`ok: ${GUIDE_KEYS.length - held.length} live + ${held.length} held guides are listed and agree with the Grade-7 bundle`)

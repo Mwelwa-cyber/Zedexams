@@ -672,6 +672,13 @@ service firebase.storage {
       allow read, write: if false;
     }
 
+    // ── teacher-guides: the Teacher's Guides, one JSON a guide (2027-01) ──
+    // Shut like the books: an admin reads a guide through apiTeacherBooks
+    // (?guide=), and `npm run guides:upload` writes them with the admin SDK.
+    match /teacher-guides/{filePath=**} {
+      allow read, write: if false;
+    }
+
     match /{allPaths=**} {
       allow read, write: if false;
     }

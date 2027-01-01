@@ -35,10 +35,10 @@ export const PRECACHE_GLOB_IGNORES = [
   '**/KaTeX_*.woff',
   '**/KaTeX_*.ttf',
   // Teacher and admin screens are not listed here: swStaffFiles.mjs works
-  // them out from the build. These three are data files and loaded parts that
-  // share no page name with the screen that opens them, kept as a second lock.
+  // them out from the build. These two are data files that share no page
+  // name with the screen that opens them, kept as a second lock. (The
+  // Teacher's Guides are no longer files of the site: the server sends them.)
   '**/seedImport-*.js',
-  '**/{eng,math,sci,soc}_[0-9a-z]*-*.js',
   '**/heldNotes-*.js',
   // Zedphonics (src/features/zedphonics): few visitors open it, and it has its own
   // reading font. Whoever does gets them then.

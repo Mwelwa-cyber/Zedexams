@@ -258,6 +258,32 @@ const reset = () => {
     assert.equal((await d.ask("admin", {book: ID, page: "1"})).code, 404);
   });
 
+  await test("a Teacher's Guide: admins only, from the bucket, by a note key and nothing else", async () => {
+    const guide = JSON.stringify({noteKey: "g7sci_ss_9_9", title: "A made-up guide"});
+    const bucket = new Map([...files, ["teacher-guides/g7sci_ss_9_9.json", Buffer.from(guide)]]);
+    assert.equal(core.guidePath("g7sci_ss_9_9"), "teacher-guides/g7sci_ss_9_9.json");
+    for (const bad of ["../teacher-books/x", "g7sci_ss_9_9.json", "g7sci_ss_9_9/..", "G7SCI_SS", "", "g7sci ss", "teacher-guides/g7sci_ss_9_9"]) {
+      assert.equal(core.guidePath(bad), null, `not a note key: ${bad}`);
+    }
+    for (const who of ["admin", "super admin"]) {
+      const d = door({bucket, open: false});
+      const res = await d.ask(who, {guide: "g7sci_ss_9_9"});
+      assert.equal(res.code, 200);
+      assert.equal(String(res.body), guide);
+      assert.equal(res.headers["Cache-Control"], "private, no-store");
+      assert.match(res.headers["Content-Type"], /^application\/json/);
+      assert.equal((await d.ask(who, {guide: "g7sci_ss_8_8"})).code, 404, "a guide not in the bucket yet");
+      assert.equal((await d.ask(who, {guide: "../teacher-books/x"})).body.reason, "no-guide");
+      assert.equal((await d.ask(who, {guide: ["g7sci_ss_9_9"]})).code, 404, "a repeated parameter is not a key");
+    }
+    for (const who of ["Max teacher", "unpaid teacher", "learner", "parent"]) {
+      const d = door({bucket});
+      assert.notEqual((await d.ask(who, {guide: "g7sci_ss_9_9"})).code, 200, `${who} reads no guide`);
+      assert.ok(!d.reads.some((f) => f.startsWith("teacher-guides/")), `nothing was read for ${who}`);
+    }
+    assert.equal((await door({bucket}).ask(null, {guide: "g7sci_ss_9_9"})).code, 401);
+  });
+
   await test("a book's own line about itself is sent only when its book.json has one", async () => {
     assert.equal(core.aboutOf({...BOOK, about: "  A made-up teacher's guide.  "}), "A made-up teacher's guide.");
     assert.equal(core.aboutOf({...BOOK, about: "   "}), "");

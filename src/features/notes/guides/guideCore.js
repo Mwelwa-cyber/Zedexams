@@ -19,9 +19,10 @@ export const HELD_TOPIC_PREFIX = 'held:'
  * { seedKey, title, subject, grade, blocks }: what
  * scripts/build-held-guide-notes.mjs writes to data/heldNotes.json.
  */
-export function heldNotesFromBundle(seed, guides) {
+export function heldNotesFromBundle(seed, heldKeys = HELD_KEYS) {
+  const keys = new Set(heldKeys)
   return (seed?.notes || [])
-    .filter((n) => n && Object.prototype.hasOwnProperty.call(guides, n.seedKey))
+    .filter((n) => n && keys.has(n.seedKey))
     .map(({ seedKey, title, subject, grade, blocks }) => ({ seedKey, title, subject, grade, blocks }))
 }
 

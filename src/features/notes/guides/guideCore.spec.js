@@ -1,119 +1,63 @@
 /**
- * Teacher's Guides: every guide is whole, and its answers agree with the
- * learner note and practice quiz it sits beside.
+ * Teacher's Guides: the index of which notes have one, the held topics, and the
+ * shape check.
  *
- * The guide repeats the quiz answers so a teacher can mark without opening
- * the quiz. A repeated answer can drift: if a question bank is rewritten and
- * the guide is not, a teacher marks learners wrong for a right answer. The
- * check below reads the bank in the Grade-7 bundle and fails on any letter
- * that no longer matches.
+ * The guides themselves are not in this repository (it is public): they are in
+ * the private bucket, and `npm run guides:upload` checks every one against the
+ * learner note and practice quiz it goes with before it sends them. Here a
+ * made-up guide stands in (fixtures/madeUpGuide.js).
  */
 import { describe, it, expect } from 'vitest'
 import seed from '../seed/grade7Seed.json'
 import { isReaderNote } from '../reader/readerCore'
-import { TEACHER_GUIDES, HELD_GUIDES } from './teacherGuides'
 import heldNotes from './data/heldNotes.json'
 import {
   topicNumber, compareTopics, groupNotesBySubject, guideTiming, validateGuide,
   heldNotesFromBundle, withHeldTopics,
 } from './guideCore'
-import { GUIDE_FILES, HELD_KEYS, gradeHasHeldGuides, guideKeyForTopic, loadGuide } from './guideIndex'
+import { GUIDE_KEYS, HELD_KEYS, gradeHasHeldGuides, guideKeyForTopic, guideKeyIsKnown } from './guideIndex'
+import { madeUpGuide } from './fixtures/madeUpGuide'
 
 const noteByKey = new Map((seed.notes || []).map((n) => [n.seedKey, n]))
+const liveKeys = GUIDE_KEYS.filter((k) => !HELD_KEYS.has(k))
 
-describe('every Teacher\'s Guide', () => {
-  const entries = Object.entries(TEACHER_GUIDES)
-
-  it('there is at least one guide', () => {
-    expect(entries.length).toBeGreaterThan(0)
+describe('the guide index', () => {
+  it('lists each guide once, held guides included', () => {
+    expect(new Set(GUIDE_KEYS).size).toBe(GUIDE_KEYS.length)
+    for (const key of HELD_KEYS) expect(GUIDE_KEYS).toContain(key)
   })
 
-  it.each(entries)('%s is whole', (key, guide) => {
-    expect(validateGuide(guide, key)).toEqual([])
-  })
-
-  it.each(entries)('%s goes with a learner note in the reader format', (key, guide) => {
+  it.each(liveKeys)('%s goes with a learner note in the reader format', (key) => {
     const note = noteByKey.get(key)
     expect(note, `${key} has no note in the Grade-7 bundle`).toBeTruthy()
     expect(isReaderNote(note.blocks)).toBe(true)
-    expect(guide.title).toBe(note.title)
-    expect(guide.subject).toBe(note.subject)
-    expect(String(guide.grade)).toBe(String(note.grade))
   })
 
-  it.each(entries)('%s has the same quiz answers as the practice quiz', (key, guide) => {
-    const note = noteByKey.get(key)
-    const quizBlock = (note?.blocks || []).find((b) => b.type === 'quiz')
-    const bank = quizBlock ? seed.quizzes?.[quizBlock.quizKey] : null
-    expect(bank, `${key} has no practice quiz bank`).toBeTruthy()
-    expect(guide.answers.quiz.map((q) => q.letter)).toEqual(bank.map((q) => 'ABCD'[q.answer]))
-  })
-
-  it.each(entries)('%s answers every Check yourself question in the note', (key, guide) => {
-    const note = noteByKey.get(key)
-    const checks = (note?.blocks || []).filter((b) => b.type === 'sectioncheck')
-    const quick = (note?.blocks || []).filter((b) => b.type === 'quickcheck')
-    expect(guide.answers.sectionChecks.length).toBe(checks.length)
-    expect(guide.answers.quickChecks.length).toBe(quick.length)
-  })
-})
-
-describe('guides held for notes not yet in the reader format', () => {
-  const entries = Object.entries(HELD_GUIDES)
-
-  it.each(entries)('%s is whole and matches its note and quiz', (key, guide) => {
-    expect(validateGuide(guide, key)).toEqual([])
+  it.each([...HELD_KEYS])('%s: its note is still not a reader note (take it out of HELD_KEYS once it is)', (key) => {
     const note = noteByKey.get(key)
     expect(note, `${key} has no note in the Grade-7 bundle`).toBeTruthy()
-    expect(guide.title).toBe(note.title)
-    const quizBlock = (note.blocks || []).find((b) => b.type === 'quiz')
-    const bank = quizBlock ? seed.quizzes?.[quizBlock.quizKey] : null
-    expect(guide.answers.quiz.map((q) => q.letter)).toEqual((bank || []).map((q) => 'ABCD'[q.answer]))
-    expect(guide.answers.sectionChecks.length).toBe(note.blocks.filter((b) => b.type === 'sectioncheck').length)
-    expect(guide.answers.quickChecks.length).toBe(note.blocks.filter((b) => b.type === 'quickcheck').length)
+    expect(isReaderNote(note.blocks)).toBe(false)
   })
 
-  it.each(entries)('%s: its note is still not a reader note (move the guide to TEACHER_GUIDES once it is)', (key) => {
-    expect(isReaderNote(noteByKey.get(key).blocks)).toBe(false)
-  })
-
-  it('no key is both live and held', () => {
-    for (const [key] of entries) expect(TEACHER_GUIDES[key]).toBeUndefined()
-  })
-})
-
-describe('the guide index', () => {
-  it('lists every guide, once', () => {
-    const keys = GUIDE_FILES.flatMap((f) => f.keys)
-    expect(new Set(keys).size).toBe(keys.length)
-    expect([...keys].sort()).toEqual([...Object.keys(TEACHER_GUIDES), ...Object.keys(HELD_GUIDES)].sort())
-    expect([...HELD_KEYS].sort()).toEqual(Object.keys(HELD_GUIDES).sort())
-  })
-
-  it('puts each key in the file that holds it', async () => {
-    for (const file of GUIDE_FILES) {
-      expect(Object.keys((await file.load()).default).sort()).toEqual([...file.keys].sort())
-    }
-  })
-
-  it('finds a guide by the note\'s seedKey, and loads it', async () => {
+  it('finds a guide by the note\'s seedKey', () => {
     expect(guideKeyForTopic({ seedKey: 'g7sci_ss_1_1' })).toBe('g7sci_ss_1_1')
-    expect((await loadGuide('g7sci_ss_1_1')).title).toBe('1.1 What is Democracy?')
+    expect(guideKeyIsKnown('g7sci_ss_1_1')).toBe(true)
   })
 
-  it('has nothing for a note with no guide, or no seedKey', async () => {
+  it('has nothing for a note with no guide, or no seedKey', () => {
     expect(guideKeyForTopic({ seedKey: 'no_such_note' })).toBe('')
     expect(guideKeyForTopic({})).toBe('')
     expect(guideKeyForTopic(null)).toBe('')
-    expect(await loadGuide('no_such_note')).toBeNull()
+    expect(guideKeyIsKnown('no_such_note')).toBe(false)
+    expect(guideKeyIsKnown(undefined)).toBe(false)
   })
 })
 
 describe('held topics on the teacher page', () => {
-  const heldKeys = Object.keys(HELD_GUIDES)
+  const heldKeys = [...HELD_KEYS]
 
   it('data/heldNotes.json is the bundle\'s copy of every held note (npm run sync:held-guide-notes)', () => {
-    expect(heldNotes).toEqual(heldNotesFromBundle(seed, HELD_GUIDES))
+    expect(heldNotes).toEqual(heldNotesFromBundle(seed, HELD_KEYS))
     expect(heldNotes.map((n) => n.seedKey).sort()).toEqual([...heldKeys].sort())
   })
 
@@ -138,7 +82,7 @@ describe('held topics on the teacher page', () => {
   })
 
   it('knows which grades have held guides', () => {
-    const grades = new Set(Object.values(HELD_GUIDES).map((g) => String(g.grade)))
+    const grades = new Set(heldKeys.map((k) => String(noteByKey.get(k).grade)))
     for (const g of ['4', '5', '6', '7']) expect(gradeHasHeldGuides(g)).toBe(grades.has(g))
     expect(gradeHasHeldGuides('7')).toBe(true)
     expect(gradeHasHeldGuides(7)).toBe(true)
@@ -178,7 +122,11 @@ describe('validateGuide', () => {
     expect(problems.some((p) => p.includes('quiz answers'))).toBe(true)
   })
 
+  it('finds nothing wrong with a whole guide', () => {
+    for (const note of seed.notes) expect(validateGuide(madeUpGuide(note, seed), note.seedKey)).toEqual([])
+  })
+
   it('works out the teaching time', () => {
-    expect(guideTiming(TEACHER_GUIDES.g7sci_ss_1_1)).toEqual({ periods: 3, minutes: 40 })
+    expect(guideTiming(madeUpGuide(noteByKey.get('g7sci_ss_1_1'), seed))).toEqual({ periods: 3, minutes: 40 })
   })
 })
