@@ -14,9 +14,13 @@
 > behind `/api/teacher/books`) is the first entry in `migrated`, on the owner's
 > ask: teachers found the books slow, and every user read and page picture was
 > a US↔ZA round trip (the `teacher-books/` bucket is in `africa-south1` too).
-> The twin deployed on 2027-01-01 (#3541); the `/api/teacher/books` rewrite
-> then moved to it. `apiTeacherBooks` in `us-central1` stays, unused, until the
-> deletion checklist below is done; rolling back is the rewrite's two lines.
+> The twin deployed on 2027-01-01 (#3541). Moving the `/api/teacher/books`
+> rewrite to it (#3545) was REFUSED by the Hosting deploy: "Cloud Run region
+> `africa-south1` is not supported" (Hosting's list of rewrite regions has no
+> African one). The rewrite is back on `apiTeacherBooks` in `us-central1`. So
+> **wave 4 as written cannot be done**: a Hosting rewrite cannot name
+> africa-south1, and an `/api/*` endpoint moves only if its callers call the
+> function's own URL.
 
 ## Why
 
