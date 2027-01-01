@@ -44,6 +44,35 @@ function ContinueReading({ bookId, place }) {
 }
 
 /**
+ * The shelf while it is on its way: grey cards in the shape of a book and its
+ * workbooks, so the page does not jump when the books come. A screen reader
+ * hears the one line.
+ */
+function ShelfWaiting() {
+  return (
+    <div className="tbk tbk-waiting" aria-busy="true">
+      <p className="sr-only" role="status">Opening your books…</p>
+      <div className="tbk-shelf" aria-hidden="true">
+        <div className="tbk-shelf-set">
+          <div className="tbk-shelf-book">
+            <span className="tbk-pic is-cover tbk-ghost" />
+            <span className="tbk-ghost-lines"><i /><i /><i /><i className="is-btn" /></span>
+          </div>
+        </div>
+        <div className="tbk-wb-cards">
+          {[0, 1].map((n) => (
+            <div key={n} className="tbk-wb-card">
+              <span className="tbk-pic is-cover is-workbook tbk-ghost" />
+              <span className="tbk-ghost-lines"><i /><i /></span>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  )
+}
+
+/**
  * ZedExams' own books, on Books & Guides. `children` is what the page says when
  * there is no book for this account: today, that they are coming soon.
  *
@@ -53,11 +82,13 @@ function ContinueReading({ bookId, place }) {
  */
 export default function BooksShelf({ children = null }) {
   const { currentUser, isAdmin } = useAuth()
-  const { settings, live } = usePlatformSettings()
+  const { settings, live, loaded } = usePlatformSettings()
   const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
   const uid = currentUser?.uid || ''
   const on = isAdmin || (live !== false && settings?.featureFlags?.booksForTeachers === true)
+  // Until the settings have come, the switch reads as off: wait rather than say "coming soon" for a moment.
+  const waiting = !on && loaded === false
   const standing = useStanding()
   const [state, setState] = useState({ status: 'loading', books: [] })
   const [attempt, setAttempt] = useState(0)
@@ -72,8 +103,9 @@ export default function BooksShelf({ children = null }) {
     return () => { alive = false }
   }, [on, standing, attempt])
 
+  if (waiting) return <ShelfWaiting />
   if (!on) return children
-  if (state.status === 'loading') return <p className="tbk tbk-muted" aria-busy="true">Opening your books…</p>
+  if (state.status === 'loading') return <ShelfWaiting />
   if (state.status === 'error') {
     return (
       <div className="tbk tbk-card tbk-missing" role="alert">

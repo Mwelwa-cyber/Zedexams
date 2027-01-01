@@ -74,6 +74,16 @@
 .tbk-shelf-book b { display: block; font-size: 23px; }
 .tbk-shelf-book .tbk-muted { display: block; margin: 6px 0 16px; }
 
+/* The shelf on its way: the same cards, grey, gently pulsing. */
+.tbk-ghost { box-shadow: none; }
+.tbk-ghost, .tbk-ghost-lines i { background: color-mix(in srgb, var(--zt-text) 9%, var(--zt-card)); animation: tbk-pulse 1.4s ease-in-out infinite; }
+.tbk-ghost-lines { display: grid; gap: 10px; align-content: center; width: 100%; }
+.tbk-ghost-lines i { display: block; height: 14px; width: 70%; border-radius: 7px; }
+.tbk-ghost-lines i:first-child { height: 22px; width: 85%; }
+.tbk-ghost-lines i.is-btn { height: 44px; width: 160px; margin-top: 6px; border-radius: 12px; }
+.tbk-waiting .tbk-wb-cards { margin-top: 0; }
+@keyframes tbk-pulse { 50% { opacity: .55; } }
+
 /* ── The workbooks ──────────────────────────────────────────────────── */
 .tbk-workbooks, .tbk-print-title, .tbk-ask, .tbk-term { font-variant-numeric: lining-nums; }
 .tbk-workbooks > h2 { font-size: 21px; }
