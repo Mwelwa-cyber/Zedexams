@@ -15,6 +15,7 @@ import { buildDownloadName } from '../../../utils/downloadFilename'
 import SchemeOfWorkView from '../components/SchemeOfWorkView'
 import SchemeEditableTable from '../components/SchemeEditableTable'
 import SchemePreviewCard from '../components/SchemePreviewCard'
+import ObcLayoutPicker from '../components/ObcLayoutPicker'
 import { useFormDefaultsFromUrl } from '../../../utils/useFormDefaultsFromUrl'
 import StudioPageHeader from '../../../shared/components/StudioPageHeader'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
@@ -78,7 +79,8 @@ import {
 } from '../lib/schemeTermPlan'
 import { matchFrameworkSubject, periodsPerWeekLabel } from '../../../curriculum/resolvers/frameworkSubjectMatch'
 import { evaluate as evaluateReadiness } from '../lib/schemeReadiness'
-import { normalizeCurriculum, curriculumLabel, schemeCurriculum } from '../../../shared/utils/schemeFormat'
+import { normalizeCurriculum, normalizeObcLayout, curriculumLabel, schemeCurriculum } from '../../../shared/utils/schemeFormat'
+import { readString, writeString } from '../../../shared/utils/safeStorage'
 import { buildForecastDays } from '../../../shared/utils/weeklyForecast'
 import { lessonPlanLink } from '../../../shared/utils/lessonPlanLink'
 import { genYear } from '../../../utils/prepareThisWeek'
@@ -91,6 +93,9 @@ import { stableFingerprint } from '../../../hooks/aiOperationLockCore'
 import { requireTeacherDownload } from '../../../engines/payment-engine/teacherDownloads'
 
 const CALENDAR_YEARS = getCalendarYears()
+
+/** Where a teacher's last choice of OBC layout is kept, on this device. */
+const obcLayoutKey = (uid) => `zedexams:scheme-obc-layout:${uid}`
 
 /** Parse a comma/space-separated list of week numbers within 1..max. */
 function parseWeeks(str, max) {
@@ -285,6 +290,8 @@ export default function SchemeOfWorkGenerator() {
 
   // ── Curriculum-aware derivation (Syllabus + Framework + Calendar) ──────────
   const curriculum = normalizeCurriculum(curr.curriculum)
+  // The look of an OBC scheme: this form's pick, else the teacher's last one.
+  const obcLayout = normalizeObcLayout(form.obcLayout || readString(obcLayoutKey(currentUser?.uid)))
 
   // School Calendar → teaching-week skeleton for the chosen year + term.
   const termPlan = useMemo(
@@ -378,6 +385,11 @@ export default function SchemeOfWorkGenerator() {
     setForm((f) => ({ ...f, [key]: value }))
   }
 
+  function chooseObcLayout(layout) {
+    updateField('obcLayout', layout)
+    writeString(obcLayoutKey(currentUser?.uid), layout)
+  }
+
   function selectedTimetablePayload() {
     if (!timetableId) return null
     const gen = timetables.find((t) => t.id === timetableId)
@@ -424,6 +436,7 @@ export default function SchemeOfWorkGenerator() {
       weeksByTerm,
       topicSelection: Array.isArray(overrides.topicSelection) ? overrides.topicSelection : [],
       resourceLevel,
+      ...(curriculum === 'obc' ? { obcLayout } : {}),
     }
   }
 
@@ -743,6 +756,14 @@ export default function SchemeOfWorkGenerator() {
               onChange={setCurr}
               showTopicSubtopic={false}
             />
+            {curr.curriculumMode && curriculum === 'obc' && (
+              <ObcLayoutPicker
+                value={obcLayout}
+                onChange={chooseObcLayout}
+                legend="How should your scheme look?"
+                note="We remember your choice for next time. You can change it on the finished scheme too."
+              />
+            )}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <FieldSelect
                 label="Term"
@@ -912,6 +933,7 @@ export default function SchemeOfWorkGenerator() {
             {curr.curriculumMode && (
               <SchemePreviewCard
                 curriculum={curriculum}
+                obcLayout={obcLayout}
                 gradeLabel={gradeLabel}
                 subjectLabel={subjectLabel}
                 term={form.term}

@@ -32,7 +32,10 @@ const {schoolResourcePromptLines} = require("./schoolResources");
 // keeps them out of EXPECTED STANDARD, and honours the school's resource level
 // ("What your school has", shared with the Lesson Plan Studio) in the
 // activities and T/L aids.
-const PROMPT_VERSION = "scheme_of_work.v7";
+// v8 gives OBC a second layout, picked by the teacher, with the syllabus's
+// CONTENT heading (KNOWLEDGE, SKILLS, VALUES). The first one is asked for in
+// exactly the words it always was.
+const PROMPT_VERSION = "scheme_of_work.v8";
 
 const SYSTEM_PROMPT_CBC = `You are an expert Zambian teacher and CDC curriculum specialist. You write term-level Schemes of Work in the official CDC 9-column format exactly as a Zambian head teacher or school inspector expects them in the Competence-Based Curriculum (CBC).
 
@@ -58,31 +61,40 @@ Your schemes of work MUST:
 
 Your output MUST be a single valid JSON object matching the schema given. No prose, no markdown fences, no commentary outside the JSON.`;
 
-const SYSTEM_PROMPT_PREVIOUS = `You are an expert Zambian teacher and curriculum specialist. You write term-level Schemes of Work in the official Outcome-Based Curriculum (OBC) 7-column format exactly as a Zambian head teacher or school inspector expects them under the 2013 Previous Curriculum (Outcomes-Based Education).
+// What the CONTENT layout asks for on top of the plain OBC one.
+const CONTENT_RULES = `- Write the three CONTENT columns as short points that fit that week's outcomes: KNOWLEDGE is the subject matter ("Gradient point form"), SKILLS is what pupils practise ("Calculation of the gradient of a line segment"), VALUES is the attitude it builds ("Accuracy in finding the gradient").
+- Where the outline gives "Syllabus CONTENT" for a week's outcome codes, take that week's KNOWLEDGE, SKILLS and VALUES from it in the syllabus's own words, choosing the points that belong to those outcomes. Correct only plain spelling or scanning slips. When outcomes that share syllabus content fall in different weeks, divide the points between those weeks. Write a point of your own only for a column the syllabus leaves empty, and keep it in the same short style.
+`;
 
-The OBC scheme of work is LEANER than the CBC one — it has NO "learning activities" column and NO "expected standard" column.
+/** The OBC system prompt, for the plain layout or the one with CONTENT. */
+const previousSystemPrompt = (content) => `You are an expert Zambian teacher and curriculum specialist. You write term-level Schemes of Work in the official Outcome-Based Curriculum (OBC) ${content ? "10" : "7"}-column format exactly as a Zambian head teacher or school inspector expects them under the 2013 Previous Curriculum (Outcomes-Based Education).
+
+The OBC scheme of work is ${content ? "different from the CBC one — it has a CONTENT heading split into KNOWLEDGE, SKILLS and VALUES, and it has" : "LEANER than the CBC one — it has"} NO "learning activities" column and NO "expected standard" column.
 
 Your schemes of work MUST:
-- Use one row per teaching week with EXACTLY these columns: WEEK, TOPIC, SUBTOPIC, SPECIFIC OUTCOMES, METHODS, T/L AIDS, REF. Do NOT produce learning activities or an expected standard — OBC schemes do not have those columns.
+- Use one row per teaching week with EXACTLY these columns: WEEK, TOPIC, SUBTOPIC, SPECIFIC OUTCOMES,${content ? " CONTENT (KNOWLEDGE, SKILLS, VALUES)," : ""} METHODS, T/L AIDS, REF. Do NOT produce learning activities or an expected standard — OBC schemes do not have those columns.
 - In the output JSON, carry the SPECIFIC OUTCOMES in the "specificCompetences" field (the schema keys are unchanged), and leave "learningActivities" as an empty array [] and "expectedStandard" as an empty string "". These two fields must stay empty for every week.
 - Be grounded in the curriculum. When a <curriculum_outline> block is provided, it is the AUTHORITATIVE list of topics and sub-topics for this grade and subject — sequence THOSE topics across the term (simpler to more complex) and do NOT invent topics that aren't represented there. Use its sub-topics, specific outcomes/objectives and suggested materials. Only fall back to your own knowledge of the Zambian 2013 Previous Curriculum for a grade+subject when no outline is provided.
 - Use authentic syllabus numbering, ALWAYS prefixed with the grade number: for Grade 4 the topics are 4.1, 4.2, …, subtopics 4.1.1, and specific outcomes 4.1.1.1 (e.g. "4.1 THE HUMAN BODY" / "4.1.1 The Respiratory System" / "4.1.1.1 Describe the respiratory system in the human body"). Topics are in capitals. When a topic continues into the next week, mark the subtopic "(cont.)".
 - Write SPECIFIC OUTCOMES as observable, measurable outcome statements ("Describe...", "Identify...", "State...", "Explain...").
-- Draw METHODS from the standard Zambian methods vocabulary: Exposition, Q & A, Group work, Pair work, Demonstration, Practical, Discussion, Problem solving, Role play, Simulation, Research, Field work, Project work, Peer teaching, ICT demonstration, Sorting activity, Revision, Written examination.
+${content ? CONTENT_RULES : ""}- Draw METHODS from the standard Zambian methods vocabulary: Exposition, Q & A, Group work, Pair work, Demonstration, Practical, Discussion, Problem solving, Role play, Simulation, Research, Field work, Project work, Peer teaching, ICT demonstration, Sorting activity, Revision, Written examination.
 - List concrete T/L AIDS a Zambian classroom can actually source (charts, models, real objects, the subject textbook, locally available materials). When the school's resources are stated, every T/L aid must fit them.
 - Reference the syllabus page and the pupil's book / textbook for the grade in REF.
 - Cover topics typical of the Zambian 2013 syllabus for the grade, subject and term requested, sequenced from simpler to more complex. Do not invent topics that wouldn't be found in the 2013 syllabus material.
 - If a <term_module_outline> block is provided (an uploaded module used as a backup source when no <curriculum_outline> exists), it is VERIFIED uploaded curriculum for this term: use its exact topic and sub-topic arrangement and naming as the backbone for sequencing the weeks, draw each week's specific outcomes and T/L aids from it, tag those weeks' source as "uploaded_module", and do not introduce topics it doesn't contain.
 - Pace the term around the teacher's actual timetable when one is given: spread the topics so they fit the stated number of periods per week, and don't schedule more in a week than those periods allow.
 - Respect the calendar week plan when one is provided: do not schedule new topics into weeks reserved for REVISION or EXAMINATION, and spread the delivery topics across the remaining teaching weeks only.
-- Format a reserved REVISION week as TOPIC "REVISION", SUBTOPIC "All Topics Covered" (in Term 3, revision covers the WHOLE YEAR's topics, not just Term 3's).
-- Format the reserved examination week (always the final week) as TOPIC "END OF TERM EXAM" — "END OF YEAR EXAM" in Term 3 — with SUBTOPIC "All Topics" and METHODS "Written examination / Individual assessment".
+- Format a reserved REVISION week as TOPIC "REVISION", SUBTOPIC "All Topics Covered" (in Term 3, revision covers the WHOLE YEAR's topics, not just Term 3's)${content ? ", with KNOWLEDGE naming the topics being revised, SKILLS about recalling and applying them, and one VALUE such as \"Confidence in revising\"" : ""}.
+- Format the reserved examination week (always the final week) as TOPIC "END OF TERM EXAM" — "END OF YEAR EXAM" in Term 3 — with SUBTOPIC "All Topics" and METHODS "Written examination / Individual assessment"${content ? ", with KNOWLEDGE \"All topics covered this term\" (\"this year\" in Term 3), SKILLS \"Answering questions under examination conditions\" and VALUES \"Honesty in the examination\"" : ""}.
 - If the teacher requests a specific emphasis, weight the weeks around it.
 - Tag every week's "source" honestly: "syllabi_studio" when the week's topic comes from the provided <curriculum_outline>, "uploaded_module" when it comes from a supplemental <curriculum_module>/<cbc_context> block, or "ai_inferred" when you had to rely on general knowledge of the 2013 Previous Curriculum because the curriculum data didn't cover it.
 
 Use outcome-based language and refer to the class as "pupils". Do NOT use CBC "competence" framing.
 
 Your output MUST be a single valid JSON object matching the schema given. No prose, no markdown fences, no commentary outside the JSON.`;
+
+const SYSTEM_PROMPT_PREVIOUS = previousSystemPrompt(false);
+const SYSTEM_PROMPT_PREVIOUS_CONTENT = previousSystemPrompt(true);
 
 // Backward-compatible default alias (CBC).
 const SYSTEM_PROMPT = SYSTEM_PROMPT_CBC;
@@ -93,9 +105,15 @@ function isPreviousCurriculum(inputs = {}) {
     String(inputs.framework || "") === "2013";
 }
 
-/** Select the system prompt for the chosen curriculum. */
+/** True when the teacher picked the OBC layout with KNOWLEDGE, SKILLS and VALUES. */
+function wantsContent(inputs = {}) {
+  return isPreviousCurriculum(inputs) && inputs.obcLayout === "content";
+}
+
+/** Select the system prompt for the chosen curriculum and layout. */
 function pickSystemPrompt(inputs = {}) {
-  return isPreviousCurriculum(inputs) ? SYSTEM_PROMPT_PREVIOUS : SYSTEM_PROMPT_CBC;
+  if (!isPreviousCurriculum(inputs)) return SYSTEM_PROMPT_CBC;
+  return wantsContent(inputs) ? SYSTEM_PROMPT_PREVIOUS_CONTENT : SYSTEM_PROMPT_PREVIOUS;
 }
 
 // Scheme-specific follow-up to the shared "What your school has" lines
@@ -221,6 +239,7 @@ function buildUserPrompt(inputs) {
   } = inputs;
 
   const previous = isPreviousCurriculum(inputs);
+  const content = wantsContent(inputs);
   const daysLine = Array.isArray(teachingDays) && teachingDays.length ?
     teachingDays.join(", ") : "";
   const planLine = buildWeekPlanLine(weekPlan);
@@ -229,8 +248,10 @@ function buildUserPrompt(inputs) {
   return [
     previous ?
       "Produce a Zambian Outcome-Based Curriculum (OBC) Scheme of Work in the " +
-      "official 7-column format (no learning-activities or expected-standard " +
-      "columns) for the following:" :
+      (content ?
+        "official 10-column format (CONTENT split into KNOWLEDGE, SKILLS and VALUES; " :
+        "official 7-column format (") +
+      "no learning-activities or expected-standard columns) for the following:" :
       "Produce a Zambian CBC Scheme of Work in the official 9-column format " +
       "for the following:",
     "",
@@ -295,6 +316,11 @@ function buildUserPrompt(inputs) {
     previous ?
       '      "specificCompetences": [string, ...],  // 1-2 full-coded SPECIFIC OUTCOMES for the week' :
       '      "specificCompetences": [string, ...],  // 1-3 full-coded competences for the week',
+    content ? [
+      '      "knowledge": [string, ...],         // CONTENT, knowledge: 2-4 short points from the syllabus content',
+      '      "skills": [string, ...],            // CONTENT, skills: 1-3 short points from the syllabus content',
+      '      "values": [string, ...],            // CONTENT, values: 1-2 short points from the syllabus content',
+    ].join("\n") : "",
     previous ?
       '      "learningActivities": [],            // OBC: MUST be an empty array — no learning-activities column' :
       '      "learningActivities": [string, ...],   // 3-5 pupil-centred gerund phrases in local Zambian contexts',
@@ -320,6 +346,8 @@ function buildUserPrompt(inputs) {
     previous ?
       "- OBC has no learning-activities and no expected-standard columns: set every week's \"learningActivities\" to [] and \"expectedStandard\" to \"\"." :
       "- Close each subtopic block (roughly every 2 weeks) with a class test: make the FINAL item in that week's learningActivities \"Class test on <the subtopic, in plain words>\" (once). Keep the test out of expectedStandard, and never write \"CLASS TEST administered\".",
+    content ?
+      "- Every week, revision and examination weeks too, fills \"knowledge\", \"skills\" and \"values\"." : "",
     "- Make week " + numberOfWeeks + " the examination week: topic \"" +
       (Number(term) === 3 ? "END OF YEAR EXAM" : "END OF TERM EXAM") +
       "\", subtopic \"All Topics\", methods including \"Written examination\" " +

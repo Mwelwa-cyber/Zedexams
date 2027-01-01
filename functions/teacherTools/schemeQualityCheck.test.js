@@ -126,6 +126,18 @@ test("a clean OBC scheme passes and skips the CBC-only checks", () => {
   assert.equal(result.checks.some((c) => c.code === "activities_rich"), false);
 });
 
+test("the layout with Content names an empty column and any filler in one; the plain one does not", () => {
+  const s = goodObcScheme();
+  s.weeks = s.weeks.map((w) => ({...w, knowledge: ["Sets"], skills: ["Identification of sets"], values: ["Accuracy"]}));
+  s.weeks[0].values = [];
+  s.weeks[1].skills = ["TBD"];
+  const check = (code) => buildSchemeQualityChecks(s).checks.find((c) => c.code === code);
+  assert.ok(check("cells_filled").ok && check("no_filler").ok);
+  s.header.obcLayout = "content";
+  assert.match(check("cells_filled").detail, /Week 1: values/);
+  assert.match(check("no_filler").detail, /Week 2/);
+});
+
 test("flags a missing header field", () => {
   const s = goodCbcScheme();
   s.header.periodsPerWeek = "";

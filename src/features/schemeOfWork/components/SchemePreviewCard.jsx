@@ -23,6 +23,7 @@ function Row({ label, value, missing }) {
 
 export default function SchemePreviewCard({
   curriculum,
+  obcLayout,
   gradeLabel,
   subjectLabel,
   term,
@@ -59,7 +60,7 @@ export default function SchemePreviewCard({
         />
         <Row label="Time per week" value={timePerWeek} missing={!timePerWeek} />
         <Row label="Periods per week" value={periodsPerWeek} missing={!periodsPerWeek} />
-        <Row label="Template" value={templateLabel(curriculum)} />
+        <Row label="Template" value={templateLabel(curriculum, obcLayout)} />
       </div>
 
       <div className="mt-3">

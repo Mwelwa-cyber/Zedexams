@@ -15,6 +15,8 @@
  * functions/teacherTools/schemeQualityCheck.test.js.
  */
 
+const {CONTENT_KEYS} = require("./syllabus2013Content");
+
 // Filler a model leaks when it can't source a value. Kept in step with the
 // FILLER_CELL regex in src/shared/utils/schemeFormat.js (which blanks cells at
 // render time); this one only needs to FLAG, so a substring match is enough.
@@ -25,6 +27,11 @@ function isObc(scheme) {
   const c = String((scheme && scheme.header && scheme.header.curriculum) || "")
       .toLowerCase();
   return c === "obc";
+}
+
+/** True when the scheme prints KNOWLEDGE, SKILLS and VALUES. */
+function printsContent(scheme) {
+  return isObc(scheme) && scheme.header.obcLayout === "content";
 }
 
 function isRevisionWeek(w) {
@@ -44,7 +51,7 @@ function mentionsClassTest(w) {
 }
 
 /** Every string that appears in a week's printed cells. */
-function weekCellStrings(w, obc) {
+function weekCellStrings(w, obc, content) {
   const out = [w.topic, w.subtopic, w.expectedStandard, w.references];
   for (const key of ["specificCompetences", "learningActivities", "methods", "tlAids"]) {
     if (Array.isArray(w[key])) out.push(...w[key]);
@@ -52,13 +59,14 @@ function weekCellStrings(w, obc) {
   if (obc) {
     // OBC prints no activities/expected-standard cells — don't scan them.
     return [w.topic, w.subtopic, w.references,
-      ...(w.specificCompetences || []), ...(w.methods || []), ...(w.tlAids || [])];
+      ...(w.specificCompetences || []), ...(content ? CONTENT_KEYS.flatMap((k) => w[k] || []) : []),
+      ...(w.methods || []), ...(w.tlAids || [])];
   }
   return out;
 }
 
 /** The columns a week must fill for its curriculum. Returns missing labels. */
-function missingCells(w, obc) {
+function missingCells(w, obc, content) {
   const missing = [];
   if (!w.topic) missing.push("topic");
   if (!w.subtopic) missing.push("subtopic");
@@ -69,6 +77,7 @@ function missingCells(w, obc) {
     if (!(w.learningActivities || []).length) missing.push("learning activities");
     if (!w.expectedStandard) missing.push("expected standard");
   }
+  if (content) missing.push(...CONTENT_KEYS.filter((k) => !(w[k] || []).length));
   if (!(w.methods || []).length) missing.push("methods");
   if (!(w.tlAids || []).length) missing.push("T/L aids");
   if (!w.references) missing.push("reference");
@@ -94,6 +103,7 @@ function buildSchemeQualityChecks(scheme, {outcomes = []} = {}) {
   const header = (scheme && scheme.header) || {};
   const weeks = Array.isArray(scheme && scheme.weeks) ? scheme.weeks : [];
   const obc = isObc(scheme);
+  const content = printsContent(scheme);
   const checks = [];
   const add = (code, label, ok, detail = "") =>
     checks.push({code, label, ok: Boolean(ok), detail: ok ? "" : detail});
@@ -130,7 +140,7 @@ function buildSchemeQualityChecks(scheme, {outcomes = []} = {}) {
   {
     const broken = [];
     weeks.forEach((w, i) => {
-      const missing = missingCells(w, obc);
+      const missing = missingCells(w, obc, content);
       if (missing.length) broken.push(`Week ${w.week || i + 1}: ${missing.join(", ")}`);
     });
     add("cells_filled", "Every column is filled for every week",
@@ -173,7 +183,7 @@ function buildSchemeQualityChecks(scheme, {outcomes = []} = {}) {
   {
     const hits = [];
     weeks.forEach((w, i) => {
-      if (weekCellStrings(w, obc).some((s) => FILLER_RE.test(String(s || "")))) {
+      if (weekCellStrings(w, obc, content).some((s) => FILLER_RE.test(String(s || "")))) {
         hits.push(`Week ${w.week || i + 1}`);
       }
     });

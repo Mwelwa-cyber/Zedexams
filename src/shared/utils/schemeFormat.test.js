@@ -10,6 +10,11 @@ import {
   curriculumLabel,
   templateLabel,
   schemeColumns,
+  schemePrintColumns,
+  schemeHeadings,
+  hasSchemeContent,
+  schemeObcLayout,
+  weeksMissingContent,
   isOutcomeBased,
   forecastColumns,
   forecastCurriculum,
@@ -75,6 +80,39 @@ console.log('schemeColumns — OBC is 7 columns, no activities/standard')
   assert(total >= 95 && total <= 105, `OBC widths sum ~100 (${total})`)
 }
 
+console.log('schemeColumns — the OBC layout with Content is 10 columns')
+{
+  const cols = schemeColumns('obc', 'content')
+  const plain = schemeColumns('obc').map((c) => c.label)
+  const labels = cols.map((c) => c.label)
+  assert(cols.length === 10, 'it has 10 columns')
+  assert(labels.slice(3, 8).join() === 'SPECIFIC OUTCOMES,KNOWLEDGE,SKILLS,VALUES,METHODS', 'Content sits between Outcomes and Methods')
+  assert(labels.filter((l) => plain.includes(l)).join() === plain.join(), 'the other seven are the plain ones, in order')
+  assert(cols.reduce((s, c) => s + c.width, 0) === 100, 'its widths fill the page')
+  assert(schemeColumns('cbc', 'content').length === 9, 'CBC has one layout')
+  assert(schemeObcLayout({ header: {} }) === 'plain' && schemeObcLayout(null) === 'plain', 'no layout named is the plain one')
+}
+
+console.log('schemePrintColumns + schemeHeadings')
+{
+  const obc = (week, obcLayout = 'content') => ({ header: { curriculum: 'obc', obcLayout }, weeks: [{ week: 1 }, week] })
+  assert(schemePrintColumns(obc({ values: ['Accuracy'] })).length === 10, 'the Content layout prints 10 columns')
+  for (const layout of ['plain', undefined, 'other']) {
+    assert(schemePrintColumns({ ...obc({ values: ['Accuracy'] }), header: { curriculum: 'obc', obcLayout: layout } }).length === 7, `layout ${layout} prints 7 columns`)
+  }
+  for (const week of [{}, { knowledge: [], skills: [''], values: ['N/A'] }]) {
+    assert(!hasSchemeContent(obc(week)) && schemePrintColumns(obc(week)).length === 7, 'no empty Content columns are printed')
+  }
+  assert(schemePrintColumns({ header: {}, weeks: [{ knowledge: ['x'] }] }).length === 9, 'CBC always prints 9 columns')
+  assert(weeksMissingContent(obc({ week: 2, knowledge: ['k'], skills: ['s'], values: ['v'] })).join() === '1', 'the weeks with an empty box are named')
+
+  const { top, sub } = schemeHeadings(schemeColumns('obc', 'content'))
+  const content = top.find((c) => c.label === 'CONTENT')
+  assert(top.length === 8 && content.columns.length === 3, 'CONTENT is one heading over three columns')
+  assert(sub.map((c) => c.label).join() === 'KNOWLEDGE,SKILLS,VALUES', 'the second heading row names them')
+  assert(schemeHeadings(schemeColumns('cbc')).sub.length === 0, 'CBC keeps one heading row')
+}
+
 console.log('schemeColumns returns fresh copies (no shared mutation)')
 {
   const a = schemeColumns('cbc')
@@ -89,6 +127,8 @@ console.log('labels + isOutcomeBased')
   assert(curriculumLabel('cbc') === 'CBC', 'curriculumLabel cbc')
   assert(templateLabel('obc') === 'OBC Scheme', 'templateLabel obc')
   assert(templateLabel('cbc') === 'CBC Scheme', 'templateLabel cbc')
+  assert(templateLabel('obc', 'content') === 'OBC Scheme with Content', 'templateLabel obc with Content')
+  assert(templateLabel('cbc', 'content') === 'CBC Scheme', 'templateLabel cbc has one layout')
   assert(isOutcomeBased('previous') === true, 'isOutcomeBased previous')
   assert(isOutcomeBased('cbc') === false, 'isOutcomeBased cbc')
 }

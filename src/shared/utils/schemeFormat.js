@@ -13,15 +13,21 @@
  *     7-column grid with NO learning-activities and NO expected-standard
  *     columns, and "SPECIFIC OUTCOMES" in place of "SPECIFIC COMPETENCES":
  *       WEEK | TOPIC | SUBTOPIC | SPECIFIC OUTCOMES | METHODS | T/L AIDS | REF
+ *     Some schools want the 2013 syllabus's CONTENT heading too, so an OBC
+ *     scheme has a second layout, picked by the teacher (`header.obcLayout`):
+ *       WEEK | TOPIC | SUBTOPIC | SPECIFIC OUTCOMES |
+ *       CONTENT: KNOWLEDGE, SKILLS, VALUES | METHODS | T/L AIDS | REF
  *
  * The two must never be mixed. To keep the on-screen view, the DOCX + PDF
  * exporters, and the in-studio editable table perfectly in step, they all read
- * their columns from `schemeColumns()` here — one definition, four consumers.
+ * their columns from here — `schemeColumns()` for the editor, and
+ * `schemePrintColumns()` for the page.
  *
- * IMPORTANT: the stored week keys are identical for both curricula.
- * `specificCompetences` carries the specific *outcomes* under OBC; an OBC week
- * simply leaves `learningActivities: []` and `expectedStandard: ''`. That means
- * a scheme can be re-labelled between curricula without a data migration.
+ * The stored week keys are the same for both curricula, plus `knowledge`,
+ * `skills` and `values` on an OBC week. `specificCompetences` carries the
+ * specific *outcomes* under OBC; an OBC week leaves `learningActivities: []` and
+ * `expectedStandard: ''`. A scheme that names no layout is the plain one, which is
+ * every OBC scheme saved before there was a choice.
  *
  * Dependency-free (no React, no DOM) so `node src/utils/schemeFormat.test.js`
  * can unit-test it, per repo convention.
@@ -69,14 +75,29 @@ export function curriculumLongLabel(curriculum) {
     : 'Competency-Based Curriculum (CBC)'
 }
 
+/**
+ * The two OBC layouts, as stored on `header.obcLayout`: 'plain' | 'content'.
+ * Anything else, or nothing, is the plain one.
+ */
+export function normalizeObcLayout(value) {
+  return value === 'content' ? 'content' : 'plain'
+}
+
+/** The layout a saved scheme is in. */
+export function schemeObcLayout(scheme) {
+  return normalizeObcLayout(scheme?.header?.obcLayout)
+}
+
 /** The template name shown in the preview card ('CBC Scheme' | 'OBC Scheme'). */
-export function templateLabel(curriculum) {
-  return `${curriculumLabel(curriculum)} Scheme`
+export function templateLabel(curriculum, obcLayout) {
+  const withContent = isOutcomeBased(curriculum) && normalizeObcLayout(obcLayout) === 'content'
+  return `${curriculumLabel(curriculum)} Scheme${withContent ? ' with Content' : ''}`
 }
 
 // Column descriptors. `key` maps to a week field; `type` drives the renderer:
 //   'week' → the week number, 'text' → a single string, 'list' → string[].
 // `width` is the printed-table percentage (columns sum to ~100 for each set).
+// `group` puts neighbouring columns under one shared heading.
 const WEEK_COL = { key: 'week', label: 'WEEK', type: 'week', width: 5 }
 const TOPIC_COL = { key: 'topic', label: 'TOPIC', type: 'text', width: 11 }
 const SUBTOPIC_COL = { key: 'subtopic', label: 'SUBTOPIC', type: 'text', width: 10 }
@@ -107,14 +128,76 @@ const OBC_COLUMNS = [
   { ...REF_COL, width: 10 },
 ]
 
+// The OBC layout with the CONTENT heading.
+const OBC_CONTENT_COLUMNS = [
+  { ...WEEK_COL, width: 5 },
+  { ...TOPIC_COL, width: 12 },
+  { ...SUBTOPIC_COL, width: 9 },
+  { key: 'specificCompetences', label: 'SPECIFIC OUTCOMES', type: 'list', width: 14 },
+  { key: 'knowledge', label: 'KNOWLEDGE', type: 'list', width: 11.5, group: 'CONTENT' },
+  { key: 'skills', label: 'SKILLS', type: 'list', width: 12, group: 'CONTENT' },
+  { key: 'values', label: 'VALUES', type: 'list', width: 10.5, group: 'CONTENT' },
+  { ...METHODS_COL, width: 9.5 },
+  { ...TLAIDS_COL, width: 8.5 },
+  { ...REF_COL, width: 8 },
+]
+
 /**
  * The ordered column spec for a curriculum. Pass a raw curriculum value (it is
- * normalised) or a whole scheme's resolved curriculum. Returns fresh copies so
- * callers can safely tweak widths without mutating the shared definition.
+ * normalised) or a whole scheme's resolved curriculum, and for OBC the layout.
+ * Returns fresh copies so callers can safely tweak widths without mutating the
+ * shared definition.
  */
-export function schemeColumns(curriculum) {
-  const cols = normalizeCurriculum(curriculum) === 'obc' ? OBC_COLUMNS : CBC_COLUMNS
+export function schemeColumns(curriculum, obcLayout) {
+  const obc = normalizeObcLayout(obcLayout) === 'content' ? OBC_CONTENT_COLUMNS : OBC_COLUMNS
+  const cols = normalizeCurriculum(curriculum) === 'obc' ? obc : CBC_COLUMNS
   return cols.map((c) => ({ ...c }))
+}
+
+const CONTENT_KEYS = ['knowledge', 'skills', 'values']
+const isCellEmpty = (week, key) => cleanCellList(week?.[key]).length === 0
+
+/** True when any week has something under CONTENT. */
+export function hasSchemeContent(scheme) {
+  return (scheme?.weeks || []).some((w) => CONTENT_KEYS.some((key) => !isCellEmpty(w, key)))
+}
+
+/** The week numbers with an empty Knowledge, Skills or Values box. */
+export function weeksMissingContent(scheme) {
+  return (scheme?.weeks || [])
+    .filter((w) => CONTENT_KEYS.some((key) => isCellEmpty(w, key)))
+    .map((w) => w.week)
+}
+
+/**
+ * The columns a scheme's page shows (screen, Word and PDF). The CONTENT layout
+ * waits until a week has something under it, rather than printing three empty
+ * columns.
+ */
+export function schemePrintColumns(scheme) {
+  const layout = hasSchemeContent(scheme) ? schemeObcLayout(scheme) : 'plain'
+  return schemeColumns(schemeCurriculum(scheme), layout)
+}
+
+/**
+ * The heading rows for a column set. `top` is the first row, where a shared
+ * heading spans its columns; `sub` is the row under it, empty when no column is
+ * grouped. Each `top` cell names the columns it covers.
+ */
+export function schemeHeadings(columns) {
+  const top = []
+  const sub = []
+  columns.forEach((col) => {
+    const last = top[top.length - 1]
+    if (col.group) {
+      sub.push(col)
+      if (last?.group === col.group) last.columns.push(col)
+      else top.push({ key: col.group, label: col.group, group: col.group, columns: [col] })
+    } else {
+      top.push({ key: col.key, label: col.label, columns: [col] })
+    }
+  })
+  return { top, sub }
 }
 
 /** True when this curriculum omits Learning Activities + Expected Standard. */

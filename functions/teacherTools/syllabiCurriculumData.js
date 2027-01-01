@@ -32,6 +32,7 @@ const {normalizeTopicTree, cleanTopicEntries} = require("./syllabusTopicTree");
 // grounds generation under its own canonical subject key.
 const {resolveSplitSubjects} = require("./syllabusSubjectSplit");
 const {applySyllabusOverrides} = require("./syllabusOverrideMerge");
+const {appendContentRow, finishContentRows} = require("./syllabus2013Content");
 
 // Filenames for each curriculum framework — used by locateDataFile().
 const FRAMEWORK_FILES = {
@@ -425,6 +426,8 @@ function repair2013ColumnShiftedRow(cells, columns, roles) {
 
 function rows2013WithPropagatedTopic(rows, roles, columns) {
   const out = [];
+  const cols = Array.isArray(columns) ? columns : [];
+  const contentColumns = roles.outcomes ? cols.slice(cols.indexOf(roles.outcomes) + 1) : [];
   let topic = "";
   let subtopic = "";
   for (const row of rows || []) {
@@ -444,6 +447,7 @@ function rows2013WithPropagatedTopic(rows, roles, columns) {
       content: (roles.content || []).map((c) => String(cells[c] || "").trim()).filter(Boolean).join(" "),
       skills: roles.skills ? String(cells[roles.skills] || "").trim() : "",
       values: roles.values ? String(cells[roles.values] || "").trim() : "",
+      contentCells: contentColumns.map((c) => String(cells[c] || "").trim()),
     });
   }
   return out;
@@ -555,6 +559,8 @@ function get2013CurriculumDataTopics() {
             keyCompetencies: [],
             values: [],
             suggestedMaterials: [],
+            // KNOWLEDGE / SKILLS / VALUES per outcome, for the OBC scheme.
+            contentRows: [],
             framework: "2013",
             origin: "syllabi_studio_2013",
           };
@@ -593,10 +599,13 @@ function get2013CurriculumDataTopics() {
         pushJoined(entry.keyCompetencies, splitBulletList(r.skills));
         pushJoined(entry.values, splitBulletList(r.values));
         pushJoined(entry.suggestedMaterials, splitBulletList(r.content));
+        appendContentRow(entry.contentRows, r.specificOutcomes, r.contentCells);
       }
     }
   }
-  return foldLeakedSubtopics(Array.from(byKey.values()));
+  const entries = Array.from(byKey.values());
+  for (const entry of entries) entry.contentRows = finishContentRows(entry.contentRows);
+  return foldLeakedSubtopics(entries);
 }
 
 /**
@@ -677,6 +686,7 @@ function foldLeakedSubtopics(entries) {
           if (!parent[field].includes(value)) parent[field].push(value);
         }
       }
+      if (child.contentRows) parent.contentRows.push(...child.contentRows);
       dropped.add(child);
     };
 

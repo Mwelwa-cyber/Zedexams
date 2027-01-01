@@ -16,7 +16,8 @@
 import { renderText } from '../../../utils/mathRender'
 import { isOfficialScheme } from '../../../shared/utils/weeklyForecast'
 import {
-  schemeColumns,
+  schemePrintColumns,
+  schemeHeadings,
   schemeCurriculum,
   curriculumLabel,
   cleanCellText,
@@ -80,15 +81,16 @@ function OfficialScheme({ scheme }) {
   const h = scheme.header || {}
   const subject = (h.subject || '').toUpperCase()
   const gradeLabel = String(h.grade || '').replace(/^G/i, '')
-  // CBC (9-column) vs OBC (7-column) — one column spec shared with the
+  // CBC (9-column) vs OBC (7 or 10) — one column spec shared with the
   // exporters + the editable table so the printed page never diverges.
   const curriculum = schemeCurriculum(scheme)
-  const columns = schemeColumns(curriculum)
-  // 9-column CBC only fits landscape; OBC's 7 columns are narrower. Below
-  // these widths the narrow columns wrap one word per line (the "too small /
+  const columns = schemePrintColumns(scheme)
+  const { top, sub } = schemeHeadings(columns)
+  // 9-column CBC only fits landscape; 7-column OBC is narrower, and its CONTENT
+  // layout wider. Below these widths the narrow columns wrap one word per line (the "too small /
   // cramped" look), so the grid keeps a readable floor and scrolls sideways
   // on a phone or a narrow window instead of squeezing.
-  const minWidth = curriculum === 'obc' ? 760 : 1120
+  const minWidth = columns.length === 7 ? 760 : columns.length === 9 ? 1120 : 1240
 
   return (
     <article
@@ -126,12 +128,30 @@ function OfficialScheme({ scheme }) {
         <table className="w-full border-collapse border border-black" style={{ minWidth }}>
           <thead>
             <tr className="align-bottom">
-              {columns.map((col) => (
-                <th key={col.key} className={`${TD} font-bold`} style={{ width: `${col.width}%` }}>
-                  {col.label}
+              {top.map((head) => (
+                <th
+                  key={head.key}
+                  className={`${TD} font-bold`}
+                  style={{
+                    width: `${head.columns.reduce((n, col) => n + col.width, 0)}%`,
+                    ...(head.group ? { textAlign: 'center' } : {}),
+                  }}
+                  colSpan={head.group ? head.columns.length : undefined}
+                  rowSpan={sub.length && !head.group ? 2 : undefined}
+                >
+                  {head.label}
                 </th>
               ))}
             </tr>
+            {sub.length > 0 && (
+              <tr className="align-bottom">
+                {sub.map((col) => (
+                  <th key={col.key} className={`${TD} font-bold`} style={{ width: `${col.width}%` }}>
+                    {col.label}
+                  </th>
+                ))}
+              </tr>
+            )}
           </thead>
           <tbody>
             {(scheme.weeks || []).map((w, i) => (

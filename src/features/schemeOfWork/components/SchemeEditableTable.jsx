@@ -5,8 +5,9 @@
  * whole weekly rows can be added, deleted, split, merged, or moved to another
  * week. It renders one card per week (readable on a phone, where wide 9-column
  * grids are unusable) with a labelled field per column. Columns come from
- * `schemeColumns(curriculum)` so CBC shows 9 fields and OBC 7 — the exact same
- * source the read-only view + exporters use. One week is open at first
+ * `schemeColumns()` so CBC shows 9 fields and OBC 7, or 10 in its layout with
+ * Content — the exact same source the read-only view + exporters use. An OBC
+ * scheme can be switched between its two layouts here. One week is open at first
  * (`openWeek`, the week school is in); the others show their number and topic,
  * so a whole term is not one very long page.
  *
@@ -17,7 +18,15 @@
  */
 
 import { useId, useState } from 'react'
-import { schemeColumns, schemeCurriculum, curriculumLabel, cleanCellText } from '../../../shared/utils/schemeFormat'
+import {
+  schemeColumns,
+  schemeCurriculum,
+  schemeObcLayout,
+  curriculumLabel,
+  cleanCellText,
+  hasSchemeContent,
+  weeksMissingContent,
+} from '../../../shared/utils/schemeFormat'
 import {
   updateCell,
   addRow,
@@ -25,10 +34,10 @@ import {
   splitRow,
   mergeRows,
   moveTopicToWeek,
+  setObcLayout,
 } from '../lib/schemeEditing'
+import ObcLayoutPicker from './ObcLayoutPicker'
 import ListTextarea from '../../../shared/components/ListTextarea'
-
-const LIST_KEYS = new Set(['specificCompetences', 'learningActivities', 'methods', 'tlAids'])
 
 function FieldLabel({ children, htmlFor }) {
   return (
@@ -97,11 +106,12 @@ function WeekCard({ week, index, columns, weekCount, open, onToggle, onChange })
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         {editableCols.map((col) => {
-          const isList = LIST_KEYS.has(col.key)
+          const isList = col.type === 'list'
+          const label = col.group ? `${col.group}: ${col.label}` : col.label
           const wide = col.key === 'topic' || col.key === 'specificCompetences' || col.key === 'learningActivities'
           return (
             <div key={col.key} className={wide ? 'sm:col-span-2' : ''}>
-              <FieldLabel htmlFor={`${baseId}-${col.key}`}>{col.label}{isList ? ' (one per line)' : ''}</FieldLabel>
+              <FieldLabel htmlFor={`${baseId}-${col.key}`}>{label}{isList ? ' (one per line)' : ''}</FieldLabel>
               {isList ? (
                 <ListTextarea
                   id={`${baseId}-${col.key}`}
@@ -131,6 +141,19 @@ function WeekCard({ week, index, columns, weekCount, open, onToggle, onChange })
   )
 }
 
+/** What is missing under Content, said plainly instead of left as blank boxes. */
+function ContentGaps({ scheme }) {
+  const missing = weeksMissingContent(scheme)
+  if (missing.length === 0) return null
+  return (
+    <p role="status" className="mt-3 rounded-xl border px-3 py-2 text-sm" style={{ background: 'var(--warning-bg)', borderColor: 'var(--warning)', color: 'var(--warning-fg)' }}>
+      {hasSchemeContent(scheme)
+        ? <>Some Knowledge, Skills or Values boxes are empty, in week{missing.length > 1 ? 's' : ''} {missing.join(', ')}. Fill them in below, or make the scheme again with this look to have them written for you.</>
+        : <>This scheme has no Knowledge, Skills or Values yet, so its page still shows without them. Make it again with this look to have them written for you, or type them into the weeks below.</>}
+    </p>
+  )
+}
+
 export default function SchemeEditableTable({
   scheme,
   onChange,
@@ -146,7 +169,8 @@ export default function SchemeEditableTable({
   })
   if (!scheme) return null
   const curriculum = schemeCurriculum(scheme)
-  const columns = schemeColumns(curriculum)
+  const obcLayout = schemeObcLayout(scheme)
+  const columns = schemeColumns(curriculum, obcLayout)
   const allOpen = weeks.length > 0 && weeks.every((_, i) => open.has(i))
 
   const toggle = (index) => setOpen((prev) => {
@@ -168,6 +192,16 @@ export default function SchemeEditableTable({
 
   return (
     <div data-puff-place="weeks" className="space-y-3">
+      {curriculum === 'obc' && weeks.length > 0 && (
+        <div className="rounded-xl border theme-border p-4" style={{ background: 'var(--zt-surface)' }}>
+          <ObcLayoutPicker
+            value={obcLayout}
+            onChange={(layout) => onChange(setObcLayout(scheme, layout))}
+            legend="How this scheme looks"
+          />
+          {obcLayout === 'content' && <ContentGaps scheme={scheme} />}
+        </div>
+      )}
       <div className="flex items-center justify-between flex-wrap gap-2">
         <p className="text-xs" style={{ color: 'var(--zt-text-muted)' }}>
           {curriculumLabel(curriculum)} format · {weeks.length} week{weeks.length === 1 ? '' : 's'}.

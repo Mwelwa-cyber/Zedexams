@@ -113,6 +113,7 @@ function buildOutlineFromTopics(topics, opts = {}) {
   const outTopics = matched.map((t) => {
     const source = mapTopicSource(t._source);
     sources.add(source);
+    const contentRows = Array.isArray(t.contentRows) ? t.contentRows : [];
     return {
       topic: String(t.topic || "").trim(),
       subtopics: uniqueClean((t.subtopics || []).map(subtopicName), 30),
@@ -121,6 +122,7 @@ function buildOutlineFromTopics(topics, opts = {}) {
       keyCompetencies: uniqueClean(t.keyCompetencies, 6),
       suggestedMaterials: uniqueClean(t.suggestedMaterials, 8),
       source,
+      ...(contentRows.length ? {contentRows} : {}),
     };
   }).filter((t) => t.topic);
 
@@ -169,7 +171,20 @@ function renderOutlineBlock(outline, meta = {}) {
       lines.push("   Specific competences / outcomes:");
       for (const o of t.specificOutcomes) lines.push(`     - ${o}`);
     }
-    if (t.suggestedMaterials.length) {
+    const withContent = Boolean(meta.withContent && t.contentRows);
+    if (withContent) {
+      lines.push("   Syllabus CONTENT:");
+      for (const row of t.contentRows) {
+        lines.push(`     - For ${row.codes.join(", ") || "this topic"}`);
+        for (const key of ["knowledge", "skills", "values"]) {
+          if (row[key].length) {
+            lines.push(`       ${key.toUpperCase()}: ${row[key].join("; ")}`);
+          }
+        }
+      }
+    }
+    // On a 2013 topic "materials" holds the KNOWLEDGE column, just listed above.
+    if (t.suggestedMaterials.length && !withContent) {
       lines.push(`   Suggested T/L materials: ${t.suggestedMaterials.join("; ")}`);
     }
     lines.push("");
@@ -191,7 +206,7 @@ function renderOutlineBlock(outline, meta = {}) {
  * the client preview; it defaults to a sensible 12/12/11 split otherwise.
  */
 async function resolveSchemeOutline(
-    {grade, subject, term, framework, weeksByTerm, divideByTerm = true}, deps) {
+    {grade, subject, term, framework, weeksByTerm, divideByTerm = true, withContent = false}, deps) {
   const {getAllTopics, normalizeGrade} = deps ||
     require("./cbcKnowledge");
   let topics = [];
@@ -212,7 +227,7 @@ async function resolveSchemeOutline(
   // Keep the whole-year topics reachable for provenance / all-terms planning.
   outline.fullTopics = full.topics;
   outline.fullTopicCount = full.topicCount;
-  outline.block = renderOutlineBlock(outline, {grade, subject, term});
+  outline.block = renderOutlineBlock(outline, {grade, subject, term, withContent});
   return outline;
 }
 

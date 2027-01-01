@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, fireEvent, act } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 
-const h = vi.hoisted(() => ({ get: vi.fn(), update: vi.fn(), actions: [], toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }))
+const h = vi.hoisted(() => ({ get: vi.fn(), update: vi.fn(), actions: [], run: vi.fn(), curr: {}, toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }))
 
 vi.mock('../../../contexts/AuthContext', () => {
   const auth = { currentUser: { uid: 't1' }, userProfile: { displayName: 'Ms Banda' }, isAdmin: false }
@@ -21,14 +21,16 @@ vi.mock('../../../utils/teacherLibraryService', () => ({
 }))
 vi.mock('../../../utils/schoolProfileService', () => ({ getSchoolProfile: vi.fn(async () => null) }))
 vi.mock('../../../shared/hooks/useSubjectTopics', () => ({ useSubjectTopics: () => ({ topics: [], loading: false }) }))
-vi.mock('../../../shared/components/StudioCurriculumSelector', () => ({ default: () => null }))
+vi.mock('../../../shared/components/StudioCurriculumSelector', () => ({
+  default: ({ onChange }) => <button type="button" onClick={() => onChange(h.curr)}>Pick the class</button>,
+}))
 vi.mock('../../../shared/components/StudioAssignmentChangeNotice', () => ({ default: () => null }))
 vi.mock('../../../shared/components/DraftRecoveryPrompt', () => ({ default: () => null }))
 vi.mock('../../../shared/components/DraftStatusIndicator', () => ({ default: () => null }))
 vi.mock('../../../shared/components/SeoHelmet', () => ({ default: () => null }))
 vi.mock('../../../shared/components/Toast', () => ({ useToast: () => h.toast }))
 vi.mock('../../../hooks/draft/useStudioInputDraft', () => ({ useStudioInputDraft: () => ({ status: 'idle', clear: async () => {}, flush: () => {} }) }))
-vi.mock('../../../hooks/useAiOperationLock', () => ({ useAiOperationLock: () => ({ run: vi.fn() }) }))
+vi.mock('../../../hooks/useAiOperationLock', () => ({ useAiOperationLock: () => ({ run: h.run }) }))
 vi.mock('../../studioFeedback', () => ({ noteStudioItemMade: vi.fn() }))
 vi.mock('../../teacherPaywall', () => ({
   FreePreviewUpsell: () => null,
@@ -122,5 +124,50 @@ describe('SchemeOfWorkGenerator, with a saved scheme open', () => {
     await open()
     expect(screen.getByRole('alert')).toHaveTextContent('We could not open that scheme')
     expect(screen.getByRole('link', { name: 'Open My Library' })).toHaveAttribute('href', '/teacher/library?type=schemes_of_work')
+  })
+})
+
+describe('SchemeOfWorkGenerator, choosing the look of an OBC scheme', () => {
+  const OBC = { curriculumMode: 'obc', curriculum: 'previous', grade: 'G11', subject: 'mathematics', subjectLabel: 'Mathematics' }
+  const look = (name) => screen.queryByRole('radio', { name })
+  const start = (curr) => {
+    h.curr = curr
+    const view = render(<MemoryRouter><SchemeOfWorkGenerator /></MemoryRouter>)
+    fireEvent.click(screen.getByRole('button', { name: 'Pick the class' }))
+    return view
+  }
+  const inputsSent = async () => {
+    fireEvent.click(screen.getByRole('button', { name: /Generate Scheme of Work/ }))
+    await act(async () => {})
+    const { generateSchemeOfWork } = await import('../../../utils/teacherTools')
+    generateSchemeOfWork.mockResolvedValue({ ok: true })
+    await h.run.mock.calls.at(-1)[0].action('key')
+    return generateSchemeOfWork.mock.calls.at(-1)[0]
+  }
+  beforeEach(() => {
+    window.localStorage.clear()
+    h.run.mockReset().mockResolvedValue({ reason: 'locked' })
+  })
+
+  it('starts on the look there has always been, and remembers the last choice', async () => {
+    const first = start(OBC)
+    expect(look('Without Content')).toBeChecked()
+    expect((await inputsSent()).obcLayout).toBe('plain')
+    first.unmount()
+
+    const second = start(OBC)
+    fireEvent.click(look('With Content'))
+    expect(screen.getByText('OBC Scheme with Content')).toBeInTheDocument()
+    second.unmount()
+
+    start(OBC)
+    expect(look('With Content')).toBeChecked()
+    expect((await inputsSent()).obcLayout).toBe('content')
+  })
+
+  it('has one look for a CBC scheme', async () => {
+    start({ ...OBC, curriculumMode: 'cbc', curriculum: 'cbc', grade: 'G5' })
+    expect(look('With Content')).toBeNull()
+    expect(await inputsSent()).not.toHaveProperty('obcLayout')
   })
 })
