@@ -12,7 +12,7 @@
  * saveUnit, which says when the phone is full or the internet dropped.
  */
 import {
-  contentsKey, frontPages, listKey, pageKey, parseList, pagesToDrop, savedStillGood, uidOfKey, unitPages, withUnit, withoutUnit,
+  contentsKey, frontPages, listKey, okBookId, pageKey, parseList, pagesToDrop, savedStillGood, uidOfKey, unitPages, withUnit, withoutUnit,
 } from '../lib/savedUnitsCore'
 import { fetchPage } from './bookApi'
 
@@ -41,9 +41,9 @@ async function deletePages(cache, uid, bookId, pages) {
 
 /** Delete everything saved for one book. */
 async function dropBook(uid, bookId) {
+  if (!okBookId(bookId)) return
   const list = readList(uid)
-  delete list[bookId]
-  writeList(uid, list)
+  writeList(uid, Object.fromEntries(Object.entries(list).filter(([id]) => id !== bookId)))
   try {
     const cache = await open()
     const mine = `/__teacher-books/${encodeURIComponent(uid)}/${encodeURIComponent(bookId)}/`
@@ -54,8 +54,9 @@ async function dropBook(uid, bookId) {
 
 /** Everything saved for this reader and book, if it may still be read; else it is deleted and null comes back. */
 export async function savedEntry(uid, bookId, now = Date.now()) {
-  if (!uid || !bookId || !savingSupported()) return null
-  const entry = readList(uid)[bookId]
+  if (!uid || !okBookId(bookId) || !savingSupported()) return null
+  const list = readList(uid)
+  const entry = Object.hasOwn(list, bookId) ? list[bookId] : null
   if (!entry) return null
   if (savedStillGood(entry, now)) return entry
   await dropBook(uid, bookId)
@@ -95,9 +96,9 @@ export async function savedContents(uid, bookId) {
  * (the plan ended) loses them.
  */
 export async function confirmBook(uid, book, planEndsAt) {
-  if (!uid || !book?.id || !savingSupported()) return
+  if (!uid || !okBookId(book?.id) || !savingSupported()) return
   const list = readList(uid)
-  const entry = list[book.id]
+  const entry = Object.hasOwn(list, book.id) ? list[book.id] : null
   if (!entry) return
   if (book.whole !== true) { await dropBook(uid, book.id); return }
   writeList(uid, { ...list, [book.id]: { ...entry, confirmedAt: Date.now(), planEndsAt: planEndsAt ?? null } })
@@ -111,6 +112,7 @@ export async function confirmBook(uid, book, planEndsAt) {
  */
 export async function saveUnit({ uid, book, unit, planEndsAt, onProgress = () => {}, signal }) {
   if (!savingSupported()) throw new Error('not-supported')
+  if (!okBookId(book?.id)) throw new Error('not-a-book')
   const cache = await open()
   const pages = [...frontPages(book), ...unitPages(book, unit)]
   let done = 0
@@ -137,7 +139,8 @@ export async function saveUnit({ uid, book, unit, planEndsAt, onProgress = () =>
   if (bad) {
     const err = bad.reason
     // A unit is saved whole or not at all: what came of this one goes, the front pages stay if another unit needs them.
-    const left = readList(uid)[book.id]?.units || []
+    const had = readList(uid)
+    const left = (Object.hasOwn(had, book.id) ? had[book.id].units : null) || []
     if (!left.includes(unit.n)) await deletePages(cache, uid, book.id, pagesToDrop(book, unit, left)).catch(() => {})
     throw err
   }

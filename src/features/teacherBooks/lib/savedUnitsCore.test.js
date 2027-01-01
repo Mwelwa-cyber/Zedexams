@@ -50,6 +50,16 @@ ok('the list of saved units is kept per reader and survives bad data', () => {
   assert.equal(core.listKey('u1'), 'zx:tbk-saved:u1')
 })
 
+ok('only a book id as the server writes them is ever a key in the list', () => {
+  assert.equal(core.okBookId('made-up-2'), true)
+  for (const bad of ['__proto__', 'constructor', 'Made-Up', '', '-x', 'a/b', 7, null]) assert.equal(core.okBookId(bad), false, String(bad))
+  const before = {}
+  assert.equal(core.withUnit(before, { bookId: '__proto__', unitN: 1, now: NOW }), before)
+  assert.equal(core.withoutUnit(before, '__proto__', 1), before)
+  assert.deepEqual(core.parseList('{"__proto__":{"units":[1]},"made-up":{"units":[2]}}'), { 'made-up': { title: '', units: [2], confirmedAt: 0, planEndsAt: null } })
+  assert.equal(({}).units, undefined, 'nothing reached Object.prototype')
+})
+
 ok('a saved copy names its reader, so another account on the phone is told apart', () => {
   assert.equal(core.uidOfKey(core.pageKey('u1', 'made-up', 7)), 'u1')
   assert.equal(core.uidOfKey(`https://localhost${core.contentsKey('u2', 'made-up')}`), 'u2')

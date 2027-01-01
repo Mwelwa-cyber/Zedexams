@@ -76,6 +76,13 @@ export function frontPages(book) {
 
 // ── The list of what is saved, one per reader ────────────────────────────
 
+/**
+ * A book's id as the server names them (lower-case words joined by dashes).
+ * Anything else, __proto__ among them, is never used as a key in the list.
+ */
+const OBJECT_NAMES = new Set(Object.getOwnPropertyNames(Object.prototype))
+export const okBookId = (id) => typeof id === 'string' && /^[a-z0-9][a-z0-9-]{0,99}$/.test(id) && !OBJECT_NAMES.has(id)
+
 export const listKey = (uid) => `zx:tbk-saved:${uid}`
 
 /** Read a reader's list; anything malformed reads as nothing saved. */
@@ -85,6 +92,7 @@ export function parseList(text) {
     if (!list || typeof list !== 'object' || Array.isArray(list)) return {}
     const out = {}
     for (const [bookId, e] of Object.entries(list)) {
+      if (!okBookId(bookId)) continue
       if (!e || !Array.isArray(e.units)) continue
       out[bookId] = {
         title: String(e.title || ''),
@@ -101,12 +109,14 @@ export function parseList(text) {
 
 /** The list with one unit added, confirmed now. */
 export function withUnit(list, { bookId, title, unitN, planEndsAt, now = Date.now() }) {
-  const had = list[bookId] || { units: [] }
+  if (!okBookId(bookId)) return list
+  const had = (Object.hasOwn(list, bookId) && list[bookId]) || { units: [] }
   return { ...list, [bookId]: { title: title || had.title || '', units: [...new Set([...had.units, unitN])].sort((a, b) => a - b), confirmedAt: now, planEndsAt: planEndsAt ?? null } }
 }
 
 /** The list with one unit taken out; a book with none left leaves the list. */
 export function withoutUnit(list, bookId, unitN) {
+  if (!okBookId(bookId) || !Object.hasOwn(list, bookId)) return list
   const had = list[bookId]
   if (!had) return list
   const units = had.units.filter((n) => n !== unitN)
