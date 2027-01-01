@@ -24,7 +24,8 @@ import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 let account
 vi.mock('../../contexts/AuthContext', () => ({ useAuth: () => account }))
 let flags
-vi.mock('../../contexts/PlatformSettingsContext', () => ({ usePlatformSettings: () => ({ settings: { featureFlags: flags }, live: true }) }))
+let settingsLoaded
+vi.mock('../../contexts/PlatformSettingsContext', () => ({ usePlatformSettings: () => ({ settings: { featureFlags: flags }, live: true, loaded: settingsLoaded }) }))
 vi.mock('../../shared/components/SeoHelmet', () => ({ default: () => null }))
 const api = vi.hoisted(() => ({ fetchShelf: vi.fn(), fetchContents: vi.fn(), fetchPage: vi.fn(), fetchCover: vi.fn(), fetchFile: vi.fn(), fetchSearch: vi.fn(), fetchSmallPicture: vi.fn() }))
 vi.mock('./services/bookApi', () => api)
@@ -68,6 +69,7 @@ beforeEach(() => {
   someone += 1 // the contents are kept per reader, so every test is somebody new
   account = { currentUser: { uid: `teacher${someone}` }, userProfile: { role: 'teacher', teacherPlan: 'free' }, isAdmin: false }
   flags = { booksForTeachers: true }
+  settingsLoaded = true
   localStorage.clear()
   localStorage.setItem('zedexams:book-hint', '1')
   paywall.hide()
@@ -94,6 +96,26 @@ describe('the shelf', () => {
     expect(screen.getByText('coming soon')).toBeTruthy()
     await Promise.resolve()
     expect(api.fetchShelf).not.toHaveBeenCalled()
+  })
+
+  it('waits, rather than saying books are coming, until the settings have come', async () => {
+    flags = {}
+    settingsLoaded = false
+    open(HOME)
+    expect(screen.getByRole('status')).toHaveTextContent('Opening your books')
+    expect(screen.queryByText('coming soon')).toBeNull()
+    expect(api.fetchShelf).not.toHaveBeenCalled()
+  })
+
+  it('shows grey cards while the books are on their way', async () => {
+    let arrive
+    api.fetchShelf.mockReturnValue(new Promise((r) => { arrive = r }))
+    const { container } = open(HOME)
+    expect(container.querySelector('[aria-busy="true"] .tbk-ghost')).toBeTruthy()
+    expect(screen.getByRole('status')).toHaveTextContent('Opening your books')
+    await act(async () => { arrive({ books: [onShelf(false)], forAdminsOnly: false }) })
+    expect(await screen.findByText('Open the book')).toBeTruthy()
+    expect(container.querySelector('.tbk-ghost')).toBeNull()
   })
 
   it('shows an admin the books first, and says so', async () => {
