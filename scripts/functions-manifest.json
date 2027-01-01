@@ -603,8 +603,24 @@
       "optionsFrom": "index.js",
       "optionsUnresolved": null,
       "target": null,
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "audit-surface",
+      "batch": null
+    },
+    "apiTeacherBooksAfrica": {
+      "kind": "onRequest",
+      "inline": false,
+      "options": {
+        "region": "regionFor(\"apiTeacherBooksAfrica\")",
+        "timeoutSeconds": "30",
+        "memory": "\"256MiB\""
+      },
+      "optionsFrom": "index.js",
+      "optionsUnresolved": null,
+      "target": null,
       "rewritePath": "/api/teacher/books",
-      "rewriteRegion": "us-central1",
+      "rewriteRegion": "africa-south1",
       "classification": "audit-surface",
       "batch": null
     },

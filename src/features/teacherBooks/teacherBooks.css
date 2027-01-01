@@ -199,6 +199,8 @@
   background: var(--zt-card); font-size: 14px; font-weight: 700;
 }
 .tbk-topics button[aria-pressed='true'] { background: var(--zt-sidebar-bg); border-color: var(--zt-sidebar-bg); color: #fff; }
+/* The grades and classes above the shelf: the same buttons, not stuck to the top. */
+.tbk-classes { position: static; z-index: auto; margin: 0 0 18px; padding: 2px 0 6px; background: none; }
 .tbk-topic { scroll-margin-top: calc(var(--teacher-mobile-header-h, 60px) + 66px); }
 .tbk-topic h2 { display: flex; align-items: center; gap: 12px; margin: 22px 0 12px; font-size: 23px; }
 .tbk-topic h2 i { flex: none; padding: 5px 13px; border-radius: 99px; color: #fff; font: 700 15px/1.4 var(--font-body, var(--zx-font-ui, sans-serif)); }

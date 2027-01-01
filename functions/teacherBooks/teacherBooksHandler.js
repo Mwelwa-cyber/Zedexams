@@ -15,7 +15,11 @@
  *
  * The bytes go through this function, never through a Storage link: a link can
  * be sent on to somebody who has not paid. Every answer is `no-store`, so
- * neither Hosting nor the next person on a shared computer keeps a page.
+ * neither Hosting nor the next person on a shared computer keeps a page. The one
+ * exception is the cover and a unit's small picture (`?picture=`): every
+ * teacher may see them, locked unit or not, so the teacher's own browser keeps
+ * them for a day (`private`: never Hosting) and the shelf does not ask the
+ * server for them again on every visit (2027-01-01, the owner: books were slow).
  *
  * A book is hidden from teachers until settings/global.featureFlags
  * .booksForTeachers is on (Admin → Settings → Developer). Admins read it as
@@ -33,6 +37,26 @@ const workbooks = require("./workbooksCore");
 // answer is kept: a teacher who has just paid is asked about again at once.
 const STANDING_TTL_MS = 60 * 1000;
 const SHELF_TTL_MS = 60 * 1000;
+// A cover or unit picture, in the teacher's own browser. A new edition is a new
+// folder with the same book id, so a changed cover can be a day late.
+const PICTURE_CACHE = "private, max-age=86400";
+
+// How many book.json files are read at once (the owner asked for a few at a time, 2027-01-01).
+const READ_AT_ONCE = 3;
+
+/** `fn` over `list`, at most `limit` at a time, answers in the list's order. */
+async function inTurns(list, limit, fn) {
+  const out = new Array(list.length);
+  let next = 0;
+  const worker = async () => {
+    while (next < list.length) {
+      const i = next++;
+      out[i] = await fn(list[i]);
+    }
+  };
+  await Promise.all(Array.from({length: Math.min(limit, list.length)}, worker));
+  return out;
+}
 
 const notFound = (err) => err && (err.code === 404 || err.code === "storage/object-not-found");
 
@@ -120,8 +144,11 @@ function createTeacherBooksHandler({
 
       if (query.book === undefined) {
         const shelf = [];
-        for (const entry of open ? core.BOOKS : []) {
-          const book = await loadBook(entry);
+        // A few side by side: on a fresh instance each book.json is a read of its own.
+        const entries = open ? core.BOOKS : [];
+        const loaded = await inTurns(entries, READ_AT_ONCE, loadBook);
+        for (const [i, entry] of entries.entries()) {
+          const book = loaded[i];
           if (!book) continue;
           if (core.isWorkbook(entry)) {
             shelf.push({...workbooks.cardFor(entry, book, workbooks.rulesFor(standing.plan, book)), section: entry.section || null});
@@ -152,7 +179,7 @@ function createTeacherBooksHandler({
       if (query.picture !== undefined) {
         const path = core.picturePath(entry.folder, ask("picture"), book);
         if (!path) return refuse(404, "no-picture", "This book has no such picture.");
-        return sendPicture(res, path);
+        return sendPicture(res, path, {keep: true});
       }
 
       if (query.find !== undefined) {
@@ -163,8 +190,10 @@ function createTeacherBooksHandler({
       }
 
       const under = [];
-      for (const one of core.workbooksOf(entry.id)) {
-        const its = await loadBook(one);
+      const these = core.workbooksOf(entry.id);
+      const theirs = await inTurns(these, READ_AT_ONCE, loadBook);
+      for (const [i, one] of these.entries()) {
+        const its = theirs[i];
         if (its) under.push(workbooks.cardFor(one, its, workbooks.rulesFor(standing.plan, its)));
       }
       return res.status(200).json({...core.contentsFor(entry, book, standing.whole), workbooks: under});
@@ -190,7 +219,7 @@ function createTeacherBooksHandler({
     if (query.picture !== undefined) {
       const path = core.picturePath(entry.folder, ask("picture"), book);
       if (!path) return refuse(404, "no-picture", "This workbook has no such picture.");
-      return sendPicture(res, path);
+      return sendPicture(res, path, {keep: true});
     }
 
     if (query.file !== undefined) {
@@ -214,11 +243,13 @@ function createTeacherBooksHandler({
     return res.status(200).json(workbooks.workbookFor({entry, book, rules, parent}));
   }
 
-  async function sendPicture(res, path) {
+  /** `keep`: a cover or unit picture, which every teacher may see, stays in their browser for a day. */
+  async function sendPicture(res, path, {keep = false} = {}) {
     const bytes = await readFile(path);
+    if (keep) res.set("Cache-Control", PICTURE_CACHE);
     res.set("Content-Type", "image/webp");
     return res.status(200).send(bytes);
   }
 }
 
-module.exports = {createTeacherBooksHandler, STANDING_TTL_MS};
+module.exports = {createTeacherBooksHandler, STANDING_TTL_MS, PICTURE_CACHE, inTurns};

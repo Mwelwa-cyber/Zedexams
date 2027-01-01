@@ -10,6 +10,14 @@
 > edited away, because a runbook that silently changes its mind teaches nobody
 > which parts were ever checked.
 
+> **2027-01-01 — first twin added.** `apiTeacherBooksAfrica` (the books door
+> behind `/api/teacher/books`) is the first entry in `migrated`, on the owner's
+> ask: teachers found the books slow, and every user read and page picture was
+> a US↔ZA round trip (the `teacher-books/` bucket is in `africa-south1` too).
+> The twin deployed on 2027-01-01 (#3541); the `/api/teacher/books` rewrite
+> then moved to it. `apiTeacherBooks` in `us-central1` stays, unused, until the
+> deletion checklist below is done; rolling back is the rewrite's two lines.
+
 ## Why
 
 The `(default)` Firestore database lives in **`africa-south1`**. The

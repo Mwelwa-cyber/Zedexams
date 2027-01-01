@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../../../contexts/AuthContext'
 import { usePlatformSettings } from '../../../contexts/PlatformSettingsContext'
 import { BookOpen, Lock } from '../../../shared/components/icons'
 import { fillScreen, isTouch } from '../lib/fullScreen'
 import {
-  freeUnitsText, headingAt, isLocked, isWorkbook, isWorksheets, lastPageOf, nameOf, numberOf, pageFrom, readPath, readPlace, readRecent, shelfOf, unitAt, unitsPath,
+  byClass, classOf, classesOf, freeUnitsText, headingAt, isLocked, isWorkbook, isWorksheets, lastPageOf, nameOf, numberOf, pageFrom, readPath, readPlace, readRecent, shelfOf, unitAt, unitsPath,
 } from '../lib/bookCore'
 import { useBook, useStanding } from '../hooks/useBook'
 import { fetchShelf } from '../services/bookApi'
@@ -59,6 +59,7 @@ export default function BooksShelf({ children = null }) {
   const { currentUser, isAdmin } = useAuth()
   const { settings, live } = usePlatformSettings()
   const navigate = useNavigate()
+  const [params, setParams] = useSearchParams()
   const uid = currentUser?.uid || ''
   const on = isAdmin || (live !== false && settings?.featureFlags?.booksForTeachers === true)
   const standing = useStanding()
@@ -93,7 +94,16 @@ export default function BooksShelf({ children = null }) {
   const recent = readRecent(uid).filter((id) => onShelf.has(id) && readPlace(uid, id))
   const started = (recent.length ? recent : state.books.filter((b) => !isWorkbook(b) && readPlace(uid, b.id)).slice(0, 1).map((b) => b.id))
     .map((id) => ({ id, place: readPlace(uid, id) }))
-  const shelf = shelfOf(state.books)
+  // A grade or class picked above the shelf. It is kept in the address, and replaces it (a filter, not a new page).
+  const classes = classesOf(state.books)
+  const picked = classes.includes(params.get('class')) ? params.get('class') : ''
+  const pick = (name) => setParams((before) => {
+    const next = new URLSearchParams(before)
+    if (name) next.set('class', name); else next.delete('class')
+    return next
+  }, { replace: true })
+  const shelf = shelfOf(picked ? state.books.filter((b) => classOf(b) === picked) : state.books)
+  const earlyNote = `Each workbook is the whole book for the term.${shelf.early.some(isWorksheets) ? ' The worksheets are loose pages: choose the ones you need.' : ''}`
   return (
     <div className="tbk">
       {state.forAdminsOnly ? (
@@ -105,6 +115,12 @@ export default function BooksShelf({ children = null }) {
         </div>
       ) : null}
       <h2 className="tbk-title">Your books</h2>
+      {classes.length > 1 ? (
+        <div className="tbk-topics tbk-classes" role="group" aria-label="Show the books for">
+          <button type="button" aria-pressed={!picked} onClick={() => pick('')}>All</button>
+          {classes.map((name) => <button key={name} type="button" aria-pressed={picked === name} onClick={() => pick(name)}>{name}</button>)}
+        </div>
+      ) : null}
       <div className="tbk-shelf">
         {shelf.books.map(({ book: b, workbooks }) => (
           <div key={b.id} className={`tbk-shelf-set${workbooks.length ? ' has-workbooks' : ''}`}>
@@ -123,7 +139,10 @@ export default function BooksShelf({ children = null }) {
           </div>
         ))}
         <WorkbookShelf workbooks={shelf.others} title="Workbooks" />
-        <WorkbookShelf workbooks={shelf.early} title="Early childhood" note={`Each workbook is the whole book for the term.${shelf.early.some(isWorksheets) ? ' The worksheets are loose pages: choose the ones you need.' : ''}`} ownBooks />
+        {/* Early childhood, one class at a time: a class's workbook and its worksheets side by side. */}
+        {byClass(shelf.early).map(({ name, workbooks }, i) => (
+          <WorkbookShelf key={name || 'early'} workbooks={workbooks} title={name ? `Early childhood: ${name}` : 'Early childhood'} note={i === 0 ? earlyNote : ''} ownBooks />
+        ))}
         <div className="tbk-soon"><b>More books are coming</b><span>They will sit here.</span></div>
       </div>
     </div>
