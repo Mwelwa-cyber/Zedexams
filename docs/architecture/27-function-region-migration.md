@@ -14,8 +14,9 @@
 > behind `/api/teacher/books`) is the first entry in `migrated`, on the owner's
 > ask: teachers found the books slow, and every user read and page picture was
 > a US↔ZA round trip (the `teacher-books/` bucket is in `africa-south1` too).
-> It is a twin only: the rewrite still names `apiTeacherBooks` in `us-central1`
-> until the twin has answered in production (steps 3 and 5 below).
+> The twin deployed on 2027-01-01 (#3541); the `/api/teacher/books` rewrite
+> then moved to it. `apiTeacherBooks` in `us-central1` stays, unused, until the
+> deletion checklist below is done; rolling back is the rewrite's two lines.
 
 ## Why
 

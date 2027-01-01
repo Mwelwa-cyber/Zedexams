@@ -3070,10 +3070,11 @@ exports.apiTeacherBooks = onRequest(
 // The same books door in africa-south1, beside Firestore and the books bucket:
 // served from us-central1, every user read and every page costs a US↔ZA round
 // trip. Wave 4 of docs/architecture/27-function-region-migration.md, asked for
-// by the owner on 2027-01-01 (books were slow). A TWIN, not a move: nothing
-// points at it yet. Once it answers in production, the /api/teacher/books
-// rewrite in firebase.json moves to it; apiTeacherBooks stays until the
-// runbook's deletion checklist is done. Same handler, same options.
+// by the owner on 2027-01-01 (books were slow). A TWIN, not a move: it was
+// deployed first (#3541), and the /api/teacher/books rewrite in firebase.json
+// now points at it. apiTeacherBooks stays until the runbook's deletion
+// checklist is done, so rolling back is one line in firebase.json. Same
+// handler, same options.
 exports.apiTeacherBooksAfrica = onRequest(
   {region: regionFor("apiTeacherBooksAfrica"), timeoutSeconds: 30, memory: "256MiB"},
   require('./teacherBooks/teacherBooks').handleTeacherBooks,
