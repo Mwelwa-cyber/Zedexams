@@ -603,8 +603,8 @@
       "optionsFrom": "index.js",
       "optionsUnresolved": null,
       "target": null,
-      "rewritePath": null,
-      "rewriteRegion": null,
+      "rewritePath": "/api/teacher/books",
+      "rewriteRegion": "us-central1",
       "classification": "audit-surface",
       "batch": null
     },
@@ -619,8 +619,8 @@
       "optionsFrom": "index.js",
       "optionsUnresolved": null,
       "target": null,
-      "rewritePath": "/api/teacher/books",
-      "rewriteRegion": "africa-south1",
+      "rewritePath": null,
+      "rewriteRegion": null,
       "classification": "audit-surface",
       "batch": null
     },
