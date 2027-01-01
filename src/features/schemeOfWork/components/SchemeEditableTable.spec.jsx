@@ -41,12 +41,12 @@ describe('SchemeEditableTable', () => {
   it('switches a finished OBC scheme between its two looks, and back', () => {
     const weeks = SCHEME.weeks.map((w) => ({ ...w, knowledge: [`k${w.week}`], skills: ['s'], values: ['v'] }))
     render(<Table start={{ header: { curriculum: 'obc' }, weeks }} />)
-    expect(screen.getByRole('radio', { name: 'Without Content' })).toBeChecked()
+    expect(screen.getByRole('radio', { name: 'Standard' })).toBeChecked()
     expect(screen.queryByLabelText(/CONTENT/)).toBeNull()
-    fireEvent.click(screen.getByRole('radio', { name: 'With Content' }))
+    fireEvent.click(screen.getByRole('radio', { name: 'With Knowledge, Skills and Values' }))
     expect(screen.getByLabelText('CONTENT: KNOWLEDGE (one per line)')).toHaveValue('k1')
     expect(screen.queryByRole('status')).toBeNull()
-    fireEvent.click(screen.getByRole('radio', { name: 'Without Content' }))
+    fireEvent.click(screen.getByRole('radio', { name: 'Standard' }))
     expect(screen.queryByLabelText(/CONTENT/)).toBeNull()
   })
 

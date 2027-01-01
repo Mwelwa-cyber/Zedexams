@@ -151,23 +151,23 @@ describe('SchemeOfWorkGenerator, choosing the look of an OBC scheme', () => {
 
   it('starts on the look there has always been, and remembers the last choice', async () => {
     const first = start(OBC)
-    expect(look('Without Content')).toBeChecked()
+    expect(look('Standard')).toBeChecked()
     expect((await inputsSent()).obcLayout).toBe('plain')
     first.unmount()
 
     const second = start(OBC)
-    fireEvent.click(look('With Content'))
-    expect(screen.getByText('OBC Scheme with Content')).toBeInTheDocument()
+    fireEvent.click(look('With Knowledge, Skills and Values'))
+    expect(screen.getByText('OBC Scheme with Knowledge, Skills and Values')).toBeInTheDocument()
     second.unmount()
 
     start(OBC)
-    expect(look('With Content')).toBeChecked()
+    expect(look('With Knowledge, Skills and Values')).toBeChecked()
     expect((await inputsSent()).obcLayout).toBe('content')
   })
 
   it('has one look for a CBC scheme', async () => {
     start({ ...OBC, curriculumMode: 'cbc', curriculum: 'cbc', grade: 'G5' })
-    expect(look('With Content')).toBeNull()
+    expect(look('With Knowledge, Skills and Values')).toBeNull()
     expect(await inputsSent()).not.toHaveProperty('obcLayout')
   })
 })

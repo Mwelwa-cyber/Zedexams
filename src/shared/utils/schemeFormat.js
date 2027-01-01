@@ -91,7 +91,7 @@ export function schemeObcLayout(scheme) {
 /** The template name shown in the preview card ('CBC Scheme' | 'OBC Scheme'). */
 export function templateLabel(curriculum, obcLayout) {
   const withContent = isOutcomeBased(curriculum) && normalizeObcLayout(obcLayout) === 'content'
-  return `${curriculumLabel(curriculum)} Scheme${withContent ? ' with Content' : ''}`
+  return `${curriculumLabel(curriculum)} Scheme${withContent ? ' with Knowledge, Skills and Values' : ''}`
 }
 
 // Column descriptors. `key` maps to a week field; `type` drives the renderer:

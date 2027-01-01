@@ -9,8 +9,8 @@ import { useId } from 'react'
 import { schemeColumns } from '../../../shared/utils/schemeFormat'
 
 const OPTIONS = [
-  { value: 'plain', title: 'Without Content', hint: 'Topic, specific outcomes, methods, T/L aids and reference.' },
-  { value: 'content', title: 'With Content', hint: 'The same, and Knowledge, Skills and Values beside the outcomes.' },
+  { value: 'plain', title: 'Standard', hint: 'Topic, specific outcomes, methods, T/L aids and reference.' },
+  { value: 'content', title: 'With Knowledge, Skills and Values', hint: 'The same, with the syllabus’s Content heading beside the outcomes.' },
 ]
 
 const NAMES = { week: 'WK', specificCompetences: 'OUTCOMES', tlAids: 'AIDS', references: 'REF' }
