@@ -40,6 +40,10 @@ import {
 // page writes is the Manual/Auto switch, `agentControl/emailAgent.autoSend`,
 // the same admin-writable control doc the other agents use.
 //
+// Holiday greetings (kind "holiday"): a few days before each Zambian public
+// holiday Posta writes one group email for teachers and one for learners. They
+// always wait here, also in Auto, and cannot be sent once the day has passed.
+//
 // "Write email" opens ComposeEmailPanel: an admin's own email to one person
 // or a group, saved through the same callable as a pending draft (kind
 // "custom"). A group email is one card here and goes out 100 people per
@@ -411,7 +415,7 @@ export default function EmailDraftsPage() {
         <div>
           <h1 className="text-2xl font-black text-gray-800">✉️ Email drafts</h1>
           <p className="text-gray-500 text-sm mt-0.5">
-            ZedExams writes welcome, reminder and feedback emails for you. Open one to read or change it, then send or reject it.
+            ZedExams writes welcome, reminder, feedback and holiday emails for you. Open one to read or change it, then send or reject it.
           </p>
         </div>
         <div className="flex gap-2 flex-wrap">
@@ -465,7 +469,7 @@ export default function EmailDraftsPage() {
             <p className="font-black theme-text">Sending mode</p>
             <p className="text-sm theme-text-muted">
               {control === null ? 'Checking the sending mode…' : autoOn
-                ? 'Auto: new drafts are sent straight away. Opt-outs and parent consent are still checked. Emails you write, newsletter welcomes and "sorry, payments are fixed" emails still wait for you.'
+                ? 'Auto: new drafts are sent straight away. Opt-outs and parent consent are still checked. Emails you write, holiday greetings, newsletter welcomes and "sorry, payments are fixed" emails still wait for you.'
                 : 'Manual: every email waits here until you approve it.'}
             </p>
           </div>

@@ -26,6 +26,8 @@ const KIND_LABEL = {
   'custom:teacher': '✍️ Written by you · teacher',
   'welcome:learner:parent': '👋 Welcome · to a parent',
   'reminder:learner:parent': '⏰ Come back · to a parent',
+  'holiday:learner': '🎉 Holiday greeting · learners',
+  'holiday:teacher': '🎉 Holiday greeting · teachers',
   'incident:learner': '🛠️ Sorry, payments fixed · learner',
   'incident:teacher': '🛠️ Sorry, payments fixed · teacher',
   'incident:learner:parent': '🛠️ Sorry, payments fixed · to a parent',
@@ -54,10 +56,18 @@ const SKIP_REASON = {
   'no-profile': 'Account deleted',
   unsubscribed: 'They unsubscribed from the newsletter',
   'not-subscribed': 'No longer on the newsletter list',
+  'holiday-over': 'The holiday passed before it was approved',
   'came-back': 'They have used ZedExams again',
 }
 
 export const skipWords = (reason) => SKIP_REASON[reason] || 'They cannot get this email now'
+
+/** "Sunday 24 October" from "2027-10-24"; both days when several share one greeting. */
+function holidayDays({ from, to }) {
+  const say = (day) => new Date(`${day}T00:00:00Z`)
+    .toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }).replace(',', '')
+  return from === to ? say(from) : `${say(from)} to ${say(to)}`
+}
 
 function fmt(ts) {
   if (!ts) return '—'
@@ -124,6 +134,12 @@ export default function EmailDraftCard({
                   : <span className="font-bold">{draft.name || 'Unknown'}</span>} · <span className="break-all">{draft.to}</span>
             </p>
           )}
+          {draft.holiday?.to && (
+            <p className="text-sm text-gray-700 mt-1">
+              For <span className="font-bold">{draft.holiday.name}</span>, {holidayDays(draft.holiday)}.
+              {actionable && ' It cannot be sent after that.'}
+            </p>
+          )}
           {open && !group && Array.isArray(draft.basedOn) && draft.basedOn.length > 0 && (
             <div className="mt-2 rounded-xl bg-gray-50 border theme-border px-3 py-2" aria-label="Why this email">
               <p className="text-xs font-black text-gray-600">
@@ -155,6 +171,7 @@ export default function EmailDraftCard({
           {draft.status === 'sent' && (
             <p className="text-xs text-green-700 mt-1">
               Sent {fmt(draft.sentAt)}{draft.approvedBy === 'auto' ? ' automatically' : ''}
+              {draft.endedEarly && '. The holiday passed before it reached everyone.'}
             </p>
           )}
         </div>

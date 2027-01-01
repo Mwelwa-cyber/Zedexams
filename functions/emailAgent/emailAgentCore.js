@@ -15,6 +15,10 @@
  *                not been used for MISSYOU_MIN_IDLE_DAYS (judged by Firebase
  *                Auth's last token refresh, which happens while the app is
  *                open). At most once every MISSYOU_REPEAT_DAYS.
+ *   • holiday  — a greeting a few days before each Zambian public holiday:
+ *                one GROUP draft for all teachers and one for all learners
+ *                (./holidays.js has the days and the words). Never sent by
+ *                Auto, and not sendable once the holiday is over.
  * The two teacher-only kinds are never drafted for, or sent to, a learner
  * or a parent: checkRecipient refuses them for any role but teacher.
  *
@@ -65,12 +69,12 @@ const UNSUBSCRIBE_PATH = "/api/email/unsubscribe";
 // functions/newsletter.js). Anyone can type any address into a public form,
 // so it is never sent by Auto: an admin approves each one.
 const KINDS = ["welcome", "reminder", "custom", "feedback", "missyou", "paymentfixed", "incident",
-  "newsletterwelcome"];
+  "newsletterwelcome", "holiday"];
 // Kinds that only ever go to a teacher's own address.
 const TEACHER_ONLY_KINDS = ["feedback", "missyou"];
 // Kinds Auto never sends, whatever agentControl/emailAgent.autoSend says:
 // each one waits for an admin's Approve.
-const NEVER_AUTO_KINDS = ["custom", "paymentfixed", "incident", "newsletterwelcome"];
+const NEVER_AUTO_KINDS = ["custom", "paymentfixed", "incident", "newsletterwelcome", "holiday"];
 const ROLES = ["learner", "teacher"];
 
 // An email an admin writes to a group is sent in batches: one press of

@@ -7,6 +7,7 @@
 const assert = require("node:assert/strict");
 const core = require("./emailAgentCore");
 const {unsubscribePage} = require("./unsubscribePage");
+const holidays = require("./holidays");
 
 let passed = 0;
 function test(name, fn) {
@@ -137,7 +138,7 @@ test("draft ids make drafting idempotent", () => {
 test("every kind Posta writes, and every role, has a draft, greeted by first name", () => {
   // "custom" is written by an admin, so it has no template. A newsletter
   // welcome is written to a subscriber, not an account (its own test below).
-  for (const kind of core.KINDS.filter((k) => k !== "custom" && k !== "newsletterwelcome")) {
+  for (const kind of core.KINDS.filter((k) => !["custom", "newsletterwelcome", "holiday"].includes(k))) {
     for (const role of core.ROLES) {
       // Feedback and "we miss you" have teacher templates only.
       if (core.TEACHER_ONLY_KINDS.includes(kind) && role !== "teacher") continue;
@@ -379,6 +380,59 @@ test("a sorry email after a payment problem: plain, to the parent for a child, n
   assert.equal(core.autoSendAllowed("incident"), false);
   assert.equal(core.autoSendAllowed("custom"), false);
   assert.equal(core.autoSendAllowed("reminder"), true);
+});
+
+test("holiday greetings: twelve a year, on the right days", () => {
+  const days = (year) => Object.fromEntries(holidays.holidaysIn(year).map((h) => [h.key, `${h.draftOn} ${h.from} ${h.to}`]));
+  assert.deepEqual(days(2027), {
+    newyear: "2026-12-29 2027-01-01 2027-01-01",
+    womensday: "2027-03-05 2027-03-08 2027-03-08",
+    youthday: "2027-03-09 2027-03-12 2027-03-12",
+    easter: "2027-03-23 2027-03-26 2027-03-29",
+    kaundaday: "2027-04-25 2027-04-28 2027-04-28",
+    labourday: "2027-04-28 2027-05-01 2027-05-01",
+    africaday: "2027-05-22 2027-05-25 2027-05-25",
+    heroesunity: "2027-07-02 2027-07-05 2027-07-06",
+    farmersday: "2027-07-30 2027-08-02 2027-08-02",
+    independence: "2027-10-21 2027-10-24 2027-10-24",
+    christmas: "2027-12-22 2027-12-25 2027-12-25",
+    prayerday: "2027-12-26 2027-12-29 2027-12-29",
+  });
+  const easter = (y) => holidays.easterSunday(y).toISOString().slice(0, 10);
+  assert.deepEqual([2024, 2025, 2026, 2028, 2038].map(easter),
+      ["2024-03-31", "2025-04-20", "2026-04-05", "2028-04-16", "2038-04-25"]);
+});
+
+test("a greeting is due from three days before until the last day, by the Lusaka calendar", () => {
+  const due = (at) => holidays.holidaysDue(new Date(at)).map((h) => h.key);
+  assert.deepEqual(due("2027-10-20T21:59:00Z"), []); // 20 Oct, 23:59 in Lusaka
+  assert.deepEqual(due("2027-10-20T22:00:00Z"), ["independence"]); // 21 Oct, 00:00
+  assert.deepEqual(due("2027-10-24T21:59:00Z"), ["independence"]);
+  assert.deepEqual(due("2027-10-24T22:00:00Z"), []);
+  assert.deepEqual(due("2027-07-06T06:00:00Z"), ["heroesunity"]);
+  // Across the year end: next year's New Year's Day is found in December.
+  assert.deepEqual(due("2027-12-29T06:00:00Z").sort(), ["newyear", "prayerday"]);
+  assert.equal(holidays.isHolidayOver("2027-10-24", new Date("2027-10-24T21:59:00Z")), false);
+  assert.equal(holidays.isHolidayOver("2027-10-24", new Date("2027-10-24T22:00:00Z")), true);
+  assert.equal(holidays.isHolidayOver(undefined, new Date("2027-10-24T22:00:00Z")), true);
+});
+
+test("holiday greetings are short, sell nothing, and read well on any day up to the holiday", () => {
+  for (const h of holidays.holidaysIn(2027)) {
+    const texts = holidays.GROUPS.map((g) => holidays.buildHolidayDraft(h, g));
+    assert.notEqual(texts[0].text, texts[1].text, h.key);
+    assert.ok(texts[0].text.startsWith("Dear teacher,\n\n") && texts[1].text.startsWith("Dear learner,\n\n"));
+    for (const d of texts) {
+      assert.equal(core.checkSubjectText(d.subject, d.text).ok, true);
+      assert.ok(d.text.includes(holidays.spoken(h.from)) && d.text.includes(holidays.spoken(h.to)), h.key);
+      assert.ok(d.text.length < 500, `${h.key} is short`);
+      assert.doesNotMatch(d.text, /https?:|\bplan\b|\bpay|\bsubscri|\bK\d|undefined/i);
+      assert.doesNotMatch(d.text, /\btoday\b|\btomorrow\b|this weekend|last year|[\u2013\u2014]/i);
+    }
+  }
+  assert.equal(holidays.spoken("2027-10-24"), "Sunday 24 October");
+  assert.throws(() => holidays.buildHolidayDraft({key: "nope"}, "teachers"));
+  assert.equal(core.autoSendAllowed("holiday"), false);
 });
 
 console.log(`\n${passed} passed`);

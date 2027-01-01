@@ -379,6 +379,7 @@ describe('AssessmentList — display titles', () => {
       title: 'GRADE 4 INTEGRATED SCIENCE - END OF TERM 1 TEST - 2026',
       assessmentType: 'end_of_term',
       term: 2,
+      year: 2026, // the title's year, or this only passes during 2026
       subject: 'Integrated Science',
       grade: '4',
       questionCount: 10,

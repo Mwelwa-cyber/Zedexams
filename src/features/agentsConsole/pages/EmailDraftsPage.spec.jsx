@@ -248,6 +248,20 @@ describe('EmailDraftsPage', () => {
     await waitFor(() => expect(calls).toEqual([{ op: 'approve', id: 'g' }]))
   })
 
+  it('shows which holiday a greeting is for and its last day, and sends it as a group email', async () => {
+    const day = { key: 'independence', name: 'Independence Day', from: '2027-10-24', to: '2027-10-24' }
+    draftsDocs = [{ ...PENDING, id: 'h', kind: 'holiday', role: 'learner', name: 'All learners', to: 'All learners', recipientCount: 40, audience: { type: 'group' }, holiday: day }]
+    callImpl = () => Promise.resolve({ data: { status: 'sent', sentNow: 40 } })
+    render(<EmailDraftsPage />)
+    expect(screen.getByText(/Holiday greeting · learners/)).toBeInTheDocument()
+    expect(screen.getByText(/Sunday 24 October\. It cannot be sent after that\./)).toBeInTheDocument()
+    openAll()
+    fireEvent.click(screen.getByRole('button', { name: 'Approve & send' }))
+    expect(screen.getByRole('alertdialog')).toHaveTextContent('Send this email to 40 people?')
+    fireEvent.click(screen.getByRole('button', { name: 'Yes, send' }))
+    await waitFor(() => expect(calls).toEqual([{ op: 'approve', id: 'h' }]))
+  })
+
   it('asks before writing new emails while Auto would send them at once', () => {
     controlDoc = { autoSend: true }
     render(<EmailDraftsPage />)
