@@ -258,6 +258,15 @@ const reset = () => {
     assert.equal((await d.ask("admin", {book: ID, page: "1"})).code, 404);
   });
 
+  await test("a book's own line about itself is sent only when its book.json has one", async () => {
+    assert.equal(core.aboutOf({...BOOK, about: "  A made-up teacher's guide.  "}), "A made-up teacher's guide.");
+    assert.equal(core.aboutOf({...BOOK, about: "   "}), "");
+    assert.equal(core.aboutOf({...BOOK, about: 7}), "");
+    assert.equal(core.aboutOf({...BOOK, about: "x".repeat(300)}).length, 200);
+    assert.equal(core.contentsFor(ENTRY, {...BOOK, about: "Made-up words."}, true).about, "Made-up words.");
+    assert.equal("about" in core.contentsFor(ENTRY, BOOK, true), false);
+  });
+
   await test("the shelf says what this teacher may read", async () => {
     const d = door();
     assert.deepEqual((await d.ask("unpaid teacher")).body.books,

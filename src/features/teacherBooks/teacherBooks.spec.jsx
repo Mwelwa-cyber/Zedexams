@@ -120,6 +120,13 @@ describe('the shelf', () => {
     expect(where).toBe(`${HOME}/made-up`)
   })
 
+  it('says what a book is in its own words when it has them', async () => {
+    api.fetchShelf.mockResolvedValue({ books: [{ ...onShelf(false), about: 'A made-up guide for the teacher.' }], forAdminsOnly: false })
+    open(HOME)
+    expect(await screen.findByText(/A made-up guide for the teacher\. 3 units, 35 pages\./)).toBeTruthy()
+    expect(screen.queryByText(/Learner’s Book with answers/)).toBeNull()
+  })
+
   it('can be tried again when it did not load', async () => {
     api.fetchShelf.mockRejectedValueOnce(new Error('offline'))
     open(HOME)

@@ -101,7 +101,7 @@ export default function BooksShelf({ children = null }) {
               <span>
                 <b className="tbk-title">{b.title}</b>
                 <span className="tbk-muted">
-                  Learner’s Book with answers and notes for the teacher. {b.units} units, {b.pages} pages.
+                  {b.about || 'Learner’s Book with answers and notes for the teacher.'} {b.units} units, {b.pages} pages.
                   {b.whole ? '' : ` ${freeUnitsText(b.freeUnits)} ${b.freeUnits === 1 ? 'is' : 'are'} free to read.`}
                 </span>
                 <span className="tbk-btn is-go">Open the book</span>

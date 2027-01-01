@@ -155,6 +155,12 @@ function lastFreePage(book, freeUnits) {
 const isLocked = (page, freeTo, whole) => !whole && !(page <= freeTo);
 
 /**
+ * A book's own line about itself, from its book.json (`about`), or "" when it has
+ * none: the screens then say what every Learner's Book here holds.
+ */
+const aboutOf = (book) => (typeof book.about === "string" && book.about.trim() ? book.about.trim().slice(0, 200) : "");
+
+/**
  * What the browser is told about a book. A locked unit keeps only its number,
  * title and first and last page: its headings are words of the book.
  */
@@ -167,6 +173,7 @@ function contentsFor(entry, book, whole) {
     whole,
     freeUnits: entry.freeUnits,
     freeTo,
+    ...(aboutOf(book) ? {about: aboutOf(book)} : {}),
     topics: book.topics.map(({n, title, colour}) => ({n, title, colour})),
     units: book.units.map((u) => {
       const open = {n: u.n, title: u.title, topic: u.topic, from: u.from, to: u.to};
@@ -268,6 +275,7 @@ function searchBook({entry, book, text, query, whole}) {
 }
 
 module.exports = {
+  aboutOf,
   BOOKS,
   BOOK_ROOT,
   MAX_HITS,
