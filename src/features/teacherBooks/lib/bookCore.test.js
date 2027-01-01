@@ -149,6 +149,17 @@ ok('search ideas are the open units of the book, short titles only', () => {
   assert.deepEqual(core.searchIdeas(paid, 2), ['Made-up 1', 'Made-up 2'])
   assert.deepEqual(core.searchIdeas(null), [])
 })
+ok('the shelf knows each grade and class, in its own order', () => {
+  const list = [
+    { id: 'grade-3-maths-science' }, { id: 'w1', kind: 'workbook', goesWith: 'grade-3-maths-science' },
+    { id: 'e1', kind: 'workbook', className: 'Nursery One' }, { id: 'e2', kind: 'workbook', className: 'Nursery Two' },
+    { id: 'e3', kind: 'workbook', className: 'Nursery One' }, { id: 'made-up' },
+  ]
+  assert.equal(core.classOf(list[1]), 'Grade 3')
+  assert.equal(core.classOf(list[5]), '')
+  assert.deepEqual(core.classesOf(list), ['Grade 3', 'Nursery One', 'Nursery Two'])
+  assert.deepEqual(core.byClass(list.slice(2, 5)).map((c) => [c.name, c.workbooks.map((w) => w.id)]), [['Nursery One', ['e1', 'e3']], ['Nursery Two', ['e2']]])
+})
 // Loose worksheets: 9 of them under 3 topics.
 const sheets = (whole) => ({
   id: 's', kind: 'workbook', worksheets: 9, title: 'Sheets', pages: 9, numbered: 9, whole, freeTo: whole ? 9 : 4, topics: [{ n: 1, title: '', colour: '' }],
