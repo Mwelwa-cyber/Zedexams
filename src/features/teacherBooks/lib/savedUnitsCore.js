@@ -110,13 +110,13 @@ export function parseList(text) {
 /** The list with one unit added, confirmed now. */
 export function withUnit(list, { bookId, title, unitN, planEndsAt, now = Date.now() }) {
   if (!okBookId(bookId)) return list
-  const had = (Object.hasOwn(list, bookId) && list[bookId]) || { units: [] }
+  const had = (Object.prototype.hasOwnProperty.call(list, bookId) && list[bookId]) || { units: [] }
   return { ...list, [bookId]: { title: title || had.title || '', units: [...new Set([...had.units, unitN])].sort((a, b) => a - b), confirmedAt: now, planEndsAt: planEndsAt ?? null } }
 }
 
 /** The list with one unit taken out; a book with none left leaves the list. */
 export function withoutUnit(list, bookId, unitN) {
-  if (!okBookId(bookId) || !Object.hasOwn(list, bookId)) return list
+  if (!okBookId(bookId) || !Object.prototype.hasOwnProperty.call(list, bookId)) return list
   const had = list[bookId]
   if (!had) return list
   const units = had.units.filter((n) => n !== unitN)

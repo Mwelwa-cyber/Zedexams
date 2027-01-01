@@ -56,7 +56,7 @@ async function dropBook(uid, bookId) {
 export async function savedEntry(uid, bookId, now = Date.now()) {
   if (!uid || !okBookId(bookId) || !savingSupported()) return null
   const list = readList(uid)
-  const entry = Object.hasOwn(list, bookId) ? list[bookId] : null
+  const entry = Object.prototype.hasOwnProperty.call(list, bookId) ? list[bookId] : null
   if (!entry) return null
   if (savedStillGood(entry, now)) return entry
   await dropBook(uid, bookId)
@@ -98,7 +98,7 @@ export async function savedContents(uid, bookId) {
 export async function confirmBook(uid, book, planEndsAt) {
   if (!uid || !okBookId(book?.id) || !savingSupported()) return
   const list = readList(uid)
-  const entry = Object.hasOwn(list, book.id) ? list[book.id] : null
+  const entry = Object.prototype.hasOwnProperty.call(list, book.id) ? list[book.id] : null
   if (!entry) return
   if (book.whole !== true) { await dropBook(uid, book.id); return }
   writeList(uid, { ...list, [book.id]: { ...entry, confirmedAt: Date.now(), planEndsAt: planEndsAt ?? null } })
@@ -140,7 +140,7 @@ export async function saveUnit({ uid, book, unit, planEndsAt, onProgress = () =>
     const err = bad.reason
     // A unit is saved whole or not at all: what came of this one goes, the front pages stay if another unit needs them.
     const had = readList(uid)
-    const left = (Object.hasOwn(had, book.id) ? had[book.id].units : null) || []
+    const left = (Object.prototype.hasOwnProperty.call(had, book.id) ? had[book.id].units : null) || []
     if (!left.includes(unit.n)) await deletePages(cache, uid, book.id, pagesToDrop(book, unit, left)).catch(() => {})
     throw err
   }
