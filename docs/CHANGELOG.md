@@ -5,6 +5,24 @@ on every push to `main`. Newest entries at the top.
 
 ## Unreleased
 
+## 2027-01-01
+
+### Changed
+
+- Update packages with known security flaws (lockfiles only) (#3538)
+- Android 1.6.1: What's new text for Google Play (#3537)
+- Question review: Claude can correct a wrong answer by itself (#3536)
+- Puff shortens a long answer instead of saying it is not sure (#3535)
+- Question bank: whole previews, choices typed twice, and a quicker import count (#3534)
+- Test papers: a lettered part has room for its answer, one line for each mark (#3533)
+- Tell admins and teachers before an AI limit is reached (#3531)
+- Puff answers teachers' questions, behind its own switch (#3532)
+- Question bank: find the paper an older question came from (#3530)
+- Admin: change the monthly AI limit from the AI costs page (#3529)
+- AI paused for the month: a calm screen for teachers, and no half-paid papers (#3528)
+- Question review: correct a marked answer, and find the wrong ones (#3527)
+- Topics: say which grade each topic is taught in, in the old and the new syllabus (#3526)
+
 ## 2026-12-31
 
 ### Added
