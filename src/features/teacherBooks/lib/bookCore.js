@@ -99,6 +99,25 @@ export function shelfOf(list) {
   }
 }
 
+/**
+ * Words to try in a book's search: the titles of the units this reader may open,
+ * short ones, at most five. They come from the book itself, so they fit a maths
+ * book, a science book or any other; a title is always found.
+ */
+export function searchIdeas(book, max = 5) {
+  const seen = new Set()
+  const ideas = []
+  for (const unit of book?.units || []) {
+    const title = String(unit.title || '').trim()
+    const key = title.toLowerCase()
+    if (!title || title.length > 24 || seen.has(key) || isUnitLocked(book, unit)) continue
+    seen.add(key)
+    ideas.push(title)
+    if (ideas.length === max) break
+  }
+  return ideas
+}
+
 /** Term 1 first. */
 export function termsOf(workbooks) {
   return [...new Set(workbooks.map((w) => w.term))].sort((a, b) => a - b).map((term) => ({ term, workbooks: workbooks.filter((w) => w.term === term) }))

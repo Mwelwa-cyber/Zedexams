@@ -141,6 +141,14 @@ ok('the shelf puts each workbook under its book, the early ones apart, and loses
   assert.equal(core.unitsText([1, 4, 22]), 'Units 1, 4 and 22')
   assert.equal(core.unitsText([7]), 'Unit 7')
 })
+ok('search ideas are the open units of the book, short titles only', () => {
+  assert.deepEqual(core.searchIdeas(paid), ['Made-up 1', 'Made-up 2', 'Made-up 3'])
+  assert.deepEqual(core.searchIdeas(unpaid), ['Made-up 1'], 'a locked unit is not offered')
+  const long = { ...paid, units: [{ ...paid.units[0], title: 'A very long unit title that wraps' }, paid.units[1], { ...paid.units[2], title: 'made-up 2' }] }
+  assert.deepEqual(core.searchIdeas(long), ['Made-up 2'])
+  assert.deepEqual(core.searchIdeas(paid, 2), ['Made-up 1', 'Made-up 2'])
+  assert.deepEqual(core.searchIdeas(null), [])
+})
 // Loose worksheets: 9 of them under 3 topics.
 const sheets = (whole) => ({
   id: 's', kind: 'workbook', worksheets: 9, title: 'Sheets', pages: 9, numbered: 9, whole, freeTo: whole ? 9 : 4, topics: [{ n: 1, title: '', colour: '' }],

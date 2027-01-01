@@ -7,11 +7,10 @@ import BookMissing from '../components/BookMissing'
 import BookPicture from '../components/BookPicture'
 import ProTag from '../components/ProTag'
 import { useBook } from '../hooks/useBook'
-import { findPath, freeUnitsText, isUnitLocked, nameOf, readPath, unitAt, unitsPath } from '../lib/bookCore'
+import { findPath, freeUnitsText, isUnitLocked, nameOf, readPath, searchIdeas, unitAt, unitsPath } from '../lib/bookCore'
 import { fetchSearch } from '../services/bookApi'
 import '../teacherBooks.css'
 
-const TRY = ['mixtures', 'vitamins', 'pulley', 'fractions', 'safe water']
 const WAIT_MS = 350
 const STEP = 20
 
@@ -69,7 +68,8 @@ export default function BookSearchPage() {
     results = (
       <>
         <p>Type a word and tap a page to open it.</p>
-        <div className="tbk-acts">{TRY.map((t) => <button key={t} type="button" className="tbk-btn" onClick={() => setTyped(t)}>{t}</button>)}</div>
+        {/* Ideas from this book's own units, so they fit whatever the book is about. */}
+        <div className="tbk-acts">{searchIdeas(book).map((t) => <button key={t} type="button" className="tbk-btn" onClick={() => setTyped(t)}>{t}</button>)}</div>
       </>
     )
   } else if (found.status === 'error' || found.status === 'busy') {
