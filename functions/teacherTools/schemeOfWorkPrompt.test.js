@@ -71,6 +71,14 @@ test("only the OBC layout with Content asks for knowledge, skills and values", (
   assert.ok(!/CONTENT|KNOWLEDGE|\n\n-/.test(SYSTEM_PROMPT_CBC + SYSTEM_PROMPT_PREVIOUS));
 });
 
+test("only CBC asks the model for references", () => {
+  const of = (extra) => buildUserPrompt({...BASE, ...extra});
+  assert.match(of({curriculum: "cbc"}), /"references": string, .*syllabus page \+ module/);
+  assert.match(of({curriculum: "previous"}), /"references": "",/);
+  assert.match(SYSTEM_PROMPT_CBC, /pupil's book \/ module for the grade in REF/);
+  assert.doesNotMatch(SYSTEM_PROMPT_PREVIOUS, /pupil's book/);
+});
+
 test("the school's resource level reaches the prompt with the lesson plan's own lines", () => {
   for (const level of ["low", "basic", "full"]) {
     const user = buildUserPrompt({...BASE, resourceLevel: level});

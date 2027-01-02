@@ -78,4 +78,4 @@ function fillSchemeContent(scheme, topics) {
   };
 }
 
-module.exports = {fillSchemeContent, syllabusContentForWeek, reservedWeekContent};
+module.exports = {fillSchemeContent, syllabusContentForWeek, reservedWeekContent, weekKind};

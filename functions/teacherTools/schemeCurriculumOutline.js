@@ -123,6 +123,10 @@ function buildOutlineFromTopics(topics, opts = {}) {
       suggestedMaterials: uniqueClean(t.suggestedMaterials, 8),
       source,
       ...(contentRows.length ? {contentRows} : {}),
+      // Where the printed 2013 syllabus has the topic (schemeReferences.js).
+      ...(t.syllabusName ? {syllabusName: t.syllabusName} : {}),
+      ...(t.outcomePages ? {outcomePages: t.outcomePages} : {}),
+      ...(t.pageSpan ? {pageSpan: t.pageSpan} : {}),
     };
   }).filter((t) => t.topic);
 

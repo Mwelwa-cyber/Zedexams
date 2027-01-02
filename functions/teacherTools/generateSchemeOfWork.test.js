@@ -308,11 +308,13 @@ function reset() {
     ["previous", "content", "content"], ["previous", undefined, "plain"], ["previous", "junk", "plain"], ["cbc", "content", undefined],
   ]) {
     reset();
-    claudeImpl = async () => ({parsed: {__valid: true, weeks: [{topic: "REVISION"}]}, text: "raw", usage: {}, model: "m"});
+    claudeImpl = async () => ({parsed: {__valid: true, weeks: [{topic: "REVISION", references: "Pupil's Book p. 3"}]}, text: "raw", usage: {}, model: "m"});
     const res = await runSchemeOfWork({uid: "u1", rawInputs: {...INPUTS, curriculum, obcLayout}, apiKey: "k", idempotencyKey: IDK});
     const filled = ["knowledge", "skills", "values"].filter((k) => (res.schemeOfWork.weeks[0][k] || []).length);
     ok(`content: ${curriculum} week`, filled.length === (curriculum === "previous" ? 3 : 0));
     ok(`layout: ${curriculum} ${obcLayout}`, res.schemeOfWork.header.obcLayout === stamped);
+    const ref = res.schemeOfWork.weeks[0].references;
+    ok(`reference: ${curriculum} (${ref})`, curriculum === "cbc" ? ref === "Pupil's Book p. 3" : /Syllabus/.test(ref) && !/Book|p\. 3/.test(ref));
   }
 
   // 2. Provider throws → failed + refund + fail-op, error rethrown.

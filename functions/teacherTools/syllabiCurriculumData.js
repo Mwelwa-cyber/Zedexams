@@ -32,7 +32,8 @@ const {normalizeTopicTree, cleanTopicEntries} = require("./syllabusTopicTree");
 // grounds generation under its own canonical subject key.
 const {resolveSplitSubjects} = require("./syllabusSubjectSplit");
 const {applySyllabusOverrides} = require("./syllabusOverrideMerge");
-const {appendContentRow, finishContentRows} = require("./syllabus2013Content");
+const {appendContentRow, finishContentRows, outcomeCodes} = require("./syllabus2013Content");
+const {sheetPages, syllabusName} = require("./syllabus2013Pages");
 
 // Filenames for each curriculum framework — used by locateDataFile().
 const FRAMEWORK_FILES = {
@@ -534,6 +535,13 @@ function pushJoined(arr, items) {
   }
 }
 
+// The outcome codes of a parsed row, also when they slipped into the next column.
+function codesOfRow(r) {
+  const own = outcomeCodes(r.specificOutcomes);
+  const next = String(r.contentCells[0] || "");
+  return own.length || !/^\W*\d+(?:\.\d+){2,}/.test(next) ? own : outcomeCodes(next);
+}
+
 function get2013CurriculumDataTopics() {
   const raw = loadRawData("2013");
   const byKey = new Map();
@@ -545,6 +553,7 @@ function get2013CurriculumDataTopics() {
       if (!grade) continue;
       const roles = resolve2013ColumnRoles(sheet?.columns);
       const parsed = rows2013WithPropagatedTopic(sheet?.rows || [], roles, sheet?.columns);
+      const printed = sheetPages(studioSubject, sheetName);
       for (const r of parsed) {
         const key = `${grade}|${subject}|${r.topic.toLowerCase()}`;
         let entry = byKey.get(key);
@@ -561,6 +570,10 @@ function get2013CurriculumDataTopics() {
             suggestedMaterials: [],
             // KNOWLEDGE / SKILLS / VALUES per outcome, for the OBC scheme.
             contentRows: [],
+            // Where the printed syllabus has each outcome, for the REF column.
+            syllabusName: syllabusName(studioSubject),
+            outcomePages: {},
+            pageSpan: printed.topicSpan(r.topic),
             framework: "2013",
             origin: "syllabi_studio_2013",
           };
@@ -600,6 +613,11 @@ function get2013CurriculumDataTopics() {
         pushJoined(entry.values, splitBulletList(r.values));
         pushJoined(entry.suggestedMaterials, splitBulletList(r.content));
         appendContentRow(entry.contentRows, r.specificOutcomes, r.contentCells);
+        for (const code of codesOfRow(r)) {
+          const page = printed.next(code);
+          const pages = entry.outcomePages[code] || [];
+          if (page && !pages.includes(page)) entry.outcomePages[code] = [...pages, page];
+        }
       }
     }
   }
@@ -687,6 +705,9 @@ function foldLeakedSubtopics(entries) {
         }
       }
       if (child.contentRows) parent.contentRows.push(...child.contentRows);
+      for (const [code, pages] of Object.entries(child.outcomePages || {})) {
+        parent.outcomePages[code] = Array.from(new Set([...(parent.outcomePages[code] || []), ...pages]));
+      }
       dropped.add(child);
     };
 

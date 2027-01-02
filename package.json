@@ -853,6 +853,8 @@
     "test:generator-subject-allowlists": "node scripts/test-generator-subject-allowlists.mjs",
     "test:syllabus-2013-content": "node functions/teacherTools/syllabus2013Content.test.js",
     "test:scheme-content": "node functions/teacherTools/schemeContent.test.js",
+    "test:syllabus-2013-pages": "node functions/teacherTools/syllabus2013Pages.test.js",
+    "test:scheme-references": "node functions/teacherTools/schemeReferences.test.js",
     "test:scheme-schema": "node functions/teacherTools/schemeOfWorkSchema.test.js",
     "test:scheme-outline": "node functions/teacherTools/schemeCurriculumOutline.test.js",
     "test:scheme-timetable": "node functions/teacherTools/schemeTimetable.test.js",
