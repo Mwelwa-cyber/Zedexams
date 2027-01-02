@@ -2,8 +2,8 @@
  * TeacherGiftPopup — a teacher is told once about each gift, in the right words,
  * and never over work (owner request, 2027-01-02).
  */
-import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { act, render, screen } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 
@@ -19,7 +19,7 @@ vi.mock('react-router-dom', async (importOriginal) => ({ ...(await importOrigina
 
 import { interruptionBudget } from '../../../services/entitlements'
 import { popupIsWaiting } from '../../../shared/utils/popupsWaiting'
-import TeacherGiftPopup from './TeacherGiftPopup'
+import TeacherGiftPopup, { OPENING_MS } from './TeacherGiftPopup'
 
 const news = (...rows) => ({
   left: {}, madeAt: {}, news: rows.map(([tool, count, atMs]) => ({ id: `gift-${atMs}`, tool, count, atMs, from: 'admin' })),
@@ -32,19 +32,51 @@ const show = (path = '/teacher') => render(
 )
 const later = (ms) => act(() => { vi.advanceTimersByTime(ms) })
 const popup = () => screen.queryByRole('dialog')
+const box = () => screen.getByRole('button', { name: 'Press the box to open it' })
+// Somebody who asked for no moving things gets the gift at the press, with no wait.
+const openGift = () => userEvent.click(box())
 
 beforeEach(() => {
   vi.useRealTimers()
   vi.clearAllMocks()
+  document.body.setAttribute('data-a11y-motion', 'reduced')
   localStorage.clear()
   // A first visit on this phone, a minute after it opened.
   interruptionBudget.__reset({ appOpenAt: Date.now() - 60_000 })
   h.profile = { role: 'teacher', teacherPlan: 'pro', teacherGifts: news(['scheme_of_work', 3, 1000]) }
 })
 
+afterEach(() => { document.body.removeAttribute('data-a11y-motion') })
+
 describe('TeacherGiftPopup', () => {
+  it('comes in a box, and a double tap on it only opens the box', async () => {
+    document.body.removeAttribute('data-a11y-motion')
+    vi.useFakeTimers()
+    show()
+    expect(popup()).toHaveAccessibleName('A gift from ZedExams')
+    expect(screen.queryByText('3 schemes of work')).toBeNull()
+    fireEvent.click(box())
+    fireEvent.click(box())
+    later(400)
+    expect(screen.queryByText('3 schemes of work')).toBeNull()
+    later(OPENING_MS)
+    expect(screen.getByText('3 schemes of work')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'A gift from ZedExams' })).toHaveFocus()
+    expect(h.navigate).not.toHaveBeenCalled()
+    expect(h.save).not.toHaveBeenCalled()
+  })
+
+  it('keeps an unopened gift for a later visit', async () => {
+    show()
+    await userEvent.click(screen.getByRole('button', { name: 'Close' }))
+    expect(popup()).toBeNull()
+    expect(h.save).not.toHaveBeenCalled()
+    expect(popupIsWaiting()).toBe(false)
+  })
+
   it('names the gift, and Later closes it for good', async () => {
     show()
+    await openGift()
     expect(popup()).toHaveAccessibleName('A gift from ZedExams')
     expect(screen.getByText('3 schemes of work')).toBeInTheDocument()
     expect(screen.getByText(/own papers are used first/)).toBeInTheDocument()
@@ -56,21 +88,24 @@ describe('TeacherGiftPopup', () => {
 
   it('opens the studio from its main button', async () => {
     show()
+    await openGift()
     await userEvent.click(screen.getByRole('button', { name: 'Make a scheme of work' }))
     expect(h.navigate).toHaveBeenCalledWith('/teacher/generate/scheme-of-work')
     expect(h.save).toHaveBeenCalledWith('t1', 1000)
     expect(popup()).toBeNull()
   })
 
-  it('tells several new gifts at once and leaves out what was seen', () => {
+  it('tells several new gifts at once and leaves out what was seen', async () => {
     h.profile = { ...h.profile, teacherGiftsSeenAt: 1000, teacherGifts: news(['scheme_of_work', 3, 1000], ['lesson_plan', 1, 2000], ['sba_task', 2, 3000]) }
     show()
+    await openGift()
     expect(screen.getAllByRole('listitem').map((li) => li.textContent)).toEqual(['1 lesson plan', '2 SBA tasks'])
   })
 
-  it('says how long downloads stay open to a teacher with no plan', () => {
+  it('says how long downloads stay open to a teacher with no plan', async () => {
     h.profile = { ...h.profile, teacherPlan: 'free' }
     show()
+    await openGift()
     expect(screen.getByText(/download it for 7 days after you make it/)).toBeInTheDocument()
   })
 

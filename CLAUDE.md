@@ -2775,7 +2775,8 @@ Tests: `test:studio-guide`, `test:lesson-example`, `StudioGuide.spec.jsx`,
   when the plan or the day would stop the teacher, before a K25 credit. A gifted paper is whole on Free
   and opens downloads of its own kind for 7 days. Server code gives one with `giveTeacherGift` (a
   `giftId` gives once); only `adminGiveTeacherGift` is open to a browser, and it is logged as
-  `gift.give`. The teacher is told once, by `TeacherGiftPopup`. A studio that closes comes out of
+  `gift.give`. The teacher is told once, by `TeacherGiftPopup`: a
+  shaking box that one press opens, and an unopened box comes again. A studio that closes comes out of
   `GIFT_TOOLS` and `GIFT_STUDIOS` (`test:teacher-gifts-mirror`).
 - **A deleted syllabus row** is a `syllabusOverrides` record with `deleted: true`;
   `restoreSyllabusRow` brings it back. A row an admin added is gone for good.
