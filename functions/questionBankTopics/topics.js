@@ -19,6 +19,7 @@ const grades = require("./topicGradeCore");
 const {ASK_AT_ONCE, MOST_PER_CALL_USD, REPLY_TOKENS, buildAsk, readAnswers} = require("./topicAskCore");
 const {WAITING, identityOf, marked} = require("../questionBankTidy/tidyCore");
 const rowsOf = require("../questionBankTidy/bankRows");
+const {notHidden} = require("../questionBankTidy/specialPapers");
 const {BadRequest, idsOf, runOf, readAll, eachOf, settleGroup, remember} = rowsOf;
 
 const LIMITS = Object.freeze({itemsPerCall: 200, topicChars: 80});
@@ -51,7 +52,7 @@ async function plan({bank, documentId, syllabus}) {
     readAll(bank.where("reviewStatus", "in", [...WAITING]), documentId),
     readAll(bank.where("masterEligible", "==", true), documentId),
   ]);
-  const rows = [...new Map([...shared, ...waiting].map((r) => [r.id, r])).values()].filter((r) => !hasTopic(r));
+  const rows = notHidden([...new Map([...shared, ...waiting].map((r) => [r.id, r])).values()]).filter((r) => !hasTopic(r));
   const lists = listsFor(rows, syllabus);
 
   // Copies of one question are asked about once and filed together.

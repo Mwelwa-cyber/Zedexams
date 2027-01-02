@@ -91,6 +91,11 @@ const tests = {
     assert.deepEqual(s.calls, [["review", "other", true]]);
   },
 
+  "leaves Special Papers alone, and goes on past them": async () => {
+    const s = await sweep({a: row(mcq, {...checked(good), subject: "special-paper-1"}), b: row(next("a.png"), {subject: "Special Paper 2"}), c: row(mcq, checked(good))});
+    assert.deepEqual([...["a", "b", "c"].map(s.status), s.calls.length, s.result.looked], ["needs_admin", "needs_admin", "approved", 0, 3]);
+  },
+
   "a second copy of a question shared in the same run is put away": async () => {
     const s = await sweep({a: row(mcq, checked(good)), b: dup(mcq, "zz"), c: row(mcq, checked(good))});
     assert.deepEqual(["a", "b", "c"].map(s.status), ["approved", "merged", "merged"]);

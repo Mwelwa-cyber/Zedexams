@@ -21,6 +21,7 @@ const {getStorage} = require("firebase-admin/storage");
 const {parseStoragePathFromUrl} = require("../storageCleanup/helpers");
 const {questionImageUrls} = require("../questionBankImages/bankImageOwnershipCore");
 const {buildAiReviewUpdate, safeParseJson} = require("./questionReviewCore");
+const {isHiddenFromBank} = require("../questionBankTidy/specialPapers");
 const core = require("./questionSweepCore");
 
 const QUEUE = ["needs_admin", "duplicate"];
@@ -220,6 +221,7 @@ async function runQuestionSweep({
       break;
     }
     looked += 1;
+    if (isHiddenFromBank(row)) continue;
     try {
       const d = await decide({db, row, readPictures, ai, serverTimestamp});
       if (d.outcome === "approve" || d.outcome === "merge" || d.outcome === "aside") {

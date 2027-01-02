@@ -42,6 +42,7 @@ import {
   questionFingerprint, questionTokens, extractKeywords, questionCaptureKey,
   REVIEW_STATUS, QUESTION_SOURCES,
 } from './questionBankCore.js'
+import { isHiddenFromBank } from './specialPapers.js'
 
 const FETCH_LIMIT = 300
 
@@ -206,7 +207,7 @@ export async function searchMyBankQuestions(uid, { term = '', type = '', subject
   if (!uid) return { rows: [], error: null }
   try {
     const docs = await newestBankRows(where('ownerId', '==', uid), FETCH_LIMIT)
-    let rows = docs.map(d => ({ id: d.id, ...d.data() }))
+    let rows = docs.map(d => ({ id: d.id, ...d.data() })).filter(r => !isHiddenFromBank(r))
     if (type) rows = rows.filter(r => r.type === type)
     if (subject) rows = rows.filter(r => !r.subject || r.subject === subject)
     rows = rows.filter(r => bankRowMatches(r, term)).sort(byNewest)
@@ -235,7 +236,7 @@ async function newestBankRows(filter, max) {
 
 /** Apply the rich client-side filter set used by the teacher browser. */
 function applyBankFilters(rows, f = {}) {
-  let out = rows
+  let out = rows.filter(r => !isHiddenFromBank(r))
   if (f.type) out = out.filter(r => r.type === f.type)
   if (f.subject) out = out.filter(r => r.subject === f.subject)
   if (f.grade) out = out.filter(r => String(r.grade) === String(f.grade))

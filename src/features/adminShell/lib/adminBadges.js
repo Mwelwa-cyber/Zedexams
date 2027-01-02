@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
 import { collection, doc, getCountFromServer, getDoc, query, where } from 'firebase/firestore'
 import { db } from '../../../firebase/config'
+import { SPECIAL_PAPER_NAMES, SPECIAL_PAPERS_HIDDEN } from '../../../utils/specialPapers.js'
 import { AI_LIMIT_LEVEL } from './waitingItems'
 
 /**
@@ -39,8 +40,15 @@ const COUNTS = {
   reports: () => count('contactMessages', where('status', '==', 'new')),
   childSafety: () => count('contactMessages', where('status', '==', 'new'), where('category', '==', 'child_safety')),
   questionReports: () => count('questionReports', where('status', '==', 'open')),
-  // The same two statuses the Question review page lists.
-  questions: () => count('questionBank', where('reviewStatus', 'in', ['needs_admin', 'duplicate'])),
+  // The same questions the Question review page lists.
+  questions: async () => {
+    const waiting = where('reviewStatus', 'in', ['needs_admin', 'duplicate'])
+    const [all, hidden] = await Promise.all([
+      count('questionBank', waiting),
+      SPECIAL_PAPERS_HIDDEN ? count('questionBank', waiting, where('subject', 'in', [...SPECIAL_PAPER_NAMES])) : 0,
+    ])
+    return all - hidden
+  },
   emailDrafts: () => count('emailDrafts', where('status', '==', 'pending')),
   // Not a count: AI_LIMIT_LEVEL, as functions/monitoring/aiLimitAlert.js last
   // saw it. A month in which the limit was never near has no document.

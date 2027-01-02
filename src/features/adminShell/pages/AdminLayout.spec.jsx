@@ -59,7 +59,8 @@ vi.mock('firebase/firestore', () => ({
   where: (field, _op, value) => `${field}=${value}`,
   query: (...parts) => parts.join(' '),
   getCountFromServer: (q) => {
-    const n = counts[q] ?? count
+    // No Special Papers waiting, unless a test names them.
+    const n = counts[q] ?? (q.includes(' subject=') ? 0 : count)
     return n === 'fail' ? Promise.reject(new Error('offline')) : Promise.resolve({ data: () => ({ count: n }) })
   },
   // The AI limit's level: nothing noted this month.

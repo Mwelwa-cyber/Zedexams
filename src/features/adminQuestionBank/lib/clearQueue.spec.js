@@ -108,6 +108,13 @@ describe('clearReviewQueue', () => {
     expect([...store.values()].every((r) => r.reviewStatus === 'approved' && r.masterEligible && r.reviewedBy === 'a')).toBe(true)
   })
 
+  it('leaves Special Papers as they are, and goes on past a page of them', async () => {
+    for (let i = 0; i < 200; i += 1) store.set(`a${String(i).padStart(3, '0')}`, waiting({ subject: 'special-paper-1' }))
+    store.set('b', waiting({ subject: 'Mathematics' }))
+    expect(await clearReviewQueue({ adminUid: 'a' })).toMatchObject({ looked: 1, approved: 1 })
+    expect([status('a000'), status('a199'), status('b')]).toEqual(['needs_admin', 'needs_admin', 'approved'])
+  })
+
   it('puts away copies of a question it has just approved, through another copy', async () => {
     store.set('a', copyOf('b'))
     store.set('b', copyOf('z'))

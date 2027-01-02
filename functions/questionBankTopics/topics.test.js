@@ -254,6 +254,7 @@ const tests = {
     const db = fakeDb({
       a: row(digestion), b: row(digestion, {reviewStatus: "duplicate"}), s: row(puzzle, {reviewStatus: "approved", masterEligible: true}),
       has: row(digestion, {topic: "Health"}), aside: row(digestion, {reviewStatus: "private_saved"}), broken: row({}, {data: "{", subject: ""}),
+      special: row(puzzle, {subject: "special-paper-2"}),
     });
     const before = JSON.stringify([...db.rows]);
     const plan = await ask(db, {action: "plan"});

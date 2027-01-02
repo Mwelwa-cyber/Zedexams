@@ -22,6 +22,7 @@ const {eachAtOnce} = require("../questionBankImages/sharedParts");
 const core = require("./tidyCore");
 const {withoutTypedChoices} = require("./stemChoicesCore");
 const rowsOf = require("./bankRows");
+const {notHidden} = require("./specialPapers");
 const {BadRequest, idsOf, runOf, readAll, eachOf, settleGroup, remember} = rowsOf;
 
 const LIMITS = Object.freeze({...rowsOf.LIMITS, groupsPerCall: 100});
@@ -35,11 +36,11 @@ async function plan({bank, documentId}) {
     readAll(bank.where("masterEligible", "==", true), documentId),
   ]);
   const rows = new Map([...shared, ...waiting].map((r) => [r.id, r]));
-  const {copies, answers} = core.planTidy([...rows.values()]);
+  const {copies, answers} = core.planTidy(notHidden([...rows.values()]));
   const ms = (r) => (r.createdAt && typeof r.createdAt.toMillis === "function" ? r.createdAt.toMillis() : null);
   return {
-    waiting: waiting.length,
-    notCompared: core.countUnknown(waiting),
+    waiting: notHidden(waiting).length,
+    notCompared: core.countUnknown(notHidden(waiting)),
     putAway: copies.reduce((n, g) => n + g.putAway.length, 0),
     groups: copies.map((g) => ({
       keep: g.keep.id, shared: g.keep.masterEligible === true, topic: g.keep.topic || "",
@@ -66,13 +67,13 @@ const parse = (data) => {
  * @returns {{found: {id, ids: string[], shared: boolean, before: string, after: string}[], quizzes: {id, title, numbers: number[]}[]}}
  */
 async function typedTwice({db, bank, documentId}) {
-  const read = (query) => readAll(query, documentId, ["data", "masterEligible"]);
+  const read = (query) => readAll(query, documentId, ["data", "masterEligible", "subject"]);
   const [waiting, shared, quizzes] = await Promise.all([
     read(bank.where("reviewStatus", "in", [...core.WAITING])), read(bank.where("masterEligible", "==", true)),
     readAll(db.collection("quizzes").where("isPublished", "==", true), documentId, ["title"]),
   ]);
   const groups = new Map();
-  for (const row of new Map([...shared, ...waiting].map((r) => [r.id, r])).values()) {
+  for (const row of new Map(notHidden([...shared, ...waiting]).map((r) => [r.id, r])).values()) {
     const question = parse(row.data);
     const after = withoutTypedChoices(question);
     if (!after) continue;

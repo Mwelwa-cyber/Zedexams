@@ -217,6 +217,17 @@ const tests = {
     assert.equal(JSON.stringify([...db.rows]), before);
   },
 
+  "Special Papers are left out, and nothing is written to them": async () => {
+    const special = {subject: "special-paper-1"};
+    const twice = {...mcq, text: "Which nutrient repairs tissues? A. Proteins B. Fats"};
+    const db = fakeDb({a: row(mcq, special), b: row(mcq, special), c: shared(twice, special), d: row(next(1))});
+    const before = JSON.stringify([...db.rows]);
+    const plan = await ask(db, {action: "plan"});
+    assert.deepEqual([plan.waiting, plan.putAway], [1, 0]);
+    assert.deepEqual((await ask(db, {action: "typedTwice"})).found, []);
+    assert.equal(JSON.stringify([...db.rows]), before);
+  },
+
   "the import page is told what the bank holds, and no more": async () => {
     const db = fakeDb({a: shared(mcq, {fingerprint: "f1", embedding: [1, 2]}), b: row(mcq, {fingerprint: "f2"}), old: row(mcq)});
     assert.deepEqual(await ask(db, {action: "known"}), {rows: [

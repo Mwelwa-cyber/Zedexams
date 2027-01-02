@@ -21,6 +21,7 @@ import { getFunctions, httpsCallable } from 'firebase/functions'
 import app, { db } from '../../../firebase/config'
 import { withSharedParts } from '../../../utils/bankSharedPart.js'
 import { questionFingerprint, examPaperQuestionToBank, MASTER_REVIEW_STATE } from '../../../utils/questionBankCore.js'
+import { isHiddenFromBank } from '../../../utils/specialPapers.js'
 import { captureQuestionsToBank, promoteQuestionsToMaster, parseBankQuestion } from '../../../utils/questionBankService'
 import { questionsInBank } from './bankTidyService'
 import {
@@ -68,7 +69,8 @@ async function collectCandidates(onProgress) {
       if (mapped) out.push({ question: mapped, meta, source: 'exam_paper_studio' })
     }
   }
-  return out
+  // What the bank does not show is not added to it, or paid for.
+  return out.filter((c) => !isHiddenFromBank(c.meta.subject))
 }
 
 /**
@@ -260,7 +262,7 @@ export async function regradeExistingQuestions({ uid, onProgress = () => {} } = 
   const snap = await getDocs(query(collection(db, 'questionBank'), where('ownerId', '==', uid)))
   const rows = snap.docs
     .map((d) => ({ id: d.id, ...(d.data() || {}) }))
-    .filter((r) => IMPORTED_SOURCES.has(r.source))
+    .filter((r) => IMPORTED_SOURCES.has(r.source) && !isHiddenFromBank(r))
 
   const totals = { found: rows.length, regraded: 0, unchanged: 0, ungraded: 0, processed: 0 }
   if (!rows.length) { onProgress({ ...totals, phase: 'done' }); return totals }
