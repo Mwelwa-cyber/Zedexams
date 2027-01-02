@@ -6,7 +6,7 @@ import {
   CreditCard,
   User,
   Settings,
-  Sparkles,
+  Volume2,
   Mail,
   AlertTriangle,
 } from '../../../shared/components/icons'
@@ -24,7 +24,7 @@ const ICON_BY_KEY = {
   'credit-card': CreditCard,
   'user-circle': User,
   cog: Settings,
-  megaphone: Sparkles,
+  megaphone: Volume2,
   bell: Bell,
   mail: Mail,
   'exclamation-triangle': AlertTriangle,

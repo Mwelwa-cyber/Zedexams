@@ -84,7 +84,7 @@ export default function SubscriptionStatusBanner() {
           className="flex min-w-0 flex-1 items-center gap-2 bg-transparent px-0 py-0 text-left shadow-none min-h-0"
         >
           <span className="inline-flex items-center gap-1.5 shrink-0 rounded-full px-2 py-0.5 text-xs font-black" style={PILL}>
-            <span aria-hidden="true">{expired ? '⏳' : '✨'}</span>
+            <span aria-hidden="true">{expired ? '⏳' : '🎁'}</span>
             {label}
           </span>
           <span className="min-w-0 flex-1 truncate text-xs font-bold sm:text-[13px]">{message}</span>

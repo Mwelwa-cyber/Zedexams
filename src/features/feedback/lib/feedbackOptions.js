@@ -12,7 +12,7 @@
 export const FEEDBACK_TYPES = [
   { value: 'suggestion', label: '💡 Suggestion',          hint: 'An idea to make ZedExams better' },
   { value: 'content',    label: '📚 Content request',     hint: 'A subject, topic, past paper or quiz you want us to add' },
-  { value: 'feature',    label: '✨ Feature request',     hint: 'A new tool or capability you wish you had' },
+  { value: 'feature',    label: '🛠️ Feature request',     hint: 'A new tool or capability you wish you had' },
   { value: 'bug',        label: '🐞 Something is broken',  hint: 'Report a problem you ran into' },
   { value: 'other',      label: '💬 Something else',       hint: '' },
 ]

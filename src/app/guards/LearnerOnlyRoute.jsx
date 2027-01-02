@@ -4,7 +4,7 @@ import { useAuth } from '../../contexts/AuthContext'
 import Button from '../../shared/components/Button'
 import Icon from '../../shared/components/Icon'
 import FullScreenLoader from '../../shared/components/FullScreenLoader'
-import { Sparkles, ArrowLeft } from '../../shared/components/icons'
+import { Lock, ArrowLeft } from '../../shared/components/icons'
 import { holdNothingToLose } from '../../utils/nothingToLose'
 import LearnerGradeGate from './LearnerGradeGate'
 import { resolveLearnerPortalDenial, teacherTwinFor } from './learnerPortalDenial'
@@ -58,7 +58,7 @@ function RefusalCard({ denial, isTeacher }) {
     <div className={`${isTeacher ? 'fixed inset-0 z-[70] overflow-y-auto' : 'relative min-h-screen'} theme-bg flex items-center justify-center p-6`}>
       <div className="theme-card border theme-border rounded-3xl shadow-xl w-full max-w-md p-8 text-center">
         <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-yellow-100 text-yellow-700">
-          <Icon as={Sparkles} size="lg" strokeWidth={2.1} />
+          <Icon as={Lock} size="lg" strokeWidth={2.1} />
         </div>
         <h1 className="text-display-md theme-text mb-2">{denial.title}</h1>
         <p className="theme-text-muted text-body-sm mb-6">{denial.body}</p>

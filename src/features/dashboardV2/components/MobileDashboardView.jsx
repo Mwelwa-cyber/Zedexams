@@ -20,7 +20,7 @@
 
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowRight, BellOff, CalendarCheck, CalendarDays, CheckCircle2, ChevronDown, ChevronRight, Circle, Crown, ListChecks, School, Search, Sparkles, X } from 'lucide-react'
+import { ArrowRight, BellOff, CalendarCheck, CalendarDays, CheckCircle2, ChevronDown, ChevronRight, Circle, Crown, ListChecks, School, Search, Lightbulb, X } from 'lucide-react'
 import { useAuth } from '../../../contexts/AuthContext'
 import { usePressFeedback } from '../../../hooks/useGlassTile'
 import BottomSheet from '../../../shared/components/BottomSheet'
@@ -206,7 +206,7 @@ function MobileAiRecommendation({ visible, onHide, storageKey, loading = false, 
       <section className="tdv2-card tdv2m-ai glass-panel glass-panel--ai" aria-labelledby="tdv2m-ai-h" data-tour="ai-recs">
         <div className="tdv2m-ai-top">
           <h2 className="tdv2-eyebrow tdv2m-ai-eyebrow" id="tdv2m-ai-h">
-            <Sparkles size={16} strokeWidth={2} aria-hidden="true" />
+            <Lightbulb size={16} strokeWidth={2} aria-hidden="true" />
             AI Recommendation
           </h2>
         </div>
@@ -237,7 +237,7 @@ function MobileAiRecommendation({ visible, onHide, storageKey, loading = false, 
         >
           <div className="tdv2m-ai-top">
             <h2 className="tdv2-eyebrow tdv2m-ai-eyebrow" id="tdv2m-ai-h">
-              <Sparkles size={16} strokeWidth={2} aria-hidden="true" />
+              <Lightbulb size={16} strokeWidth={2} aria-hidden="true" />
               AI Recommendation
             </h2>
             <span className="tdv2m-ai-count" aria-label={`${visible.length} recommendations`}>
@@ -439,7 +439,7 @@ function ThisWeek({
         ) : null}
         {visible.length ? (
           <span className="tdv2m-week-chip tone-ai" aria-hidden="true">
-            <Sparkles size={15} strokeWidth={2} />
+            <Lightbulb size={15} strokeWidth={2} />
             <span className="tdv2m-week-count">{visible.length}</span>
           </span>
         ) : null}

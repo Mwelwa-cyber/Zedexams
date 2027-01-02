@@ -17,6 +17,7 @@ import SchemeEditableTable from '../components/SchemeEditableTable'
 import SchemePreviewCard from '../components/SchemePreviewCard'
 import ObcLayoutPicker from '../components/ObcLayoutPicker'
 import { useFormDefaultsFromUrl } from '../../../utils/useFormDefaultsFromUrl'
+import { CalendarRange } from 'lucide-react'
 import StudioPageHeader from '../../../shared/components/StudioPageHeader'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import Skeleton from '../../../shared/components/Skeleton'
@@ -704,7 +705,7 @@ export default function SchemeOfWorkGenerator() {
           eyebrow="Scheme of Work"
           title="Plan your whole term"
           subtitle="Plan your term week by week from the syllabus and school calendar."
-          emoji="🦁"
+          icon={CalendarRange}
         />
 
         <div className="space-y-6">
@@ -1232,7 +1233,7 @@ function QualityChecklist({ result }) {
 
 function EmptyState() {
   return (
-    <StudioEmptyState emoji="🦁" tone="#faecb8" title="Plan a whole term at once">
+    <StudioEmptyState icon={CalendarRange} tone="#faecb8" title="Plan a whole term at once">
       Pick curriculum, grade, subject and term. You'll get a full week-by-week
       scheme of work, paced to the calendar — ready to edit and print.
     </StudioEmptyState>

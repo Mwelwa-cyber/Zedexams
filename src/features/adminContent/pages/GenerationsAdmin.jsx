@@ -638,7 +638,7 @@ function Loading() {
 function Empty() {
   return (
     <div className="bg-white border-2 theme-border rounded-2xl p-12 text-center">
-      <div className="text-5xl mb-3">✨</div>
+      <div className="text-5xl mb-3" aria-hidden="true">📄</div>
       <p className="font-black text-slate-800 mb-1">Nothing yet</p>
       <p className="text-sm text-slate-500 max-w-md mx-auto">
         The first thing somebody makes with an AI tool will show here.

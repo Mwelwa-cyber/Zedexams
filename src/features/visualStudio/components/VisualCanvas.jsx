@@ -672,8 +672,8 @@ export default function VisualCanvas({ visual, resume = null, onBack, onToast })
               disabled={!!busy}
               onClick={autoLabelPicture}
             >
-              {busy === 'autolabel' ? <span className="vs-spinner" /> : <span aria-hidden="true">✦</span>}
-              {busy === 'autolabel' ? ' Finding the parts…' : ' Auto-label this picture'}
+              {busy === 'autolabel' ? <span className="vs-spinner" /> : null}
+              {busy === 'autolabel' ? ' Finding the parts…' : 'Auto-label this picture'}
             </button>
           )}
           <div

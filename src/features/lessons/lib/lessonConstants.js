@@ -27,7 +27,7 @@ export const CREATION_MODES = [
     id: 'quick-lesson',
     label: 'From your notes',
     shortLabel: 'Quick',
-    icon: '✦',
+    icon: '✎',
     description: 'Paste your notes and get slides you can change.',
   },
   {

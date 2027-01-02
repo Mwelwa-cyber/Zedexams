@@ -1,7 +1,7 @@
 /**
  * studioIcons — one consistent icon vocabulary for the Assessment Studio.
  *
- * The studio used to mix emoji (📄 👁 🗝 ✨ 🗑 …) into buttons, chips and cards,
+ * The studio used to mix emoji (📄 👁 🗝 🗑 …) into buttons, chips and cards,
  * which clashed with its premium-paper aesthetic. This maps a small set of
  * semantic names onto the shared Heroicon set in src/components/ui/icons.js so
  * every control draws from the same line-icon family. Use:
@@ -15,7 +15,7 @@
  */
 
 import {
-  Home, FileText, Eye, Key, Sparkles, ArrowLeft, Undo2, Redo2, Save, Loader2,
+  Home, FileText, Eye, Key, ArrowLeft, Undo2, Redo2, Save, Loader2,
   Upload, Search, ImageIcon, Zap, AlertTriangle, PencilSquareIcon, PencilLine,
   ChartBarIcon, Layers, Clock, ChevronUp, ChevronDown, Trash2, Copy, StarIcon,
   RefreshCw, X, Plus, Check, CheckCircleIcon, ClipboardList, Menu, Scissors,
@@ -33,7 +33,7 @@ const ICONS = {
   builder: FileText,
   preview: Eye,
   key: Key,
-  ai: Sparkles,
+  ai: DocumentTextIcon,
   back: ArrowLeft,
   undo: Undo2,
   redo: Redo2,
@@ -52,7 +52,7 @@ const ICONS = {
   warn: AlertTriangle,
   info: Info,
   help: CircleHelp,
-  generate: Sparkles,
+  generate: DocumentTextIcon,
   scratch: PencilLine,
   layoutRows: Menu,
   layoutColumns: Layout,
@@ -117,7 +117,7 @@ const ICONS = {
   fullscreen: Maximize2,
   exitFullscreen: Minimize2,
   replace: RefreshCw,
-  enhance: Sparkles,
+  enhance: ImageIcon,
   bloom: Lightbulb,
   difficulty: Scale,
   target: Target,

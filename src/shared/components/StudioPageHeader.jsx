@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 import Icon from './Icon'
-import { ChevronLeft, Sparkles } from './icons'
+import { ChevronLeft } from './icons'
 import './studioPageHeader.css'
 
 /**
@@ -47,7 +47,6 @@ export default function StudioPageHeader({
         <div className="studio-page-header__body">
           {eyebrow && (
             <span className="studio-page-header__eyebrow">
-              <Icon as={Sparkles} size="xs" />
               {eyebrow}
             </span>
           )}

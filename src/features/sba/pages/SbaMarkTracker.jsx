@@ -23,6 +23,7 @@ import { downloadSbaTrackerXlsx } from '../../../engines/export-engine/sbaTracke
 import { buildDownloadName } from '../../../utils/downloadFilename'
 import { isFreePlanTeacher, saveSbaMarkSheetGeneration } from '../../../utils/teacherLibraryService'
 import { useLibraryAutoSave } from '../../../hooks/useLibraryAutoSave'
+import { Calculator } from 'lucide-react'
 import StudioPageHeader from '../../../shared/components/StudioPageHeader'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import ConfirmDialog from '../../../shared/components/ConfirmDialog'
@@ -438,7 +439,7 @@ export default function SbaMarkTracker() {
           subtitle={isCbc
             ? "Enter each pupil's task marks against the official ECZ 2026 schedule. Totals are worked out for you, and the combined Grade 4 + 5 SBA share is below."
             : "Enter each pupil's task marks against the official ECZ blueprint. The converted SBA mark is calculated for you, ready for the OMES portal."}
-          emoji="🧮"
+          icon={Calculator}
         />
 
         <SbaCurriculumSwitch curriculum={curriculum} onChange={(next) => { if (next !== curriculum) changeTo({ curriculum: next }) }} autoOld={autoOld} disabled={saving} />

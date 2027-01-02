@@ -608,7 +608,7 @@ export default function SyllabiLibrary() {
             className={`ss-era-btn ${era === 'current' ? 'is-active' : ''}`}
             onClick={() => switchEra('current')}
           >
-            ✦ Current Curriculum
+            Current Curriculum
           </button>
           <button
             type="button"
@@ -774,7 +774,7 @@ function Sidebar({ data, grouped, currentSubject, onSelectSubject, era, onSwitch
           className={`ss-panel-era-btn${era === 'current' ? ' is-active' : ''}`}
           onClick={() => onSwitchEra('current')}
         >
-          ✦ Current
+          Current
         </button>
         <button
           type="button"
@@ -830,7 +830,7 @@ function HomeView({ stats, grouped, onSelectSubject, myPlaces, onOpenPlace, era 
       <section className="ss-hero" aria-label="Studio overview">
         <div className="ss-hero-text">
           <div className="ss-hero-label">
-            {isLegacy ? '📜 2013 CURRICULUM' : '✦ SYLLABI STUDIO'}
+            {isLegacy ? '📜 2013 CURRICULUM' : 'SYLLABI STUDIO'}
           </div>
           {isLegacy ? (
             <>

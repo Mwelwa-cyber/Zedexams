@@ -106,7 +106,7 @@ export default function PaperPlanPanel({
         <div className="sv-cpm-actions">
           <button type="button" className="sv-btn sv-btn-primary"
             onClick={onGenerate} disabled={generating}>
-            {generating ? '✦ Writing the paper…' : '✦ Write the paper anyway'}
+            {generating ? 'Writing the paper…' : 'Write the paper anyway'}
           </button>
           <button type="button" className="sv-btn" onClick={onBack} disabled={generating}>
             ← Change settings
@@ -266,7 +266,7 @@ export default function PaperPlanPanel({
       <div className="sv-cpm-actions">
         <button type="button" className="sv-btn sv-btn-primary"
           onClick={onGenerate} disabled={generating || replanning}>
-          {generating ? '✦ Writing the paper… (about a minute)' : '✦ Write this paper'}
+          {generating ? 'Writing the paper… (about a minute)' : 'Write this paper'}
         </button>
         <button type="button" className="sv-btn" onClick={onBack} disabled={generating}>
           ← Change settings

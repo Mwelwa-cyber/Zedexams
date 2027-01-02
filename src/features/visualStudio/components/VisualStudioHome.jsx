@@ -2,12 +2,12 @@
    the grid collapses to one column under .vs-cards' media query. */
 
 import {
-  IconSparkles, IconTemplate, IconBank, IconBlank, IconSaved,
+  IconImage, IconTemplate, IconBank, IconBlank, IconSaved,
 } from './VsIcons'
 
 const CARDS = [
   {
-    id: 'generate', cls: 'vs-card--ai', Icon: IconSparkles,
+    id: 'generate', cls: 'vs-card--ai', Icon: IconImage,
     title: 'Generate with AI',
     text: 'Describe a diagram; get a clean, printable picture you can label.',
   },

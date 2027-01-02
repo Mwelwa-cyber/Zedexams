@@ -21,13 +21,13 @@ import {
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import Button from '../../../shared/components/Button'
 import Icon from '../../../shared/components/Icon'
-import { ArrowLeft, CheckCircleIcon, Lock, Sparkles, ShieldCheck } from '../../../shared/components/icons'
+import { ArrowLeft, CheckCircleIcon, Lock, Sparkles, ShieldCheck, TrendingUp } from '../../../shared/components/icons'
 
 const STATUS_META = {
-  [SUB_STATUS.PRO]:     { label: 'Pro',     tone: 'bg-green-100 text-green-700',  emoji: '⭐' },
+  [SUB_STATUS.PRO]:     { label: 'Pro',     tone: 'bg-green-100 text-green-700',  emoji: '⭐', teacherEmoji: '🎓' },
   [SUB_STATUS.TRIAL]:   { label: 'Trial',   tone: 'bg-blue-100 text-blue-700',    emoji: '🎁' },
   [SUB_STATUS.EXPIRED]: { label: 'Expired', tone: 'bg-red-100 text-red-700',      emoji: '⏳' },
-  [SUB_STATUS.FREE]:    { label: 'Free',    tone: 'bg-amber-100 text-amber-800',  emoji: '✨' },
+  [SUB_STATUS.FREE]:    { label: 'Free',    tone: 'bg-amber-100 text-amber-800',  emoji: '✨', teacherEmoji: '📄' },
 }
 
 function formatDate(value) {
@@ -141,7 +141,7 @@ export default function MySubscriptionPage({ inShell = false }) {
   const endedTeacher = audience === 'teacher' && status === SUB_STATUS.EXPIRED
   const displayLabel = endedTeacher ? 'Free' : planLabel || meta.label
   const badgeLabel = endedTeacher ? `${endedPlanName(userProfile)} ended` : displayLabel
-  const displayEmoji = isPro && planType === 'max' ? '🦅' : meta.emoji
+  const displayEmoji = isPro && planType === 'max' ? '🦅' : (audience === 'teacher' && meta.teacherEmoji) || meta.emoji
   const expiryLabel = formatDate(expiry)
   const portal = upgradePortal(audience)
   const chosenPlanId = portal.planIds?.includes(routeState?.planId) ? routeState.planId : null
@@ -300,7 +300,7 @@ export default function MySubscriptionPage({ inShell = false }) {
         {/* Benefits */}
         <section className="zx-card rounded-3xl border theme-border theme-card p-5 shadow-sm">
           <h2 className="flex items-center gap-1.5 text-base font-black theme-text">
-            <Icon as={Sparkles} size="sm" strokeWidth={2.1} className="theme-accent-text" />
+            <Icon as={isTeacherView ? CheckCircleIcon : Sparkles} size="sm" strokeWidth={2.1} className="theme-accent-text" />
             {hasAccess
               ? "What's included in your plan"
               : audience === 'teacher'
@@ -336,7 +336,7 @@ export default function MySubscriptionPage({ inShell = false }) {
                 </p>
               </div>
               <div className="flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-2xl bg-blue-500 text-white">
-                <Icon as={Sparkles} size="lg" strokeWidth={2.1} />
+                <Icon as={TrendingUp} size="lg" strokeWidth={2.1} />
               </div>
             </div>
             <ul className="mt-3 space-y-2">

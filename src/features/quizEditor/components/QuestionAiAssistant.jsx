@@ -1,9 +1,9 @@
 /**
- * QuestionAiAssistant — the "✨ AI" button mounted on every question card in
+ * QuestionAiAssistant — the "AI" button mounted on every question card in
  * the quiz editor.
  *
  * Flow:
- *   1. Teacher clicks ✨ AI → a small menu of actions appears
+ *   1. Teacher clicks AI → a small menu of actions appears
  *      (Simplify / Make easier / Make harder / Rephrase / Suggest answer /
  *       Write explanation). The action list is tailored to the question type.
  *   2. Picking an action sends the question (as plain text) + its options +
@@ -30,6 +30,7 @@ import { getRichPlainText } from '../../../editor/RichContent.jsx'
 import { importMarkupToRichHtml, importMarkupToOptionHtml } from '../../../shared/utils/importRichText.js'
 import { aiEditQuizQuestion } from '../../../utils/aiAssistant'
 import { serverMessage } from '../../../shared/utils/serverMessage.js'
+import { PencilLine } from '../../../shared/components/icons'
 
 // action key → { label, hint, supports(type) }. `supports` hides actions that
 // can't apply to a question type (e.g. "Suggest answer" needs option choices).
@@ -163,7 +164,7 @@ export default function QuestionAiAssistant({ question, subject, grade, passageI
         title="Improve this question with AI"
         className="inline-flex items-center gap-1 rounded-lg border theme-border px-2 py-1 text-xs font-bold theme-text hover:theme-bg-subtle disabled:opacity-60"
       >
-        <span aria-hidden="true">✨</span>
+        <PencilLine size={13} aria-hidden="true" />
         <span>{busy ? 'Thinking…' : 'AI'}</span>
       </button>
 
@@ -231,7 +232,7 @@ function AiEditPreview({ action, raw, question, onCancel, onApply }) {
     >
       <div className="theme-card theme-text w-full max-w-lg space-y-4 rounded-2xl border-2 theme-border p-5 shadow-xl">
         <div className="flex items-center justify-between">
-          <h3 className="text-base font-black">✨ {ACTION_TITLE[action] || 'AI suggestion'}</h3>
+          <h3 className="text-base font-black">{ACTION_TITLE[action] || 'AI suggestion'}</h3>
           <button type="button" onClick={onCancel} className="theme-text-muted text-sm font-bold hover:opacity-70">✕</button>
         </div>
 

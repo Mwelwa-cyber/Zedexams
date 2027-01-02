@@ -1368,7 +1368,7 @@ export default function CreatePaperModal({
 
             <button type="button" className="sv-btn sv-btn-primary sv-btn-full"
               onClick={() => onPlan()} disabled={status === 'planning'}>
-              {status === 'planning' ? 'Working out the plan…' : '✦ Plan the paper'}
+              {status === 'planning' ? 'Working out the plan…' : 'Plan the paper'}
             </button>
             <p className="sv-cpm-hint" style={{ textAlign: 'center', margin: 0 }}>
               You’ll see what the paper will cover before it’s written.

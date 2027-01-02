@@ -39,7 +39,7 @@ export function placesOf(part) {
   const names = new Set()
   return [...found].map(([at, says]) => {
     const [kind, label, items, called] = part.places[at]
-    const name = (called ?? (label || (kind !== 'at' && items?.join(', ')) || '')).replace(/^[✦+]\s*|\s*[*→]$/g, '')
+    const name = (called ?? (label || (kind !== 'at' && items?.join(', ')) || '')).replace(/^\+\s*|\s*[*→]$/g, '')
     return [at, name, says]
   }).filter(([, name]) => name && !names.has(name) && names.add(name))
 }

@@ -308,7 +308,7 @@ export default function DiagramScanner({
                     color: TEAL, background: '#e7f3f5', borderRadius: 999, padding: '4px 10px',
                   }}
                 >
-                  ✦ Cleaning…
+                  Cleaning…
                 </span>
               )}
             </div>

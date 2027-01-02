@@ -52,7 +52,7 @@ import {
   Search,
   Settings,
   ShieldCheck,
-  Sparkles,
+  Calculator, Lightbulb,
   TrendingUp,
   Undo2,
   Upload,
@@ -481,7 +481,7 @@ function StatStrip({ vitals, loading, androidBuild }) {
     { label: 'Users', value: fmtNum(vitals.users), icon: Users, tint: '#eff6ff', color: '#2563eb', to: '/admin/users' },
     { label: 'Learners', value: fmtNum(vitals.learners), icon: Users, tint: '#fcf7f3', color: '#c5613f', to: '/admin/learners' },
     { label: 'Teachers', value: fmtNum(vitals.teachers), icon: Users, tint: '#ecfdf5', color: '#059669', to: '/admin/teachers' },
-    { label: 'AI spend today', value: fmtUsd(vitals.aiTodayUsd), icon: Sparkles, tint: '#f5f3ff', color: '#7c3aed', to: '/admin/ai-costs' },
+    { label: 'AI spend today', value: fmtUsd(vitals.aiTodayUsd), icon: Calculator, tint: '#f5f3ff', color: '#7c3aed', to: '/admin/ai-costs' },
     { label: 'AI spend, 30 days', value: fmtUsd(vitals.aiMonthUsd), icon: TrendingUp, tint: '#f5f3ff', color: '#7c3aed', to: '/admin/ai-costs' },
     { label: 'Pending payments', value: fmtNum(vitals.pendingPayments), icon: CreditCard, tint: '#fefce8', color: '#ca8a04', to: '/admin/payments' },
     { label: 'Android version', value: androidBuild ? `v${androidBuild}` : '—', icon: ComputerDesktop, tint: '#f0fdf4', color: '#16a34a', to: '/admin/settings?section=android' },
@@ -652,7 +652,7 @@ function InsightsCard({ insights, onSelect, compact = false }) {
     <section className="theme-card rounded-2xl border theme-border p-4 shadow-elev-sm">
       <div className="mb-3 flex items-center justify-between">
         <h3 className="inline-flex items-center gap-2 text-sm font-black theme-text">
-          <Icon as={Sparkles} size="sm" className="theme-accent-text" />
+          <Icon as={Lightbulb} size="sm" className="theme-accent-text" />
           Insights & alerts
         </h3>
       </div>

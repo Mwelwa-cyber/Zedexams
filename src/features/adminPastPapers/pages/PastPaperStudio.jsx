@@ -2252,7 +2252,7 @@ function QuizStep({
             disabled={importing || !hasAssets}
             className="theme-card border-2 theme-border rounded-full px-4 py-2 text-sm font-black theme-text hover:theme-bg-subtle disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            {importing ? 'Reading every page…' : '✨ Import with AI'}
+            {importing ? 'Reading every page…' : 'Import with AI'}
           </button>
           {/* For picture papers (Special Papers): the learner ticks circles on
               the page as printed, so no option picture is ever re-drawn. */}

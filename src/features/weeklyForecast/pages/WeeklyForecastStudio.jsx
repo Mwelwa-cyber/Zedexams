@@ -69,6 +69,7 @@ import { useLibraryDocSave } from '../../../hooks/useLibraryDocSave'
 import { useGenerationInUrl } from '../../../hooks/useGenerationInUrl'
 import WeeklyForecastView from '../components/WeeklyForecastView'
 import { normalizeCurriculum, schemeCurriculum, curriculumLabel } from '../../../shared/utils/schemeFormat'
+import { ClipboardList } from 'lucide-react'
 import StudioPageHeader from '../../../shared/components/StudioPageHeader'
 import StudioCurriculumSelector from '../../../shared/components/StudioCurriculumSelector'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
@@ -925,7 +926,7 @@ export default function WeeklyForecastStudio() {
           eyebrow="Weekly Forecast"
           title="This week's plan, day by day"
           subtitle="Pull the week from your scheme of work, the syllabus or your timetable — then fine-tune each day and print the official forecast."
-          emoji="📅"
+          icon={ClipboardList}
         />
 
         {restoring && (
@@ -1486,7 +1487,7 @@ function ResourceAssistant({ grade, subject, topic, subtopic, competence, existi
         className="text-[11px] font-bold rounded-full px-2.5 py-1 border theme-border bg-white hover:theme-text disabled:opacity-50"
         style={{ color: 'var(--zt-text)' }}
       >
-        {status === 'loading' ? '✨ Thinking…' : status === 'done' ? '✨ Suggest more' : '✨ Suggest resources'}
+        {status === 'loading' ? 'Thinking…' : status === 'done' ? 'Suggest more' : 'Suggest resources'}
       </button>
       {status === 'error' && (
         <p className="text-[11px] mt-1" style={{ color: 'var(--warning-fg)' }}>No suggestions right now — type your own resources above.</p>

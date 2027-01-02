@@ -16,7 +16,7 @@ import {
   ScrollText,
   Send,
   ShieldCheck,
-  Sparkles,
+  Globe,
 } from 'lucide-react'
 import { useAuth } from '../../../contexts/AuthContext'
 import { usePlatformSettings } from '../../../contexts/PlatformSettingsContext'
@@ -261,7 +261,7 @@ export default function HelpSupportPage() {
             <section className="tdv2-card" aria-labelledby="tdv2-help-links-h">
               <div className="tdv2-card-head">
                 <h2 className="tdv2-eyebrow" id="tdv2-help-links-h">
-                  <Sparkles size={17} strokeWidth={2} aria-hidden="true" />
+                  <Globe size={17} strokeWidth={2} aria-hidden="true" />
                   More from ZedExams
                 </h2>
               </div>

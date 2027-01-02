@@ -13,6 +13,7 @@
 
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
+import { ClipboardCheck } from 'lucide-react'
 import StudioPageHeader from '../../../shared/components/StudioPageHeader'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import { SBA_WORKFLOW_STEPS } from '../components/SbaWorkflowNote'
@@ -47,7 +48,7 @@ export default function SbaHub() {
         eyebrow="Primary and secondary"
         title="SBA Studio"
         subtitle="ECZ School Based Assessment — choose your level, then create tasks and (for primary) record marks and track coverage."
-        emoji="🎓"
+        icon={ClipboardCheck}
       />
 
       <div role="tablist" aria-label="School level" className="flex flex-wrap gap-2 mb-5">

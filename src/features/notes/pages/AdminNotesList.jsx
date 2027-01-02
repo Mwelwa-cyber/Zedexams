@@ -6,7 +6,7 @@
 
 import { useMemo, useState } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
-import { FileText, Plus, Sparkles, Upload } from '../../../shared/components/icons'
+import { FileText, Plus, ImageIcon, Upload } from '../../../shared/components/icons'
 import { useAuth } from '../../../contexts/AuthContext'
 import { useAdminNotes } from '../hooks/useAdminNotes'
 import { notesWithDrafts } from '../lib/noteDraftCore'
@@ -79,7 +79,7 @@ export function AdminNotesList() {
               buttonClassName="min-h-[44px] inline-flex items-center gap-2 px-4 rounded-xl text-sm font-medium border border-neutral-300 bg-white text-neutral-800"
               items={[
                 { label: 'Bring in a document', hint: 'Turn a Word or text file into a note', icon: Upload, onSelect: () => navigate('/admin/lessons/import') },
-                { label: 'Make picture slides with AI', hint: 'A short illustrated note', icon: Sparkles, onSelect: () => navigate('/admin/lessons/visual/new') },
+                { label: 'Make picture slides with AI', hint: 'A short illustrated note', icon: ImageIcon, onSelect: () => navigate('/admin/lessons/visual/new') },
                 { label: 'Bring in the built-in notes', hint: 'It also happens by itself', icon: FileText, onSelect: () => setImporting(true) },
               ]}
             />

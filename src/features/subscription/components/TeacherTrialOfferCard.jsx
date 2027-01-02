@@ -15,7 +15,7 @@ import { TOOL_TO_FEATURE, useTeacherUsage } from '../../../hooks/useTeacherUsage
 import { activateExistingTeacherTrialOffer } from '../services/existingTeacherTrialOfferService'
 import { capture } from '../../../utils/analytics'
 import Icon from '../../../shared/components/Icon'
-import { Sparkles, ArrowRight, CheckCircleIcon, Clock, RotateCw, X } from '../../../shared/components/icons'
+import { Award, ArrowRight, CheckCircleIcon, Clock, RotateCw, X } from '../../../shared/components/icons'
 import './teacherTrialOfferCard.css'
 
 // Session-scoped, exactly like UsageReminderBanner/RenewalBanner's own
@@ -182,7 +182,7 @@ export default function TeacherTrialOfferCard({ dismissible = true, hideActive =
           className={`teacher-trial-card flex items-center gap-3 rounded-2xl border border-line bg-accent-tint px-3.5 py-2.5 ${className}`}
         >
           <span className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-xl bg-accent text-on-accent">
-            <Icon as={Sparkles} size="sm" strokeWidth={2.1} />
+            <Icon as={Award} size="sm" strokeWidth={2.1} />
           </span>
           <span className="min-w-0 flex-1">
             <span className="block text-[11px] font-black uppercase tracking-widest text-accent-text">{cardName}</span>
@@ -223,7 +223,7 @@ export default function TeacherTrialOfferCard({ dismissible = true, hideActive =
             </p>
           </div>
           <div className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-2xl bg-accent text-on-accent">
-            <Icon as={Sparkles} size="md" strokeWidth={2.1} />
+            <Icon as={Award} size="md" strokeWidth={2.1} />
           </div>
         </div>
 
@@ -258,7 +258,7 @@ export default function TeacherTrialOfferCard({ dismissible = true, hideActive =
       >
         <div className="flex items-center gap-3">
           <div className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-2xl bg-accent text-on-accent">
-            <Icon as={Sparkles} size="md" strokeWidth={2.1} />
+            <Icon as={Award} size="md" strokeWidth={2.1} />
           </div>
           <h2 className="text-lg font-black text-slate-900">Start your {STARTER_NAME}?</h2>
         </div>
@@ -328,7 +328,7 @@ export default function TeacherTrialOfferCard({ dismissible = true, hideActive =
 
       <div className="flex items-start gap-3 pr-8">
         <div className="flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-2xl bg-accent text-on-accent">
-          <Icon as={Sparkles} size="md" strokeWidth={2.1} />
+          <Icon as={Award} size="md" strokeWidth={2.1} />
         </div>
         <div className="min-w-0">
           <p className="text-xs font-black uppercase tracking-widest text-accent-text">{STARTER_NAME}</p>

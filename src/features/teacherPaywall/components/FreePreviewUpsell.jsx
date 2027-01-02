@@ -23,7 +23,7 @@ export default function FreePreviewUpsell({ context, title, text }) {
   return (
     <div className="teacher-preview-upsell" role="note" aria-label="Upgrade information">
       <p className="teacher-preview-upsell__title">
-        <span aria-hidden="true">✨</span> {title}
+        {title}
       </p>
       <p className="teacher-preview-upsell__text">{text}</p>
       <div className="teacher-preview-upsell__actions">

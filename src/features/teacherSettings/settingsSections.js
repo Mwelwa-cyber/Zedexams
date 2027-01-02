@@ -16,7 +16,7 @@ import {
   GraduationCap,
   Clock,
   Bot,
-  Sparkles,
+  BookMarked,
   SlidersHorizontal,
   Bell,
   Palette,
@@ -117,7 +117,7 @@ export const SETTINGS_SECTIONS = [
         path: 'memory',
         title: 'AI Memory',
         desc: 'What your assistant remembers, and your usage',
-        icon: Sparkles,
+        icon: BookMarked,
         tone: 'purple',
       },
       {

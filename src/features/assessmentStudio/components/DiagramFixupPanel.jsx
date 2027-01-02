@@ -171,7 +171,7 @@ export default function DiagramFixupPanel({ sections, subject, questionNumbers, 
                 background: 'var(--zt-accent)', color: 'var(--zt-on-accent)', border: 'none', cursor: 'pointer',
                 opacity: batchRunning ? 0.6 : 1,
               }}>
-              {batchRunning ? '✦ Generating…' : `✨ Generate all ${entries.length} with AI`}
+              {batchRunning ? 'Generating…' : `Generate all ${entries.length} with AI`}
             </button>
           </div>
         )}
@@ -237,7 +237,7 @@ export default function DiagramFixupPanel({ sections, subject, questionNumbers, 
                       border: '1.5px solid var(--zt-accent)', background: '#e7f3f5', color: '#0e2a32',
                       cursor: 'pointer', opacity: busy ? 0.6 : 1,
                     }}>
-                    {busy ? '✦ Generating…' : '✨ Generate it'}
+                    {busy ? 'Generating…' : 'Generate it'}
                   </button>
                   {errors[key] && (
                     <span style={{ fontSize: 12, color: '#991b1b' }}>⚠️ {errors[key]}</span>

@@ -3,7 +3,7 @@ import { isEmptyQuiz, gradeMismatch, classificationTitle } from '../lib/quizHeal
 import { useState, useEffect, useMemo, useRef, useCallback } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import {
-  Search, Plus, Download, X, ChevronRight, ChevronDown, Sparkles,
+  Search, Plus, Download, X, ChevronRight, ChevronDown,
   FileText, BookOpen, ListChecks, Check, FolderOpen,
   Eye, PencilLine, Clock, AlertTriangle,
   EyeOff, Layers, Trash2, SlidersHorizontal,
@@ -456,7 +456,7 @@ function Row({ tab, item, selected, onSelect, menuOpen, onMenu, actions, busy })
               {tab === 'pastpapers' && (
                 <>
                   {item.pdfPath && (
-                    <MenuItem icon={Sparkles} onClick={() => { onMenu(null); actions.convert(item) }}>
+                    <MenuItem icon={ListChecks} onClick={() => { onMenu(null); actions.convert(item) }}>
                       {busy === item.id ? 'Converting…' : 'Convert to quiz'}
                     </MenuItem>
                   )}
@@ -1053,7 +1053,7 @@ export default function ManageContent() {
           <p className="text-sm text-[#4A5A6E] mt-1.5 font-semibold">Manage quizzes, lessons, past papers, and published learning content.</p>
         </div>
         <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:justify-end">
-          <Button as={Link} to="/admin/quizzes/new?mode=ai" variant="primary" size="md" className="w-full sm:w-auto" leadingIcon={<Icon as={Sparkles} size="sm" />}>AI Quiz</Button>
+          <Button as={Link} to="/admin/quizzes/new?mode=ai" variant="primary" size="md" className="w-full sm:w-auto" leadingIcon={<Icon as={ListChecks} size="sm" />}>AI Quiz</Button>
           <Button as={Link} to="/admin/quizzes/new?mode=import" variant="secondary" size="md" className="w-full sm:w-auto" leadingIcon={<Icon as={Download} size="sm" />}>Import Word/PDF</Button>
           <Button as={Link} to="/admin/quizzes/new" variant="secondary" size="md" className="w-full sm:w-auto" leadingIcon={<Icon as={Plus} size="sm" />}>Manual Quiz</Button>
           <Button as={Link} to="/admin/lessons/new" variant="secondary" size="md" className="w-full sm:w-auto" leadingIcon={<Icon as={BookOpen} size="sm" />}>Lesson</Button>
@@ -1278,7 +1278,7 @@ export default function ManageContent() {
           </p>
           {tab === 'quizzes' && quizzes.length === 0 && (
             <div className="mt-3 flex flex-wrap justify-center gap-2">
-              <Button as={Link} to="/admin/quizzes/new?mode=ai" variant="primary" size="sm" leadingIcon={<Icon as={Sparkles} size="sm" />}>AI Quiz</Button>
+              <Button as={Link} to="/admin/quizzes/new?mode=ai" variant="primary" size="sm" leadingIcon={<Icon as={ListChecks} size="sm" />}>AI Quiz</Button>
               <Button as={Link} to="/admin/quizzes/new?mode=import" variant="secondary" size="sm" leadingIcon={<Icon as={Download} size="sm" />}>Import</Button>
               <Button as={Link} to="/admin/quizzes/new" variant="secondary" size="sm" leadingIcon={<Icon as={Plus} size="sm" />}>Manual</Button>
             </div>

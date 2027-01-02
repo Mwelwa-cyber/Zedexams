@@ -65,7 +65,6 @@ import {
   PencilLine,
   Play,
   Search,
-  Sparkles,
   Target,
 } from '../../../shared/components/icons'
 // Premium hero illustration — 3D study-desk scene that matches the brand teal,
@@ -85,7 +84,7 @@ const TOOL_META = {
   // 'quiz' stays for generations saved before the studio was retired (#909).
   quiz: { icon: ClipboardList, accent: '#cfe9f5', label: 'Quiz' },
   // 'full_lesson' stays for lessons saved before the studio was retired.
-  full_lesson: { icon: Sparkles, accent: '#cfe9f5', label: 'Full Lesson' },
+  full_lesson: { icon: BookOpen, accent: '#cfe9f5', label: 'Full Lesson' },
   exam_paper: { icon: GraduationCap, accent: '#dbdcf7', label: 'Exam Paper' },
   sba_task: { icon: GraduationCap, accent: '#d8e6f0', label: 'SBA Task' },
   sba_mark_sheet: { icon: Calculator, accent: '#dcefe2', label: 'SBA Mark Sheet' },

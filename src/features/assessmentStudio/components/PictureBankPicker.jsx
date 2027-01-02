@@ -3,7 +3,7 @@
 //
 //   📚 Picture bank — search the admin-curated library by name/keyword,
 //      optionally narrowed by subject; click a tile to attach.
-//   ✨ Generate with AI — describe the picture, pick a style (line art /
+//   Generate with AI — describe the picture, pick a style (line art /
 //      colour illustration / photoreal), generate, attach. Uses the same
 //      generateDiagram callable as the rest of the studio.
 //
@@ -155,7 +155,7 @@ export default function PictureBankPicker({ subject = '', onSelect, onClose }) {
 
         <div style={{ display: 'flex', borderBottom: '1px solid #eee', marginBottom: 12 }}>
           {tabBtn('bank', '📚 Picture bank')}
-          {tabBtn('ai', '✨ Generate with AI')}
+          {tabBtn('ai', '🖼️ Generate with AI')}
         </div>
 
         {tab === 'bank' && (
@@ -186,7 +186,7 @@ export default function PictureBankPicker({ subject = '', onSelect, onClose }) {
               {bankError ? (
                 <p className="text-sm" style={{ color: '#991b1b' }}>
                   ⚠️ Couldn't load the picture bank ({bankError}). Check your
-                  connection and try again — or use ✨ Generate with AI.
+                  connection and try again — or use Generate with AI.
                 </p>
               ) : results === null || (isSearching && results.length === 0) ? (
                 <p className="text-sm" style={{ color: 'var(--zt-text-muted)' }}>Searching…</p>
@@ -217,7 +217,7 @@ export default function PictureBankPicker({ subject = '', onSelect, onClose }) {
                     style={{ border: '1.5px solid var(--zt-accent)', color: '#0e2a32', background: '#e7f3f5', cursor: 'pointer' }}
                     onClick={() => { setTab('ai'); if (term) setPrompt(term) }}
                   >
-                    ✨ Generate this picture with AI instead
+                    Generate this picture with AI instead
                   </button>
                 </div>
               ) : (
@@ -332,7 +332,7 @@ export default function PictureBankPicker({ subject = '', onSelect, onClose }) {
                 onClick={runAiGenerate}
                 disabled={aiBusy || !prompt.trim()}
               >
-                {aiBusy ? '✦ Generating… (about 20 seconds)' : '✦ Generate picture'}
+                {aiBusy ? 'Generating… (about 20 seconds)' : 'Generate picture'}
               </button>
             )}
           </div>

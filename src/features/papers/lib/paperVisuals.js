@@ -12,7 +12,7 @@ import {
   Calculator,
   Globe,
   ComputerDesktop,
-  Sparkles,
+  Home,
   FileText,
   PuzzlePieceIcon,
 } from '../../../shared/components/icons'
@@ -23,7 +23,7 @@ export const SUBJECT_VISUALS = {
   mathematics:                   { Icon: Calculator,      tile: 'bg-blue-100 text-blue-700' },
   'social-studies':              { Icon: Globe,           tile: 'bg-emerald-100 text-emerald-700' },
   'creative-technology-studies': { Icon: ComputerDesktop, tile: 'bg-violet-100 text-violet-700' },
-  'home-economics':              { Icon: Sparkles,        tile: 'bg-rose-100 text-rose-700' },
+  'home-economics':              { Icon: Home,            tile: 'bg-rose-100 text-rose-700' },
   'special-paper-1':             { Icon: FileText,        tile: 'bg-indigo-100 text-indigo-700' },
   'special-paper-2':             { Icon: PuzzlePieceIcon, tile: 'bg-purple-100 text-purple-700' },
 }

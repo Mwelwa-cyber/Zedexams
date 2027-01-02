@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Check, Loader2, Sparkles, X } from '../../../shared/components/icons'
+import { Check, Loader2, FileText, X } from '../../../shared/components/icons'
 import { useAuth } from '../../../contexts/AuthContext'
 import { capture } from '../../../utils/analytics'
 import { friendlyMessage } from '../../../utils/friendlyErrors'
@@ -176,7 +176,7 @@ export default function TopUpModal({ onClose, feature }) {
             <Icon as={X} size="md" />
           </button>
           <div className="mx-auto mb-2 flex h-12 w-12 items-center justify-center rounded-2xl bg-white/20 text-white">
-            <Icon as={Sparkles} size="lg" strokeWidth={2.1} />
+            <Icon as={FileText} size="lg" strokeWidth={2.1} />
           </div>
           <h2 className="text-2xl font-black text-white">One extra document</h2>
           <p className="text-white/90 text-sm mt-1">

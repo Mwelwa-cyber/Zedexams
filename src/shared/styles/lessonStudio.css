@@ -483,8 +483,8 @@
   position: sticky;
   bottom: 0;
   z-index: 30;
-  border-top: 2px solid #0f1b2d;
-  background: rgba(245, 239, 225, 0.96);
+  border-top: 1px solid var(--zt-line, #cbd2dd);
+  background: rgba(255, 255, 255, 0.96);
   backdrop-filter: blur(6px);
   padding: 10px 16px;
   padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px));

@@ -12,7 +12,7 @@ import {
   FileText,
   House,
   Layers,
-  Sparkles,
+  NotebookPen,
 } from 'lucide-react'
 import app, { db } from '../../../firebase/config'
 import { useAuth } from '../../../contexts/AuthContext'
@@ -2396,7 +2396,7 @@ export default function LessonPlanStudio() {
             eyebrow="Planning"
             title="Lesson Plan Studio"
             description="Three short steps to a lesson plan you can print."
-            icon={Sparkles}
+            icon={NotebookPen}
             backTo="/teacher/lesson-plans"
             backLabel="Back to Lesson Plans"
             // The form's draft. A plan on screen says its own state beside Save.

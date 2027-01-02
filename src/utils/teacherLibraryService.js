@@ -787,12 +787,12 @@ export const TOOL_META = {
   // "Generate similar" is hidden) to render lessons saved before removal.
   full_lesson: {
     label: 'Full Lesson',
-    icon: '✨',
+    icon: '📖',
     colour: 'cyan',
   },
   lesson_plan: {
     label: 'Lesson Plan',
-    icon: '✨',
+    icon: '📒',
     route: '/teacher/lesson-plans/new',
     colour: 'emerald',
   },

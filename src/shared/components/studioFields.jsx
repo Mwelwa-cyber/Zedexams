@@ -10,7 +10,7 @@
 
 import { useEffect, useId, useState } from 'react'
 import Icon from './Icon'
-import { ChevronDown, SlidersHorizontal, Sparkles } from './icons'
+import { ChevronDown, SlidersHorizontal, PencilLine } from './icons'
 
 export function FieldLabel({ children }) {
   return <label className="studio-label">{children}</label>
@@ -164,7 +164,7 @@ export function AdvancedOptions({ label = 'Advanced options', hint, defaultOpen 
 }
 
 // The one submit button every generator shares: spinner while generating,
-// sparkles otherwise. Keeps the disabled/label wiring in one place. `disabled`
+// a pencil otherwise. Keeps the disabled/label wiring in one place. `disabled`
 // lets a studio add its own readiness condition on top of `generating`.
 export function GenerateButton({ generating, disabled = false, generatingLabel = 'Generating…', children }) {
   return (
@@ -176,7 +176,7 @@ export function GenerateButton({ generating, disabled = false, generatingLabel =
         </>
       ) : (
         <>
-          <Icon as={Sparkles} size="sm" />
+          <Icon as={PencilLine} size="sm" />
           {children}
         </>
       )}

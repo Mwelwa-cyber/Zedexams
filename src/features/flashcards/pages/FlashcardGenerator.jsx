@@ -10,6 +10,7 @@ import { downloadFlashcardsDocx } from '../../../engines/export-engine/flashcard
 import { downloadFlashcardsPdf } from '../../../engines/export-engine/flashcardsToPdf'
 import { buildDownloadName } from '../../../utils/downloadFilename'
 import { useFormDefaultsFromUrl } from '../../../utils/useFormDefaultsFromUrl'
+import { Layers } from 'lucide-react'
 import StudioPageHeader from '../../../shared/components/StudioPageHeader'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import { attachLibraryToGeneration, isFreePlanTeacher } from '../../../utils/teacherLibraryService'
@@ -319,7 +320,7 @@ export default function FlashcardGenerator() {
           eyebrow="Flashcards"
           title="Revision cards"
           subtitle="Study on screen or print cut-outs for your class — Zambian CBC vocab, definitions, formulas."
-          emoji="🎴"
+          icon={Layers}
         />
 
         <StudioAssignmentChangeNotice
@@ -475,7 +476,7 @@ export default function FlashcardGenerator() {
 
 function EmptyState() {
   return (
-    <StudioEmptyState emoji="🎴" tone="#fde9b8" title="Ready for revision cards">
+    <StudioEmptyState icon={Layers} tone="#fde9b8" title="Ready for revision cards">
       Pick a topic and you'll get a deck of flashcards you can study on-screen
       or print as cut-outs for class.
     </StudioEmptyState>

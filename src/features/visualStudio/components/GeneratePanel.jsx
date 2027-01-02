@@ -15,7 +15,7 @@ import {
 } from '../lib/visualStudioMeta'
 import { composeVisualPrompt, buildVisualTitle } from '../lib/visualPrompt'
 import { saveVisualAsset } from '../services/visualAssetService'
-import { IconSparkles, IconImage } from './VsIcons'
+import { IconImage } from './VsIcons'
 import { serverMessage } from '../../../shared/utils/serverMessage.js'
 
 export default function GeneratePanel({ onEdit, onToast, assessmentMode = false, seed = null }) {
@@ -292,7 +292,7 @@ export default function GeneratePanel({ onEdit, onToast, assessmentMode = false,
           disabled={busy}
           onClick={handleGenerate}
         >
-          {busy ? <span className="vs-spinner" /> : <IconSparkles size={16} />}
+          {busy ? <span className="vs-spinner" /> : <IconImage size={16} />}
           {busy ? (progress || 'Generating…') : `Generate ${clampImageCount(count)} image${clampImageCount(count) === 1 ? '' : 's'}`}
         </button>
 

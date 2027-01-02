@@ -299,14 +299,14 @@ const RESOURCE_MILESTONES = {
   1: { emoji: '🎉', text: 'Your first resource is saved — welcome aboard!' },
   50: { emoji: '👏', text: 'Library milestone — 50 resources created.' },
   100: { emoji: '🏅', text: '100 resources in your library. Incredible.' },
-  250: { emoji: '🌟', text: '250 resources — you are a power planner.' },
+  250: { emoji: '🎯', text: '250 resources — you are a power planner.' },
   500: { emoji: '📚', text: 'Library reached 500 resources!' },
   1000: { emoji: '🚀', text: '1,000 resources created. Legendary.' },
 }
 
 const PLAN_MILESTONES = {
   1: { emoji: '🎉', text: 'First lesson plan created.' },
-  25: { emoji: '⭐', text: '25 lesson plans planned and saved.' },
+  25: { emoji: '👏', text: '25 lesson plans planned and saved.' },
   100: { emoji: '🏆', text: '100 lesson plans completed.' },
 }
 

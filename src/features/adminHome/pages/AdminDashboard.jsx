@@ -144,7 +144,7 @@ const QUICK_ACTIONS = [
   { to: '/admin/lessons/new',             icon: '📖',  label: 'Create note',       sub: 'Write a new note for learners',          tone: 'tone-green'  },
   { to: '/admin/quizzes/new',             icon: '✏️',  label: 'Create Quiz',       sub: 'Build a new quiz or test',               tone: 'tone-blue'   },
   { to: '/admin/quizzes/new?mode=import', icon: '📄',  label: 'Import Quiz',       sub: 'Convert Word/PDF into questions',        tone: 'tone-yellow' },
-  { to: '/admin/quizzes/new?mode=ai',     icon: '✦',   label: 'AI Quiz Generator', sub: 'Draft questions with AI',                tone: 'tone-pink'   },
+  { to: '/admin/quizzes/new?mode=ai',     icon: '📝',  label: 'AI Quiz Generator', sub: 'Draft questions with AI',                tone: 'tone-pink'   },
   { to: '/admin/content',                 icon: '📁',  label: 'Manage Content',    sub: 'Edit or delete existing content',        tone: 'tone-orange' },
   { to: '/admin/learners',                icon: '👥',  label: 'View Learners',     sub: 'Monitor learner activity and progress',  tone: 'tone-purple' },
   { to: '/admin/cbc-kb',                  icon: '📚',  label: 'CBC Knowledge Base',sub: 'Add custom curriculum topics',           tone: 'tone-blue'   },
@@ -230,7 +230,7 @@ export default function AdminDashboard() {
             { icon: '👥', label: 'Learners',     value: stats?.learners, tone: 'orange', linkTo: '/admin/learners'    },
             { icon: '📊', label: 'Results',      value: stats?.results,  tone: 'purple', linkTo: '/admin/results'     },
             { icon: '🔔', label: 'To approve',   value: waiting.badges.content, busy: !waiting.loaded, tone: 'yellow', linkTo: '/admin/approvals' },
-            { icon: '✨', label: 'AI documents', value: aiDocs?.total, sub: toCheck > 0 ? `${toCheck} to check` : null, tone: toCheck > 0 ? 'yellow' : 'pink', linkTo: '/admin/generations' },
+            { icon: '📄', label: 'AI documents', value: aiDocs?.total, sub: toCheck > 0 ? `${toCheck} to check` : null, tone: toCheck > 0 ? 'yellow' : 'pink', linkTo: '/admin/generations' },
           ].map(s => (
             <div key={s.label} className="animate-slide-in-soft">
               <StatCard icon={s.icon} label={s.label} value={s.value?.toLocaleString() ?? '—'} sub={s.sub} tone={s.tone} loading={s.busy ?? loading} linkTo={s.linkTo} />
