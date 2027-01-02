@@ -21,6 +21,7 @@
 import { studioGradeToKbGrade, toKbSubjectKey } from './paperTaxonomy.js'
 import { cleanSubjectName } from './subjectName.js'
 import { mapLegacyTopicValue } from '../../utils/curriculumTopicCell.js'
+import { currentSyllabusLabel } from './renumberedSyllabusLabels.js'
 
 /**
  * Grade lists per curriculum mode. Copied verbatim from
@@ -221,6 +222,8 @@ export function normalizeSelectorSeed(seedLike) {
     if (!subtopic) subtopic = remap.subtopic
   }
   if (!curriculumMode && (gradeLabel || subjectKey || topic)) curriculumMode = 'cbc'
+  topic = currentSyllabusLabel(topic)
+  subtopic = currentSyllabusLabel(subtopic)
   return { curriculumMode, gradeLabel, subjectKey, topic, subtopic }
 }
 

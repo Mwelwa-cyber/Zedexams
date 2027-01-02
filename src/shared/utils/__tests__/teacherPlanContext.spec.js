@@ -70,6 +70,15 @@ describe('matchTopicLabel / matchSubtopicLabel', () => {
     expect(matchSubtopicLabel('proper fractions', topics[0].subtopics)).toBe('Proper Fractions')
     expect(matchSubtopicLabel('nope', topics[0].subtopics)).toBe('')
   })
+  it('finds the same words under another number, only when the number itself misses', () => {
+    const maths = [
+      { label: '10.4 MATRICES', subtopics: ['10.4.1 Transpose of a matrix 10.4.2 Multiplication of matrices'] },
+      { label: '10.5 SIMILARITY AND CONGRUENCY', subtopics: [] },
+    ]
+    expect(matchTopicLabel('10.5 Matrices', maths).label).toBe('10.4 MATRICES')
+    expect(matchSubtopicLabel('10.5.2 Multiplication of matrices', maths[0].subtopics)).toBe(maths[0].subtopics[0])
+    expect(matchSubtopicLabel('10.5.2', maths[0].subtopics)).toBe('')
+  })
 })
 
 describe('pickForecastDay', () => {

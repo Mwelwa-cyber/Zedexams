@@ -3,6 +3,7 @@ import { applyCompetenceChoice } from '../../lib/competenceChoice.js'
 import { BookOpen, Layers, ListChecks } from '../../../../shared/components/icons'
 import { useSubjectTopics } from '../../../../shared/hooks/useSubjectTopics.js'
 import { useSubtopicDetail } from '../../../../shared/hooks/useSubtopicDetail.js'
+import { currentSyllabusLabel } from '../../../../shared/utils/renumberedSyllabusLabels.js'
 
 // Shared Tailwind classes — mirror LessonDetailsForm
 const INPUT_CLS =
@@ -66,6 +67,15 @@ export function TopicSubtopicForm({
   // fetch failure never wipes a valid selection.
   useEffect(() => {
     if (loading || error || topics.length === 0) return
+    // Work saved before the syllabus was renumbered: same topic, new number.
+    const topicNow = currentSyllabusLabel(topicData.topic)
+    const subtopicNow = currentSyllabusLabel(topicData.subtopic)
+    const moved = topicNow !== topicData.topic || subtopicNow !== topicData.subtopic
+    if (moved && topics.some((t) => t.label === topicNow && (!subtopicNow || t.subtopics.includes(subtopicNow)))) {
+      if (topicNow !== topicData.topic) onTopicChange(topicNow)
+      onSubtopicChange(subtopicNow)
+      return
+    }
     if (topicData.topic && !topics.some((t) => t.label === topicData.topic)) {
       onTopicChange('')
       onSubtopicChange('')

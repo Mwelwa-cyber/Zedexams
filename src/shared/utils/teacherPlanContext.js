@@ -70,33 +70,48 @@ export function matchSubjectKey(raw, keys, cleanFn) {
   )
 }
 
+/** A label without its syllabus numbers ("11.3.3 Gradient" → "gradient"). */
+const unnumbered = (s) => normName(String(s ?? '').replace(/\d+(?:\.\d+)+/g, ' '))
+
 /**
  * Find the topic object ({ label, subtopics }) matching a forecast topic, or
- * null. Exact (normalised) match first, then containment either way.
+ * null. Exact (normalised) match first, then containment either way, then the
+ * same words under another number (the syllabus was renumbered since).
  */
 export function matchTopicLabel(raw, topics) {
   const want = normName(raw)
   if (!want || !Array.isArray(topics)) return null
+  const words = unnumbered(raw)
   return (
     topics.find((t) => t && normName(t.label) === want) ||
     topics.find((t) => {
       const n = normName(t && t.label)
       return n && (n.includes(want) || want.includes(n))
     }) ||
+    (words.length > 3 && topics.find((t) => t && unnumbered(t.label) === words)) ||
     null
   )
 }
 
-/** Find the exact subtopic string matching a forecast subtopic, or ''. */
+/**
+ * Find the exact subtopic string matching a forecast subtopic, or ''. The
+ * numbers are ignored only when nothing matches with them: a scheme saved
+ * before a syllabus was renumbered still names its sub-topics the old way.
+ */
 export function matchSubtopicLabel(raw, subtopics) {
   const want = normName(raw)
   if (!want || !Array.isArray(subtopics)) return ''
+  const words = unnumbered(raw)
   return (
     subtopics.find((s) => normName(s) === want) ||
     subtopics.find((s) => {
       const n = normName(s)
       return n && (n.includes(want) || want.includes(n))
     }) ||
+    (words.length > 3 && (
+      subtopics.find((s) => unnumbered(s) === words) ||
+      subtopics.find((s) => unnumbered(s).includes(words))
+    )) ||
     ''
   )
 }

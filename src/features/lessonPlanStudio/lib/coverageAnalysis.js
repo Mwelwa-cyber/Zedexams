@@ -19,6 +19,7 @@
  */
 
 import { buildSubtopicKey } from '../../../shared/utils/lessonMemory.js'
+import { currentSyllabusLabel } from '../../../shared/utils/renumberedSyllabusLabels.js'
 
 /** Lowercase + strip non-alphanumerics for tolerant comparison. */
 function normName(s) {
@@ -80,7 +81,7 @@ export function coveredSubtopicSet(plans, grade, subject) {
     if (!inp || !inp.subtopic) continue
     if (g && normName(inp.grade) !== g) continue
     if (s && normName(inp.subject) !== s) continue
-    set.add(normName(inp.subtopic))
+    set.add(normName(currentSyllabusLabel(inp.subtopic)))
   }
   return set
 }

@@ -17,6 +17,8 @@
  * piling up duplicates.
  */
 
+import { originalSyllabusLabel } from './renumberedSyllabusLabels.js'
+
 // ── Status vocabularies ───────────────────────────────────────────────────────
 
 /** Lifecycle status of the plan document itself. */
@@ -79,14 +81,15 @@ export function curriculumIdFor(modeOrLabel) {
 /**
  * Deterministic key identifying one subtopic for a curriculum+grade+subject.
  * Everything is normalised so "Grade 4" / "grade  4" collapse to the same key.
+ * A topic that was renumbered keeps its first key, so plans saved before match.
  */
 export function buildSubtopicKey({ curriculumType, grade, subject, topic, subtopic }) {
   return [
     normToken(curriculumIdFor(curriculumType)),
     normToken(grade),
     normToken(subject),
-    normToken(topic),
-    normToken(subtopic),
+    normToken(originalSyllabusLabel(topic)),
+    normToken(originalSyllabusLabel(subtopic)),
   ].join('|')
 }
 
