@@ -27,6 +27,7 @@ const SUBJECTS = {
 const SUBJECT_NAMES = {
   "maths": "mathematics", "math": "mathematics", "science": "integrated-science", "english-language": "english",
   "expressive-art": "expressive-arts", "creative-and-technology-studies": "creative-technology-studies", "cts": "creative-technology-studies",
+  "technology": "technology-studies",
   "cinyanja": "zambian-language", "icibemba": "zambian-language", "chitonga": "zambian-language", "silozi": "zambian-language",
   "kiikaonde": "zambian-language", "lunda": "zambian-language", "luvale": "zambian-language", "zambian-languages": "zambian-language",
 };

@@ -15,6 +15,7 @@ import { db } from '../../../firebase/config'
 import { parseBankQuestion, bumpQuestionUsage, contentFieldsOf } from '../../../utils/questionBankService'
 import { seenOrThrow } from '../../../shared/utils/liveRead.js'
 import { bankPreview, REVIEW_STATUS } from '../../../utils/questionBankCore.js'
+import { isHiddenFromBank, SPECIAL_PAPER_NAMES, SPECIAL_PAPERS_HIDDEN } from '../../../utils/specialPapers.js'
 import { extractRichTextPlain } from '../../../utils/quizRichText.js'
 import { canEditAsPlainText, plainTextInShapeOf } from './reviewQueueCore'
 import { isSameQuestion, queueStep } from './clearQueueCore'
@@ -49,7 +50,7 @@ export async function loadReviewQueue({ cursor = null, pageSize = QUEUE_LIMIT } 
     parts.push(limit(pageSize))
     const snap = await getDocs(queueQuery(...parts))
     seenOrThrow(snap)
-    const rows = snap.docs.map(d => ({ id: d.id, ...d.data() }))
+    const rows = snap.docs.map(d => ({ id: d.id, ...d.data() })).filter(row => !isHiddenFromBank(row))
     rows.sort((a, b) => (b.updatedAt?.seconds ?? 0) - (a.updatedAt?.seconds ?? 0))
     return {
       rows,
@@ -77,15 +78,18 @@ export async function loadSetAside({ cursor = null, pageSize = 50 } = {}) {
     limit(pageSize),
   ))
   seenOrThrow(snap)
-  const rows = snap.docs.map(d => ({ id: d.id, ...d.data() }))
-  return { rows, cursor: rows.length ? rows[rows.length - 1].id : cursor, done: rows.length < pageSize }
+  const rows = snap.docs.map(d => ({ id: d.id, ...d.data() })).filter(row => !isHiddenFromBank(row))
+  return { rows, cursor: snap.docs.length ? snap.docs[snap.docs.length - 1].id : cursor, done: snap.docs.length < pageSize }
 }
 
-/** How many questions are waiting in all (one aggregate read), or null if it can't be counted. */
+/** How many questions are waiting in all (aggregate reads), or null if it can't be counted. */
 export async function countReviewQueue() {
   try {
-    const snap = await getCountFromServer(queueQuery())
-    return snap.data().count
+    const count = async (...rest) => (await getCountFromServer(queueQuery(...rest))).data().count
+    const [all, hidden] = await Promise.all([
+      count(), SPECIAL_PAPERS_HIDDEN ? count(where('subject', 'in', [...SPECIAL_PAPER_NAMES])) : 0,
+    ])
+    return all - hidden
   } catch (err) {
     console.warn('countReviewQueue failed', err)
     return null

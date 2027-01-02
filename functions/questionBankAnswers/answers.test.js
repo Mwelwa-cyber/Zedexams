@@ -79,7 +79,7 @@ const quiet = async (fn) => {
 
 const tests = {
   "looking counts what is not checked, once for all copies, and writes nothing": async () => {
-    const db = fakeDb({a: shared(mcq), b: row({...mcq, correctAnswer: RIGHT}), c: row({...mcq, text: "Another?"}), gone: row(mcq, {reviewStatus: "merged"})});
+    const db = fakeDb({a: shared(mcq), b: row({...mcq, correctAnswer: RIGHT}), c: row({...mcq, text: "Another?"}), special: shared({...mcq, text: "Which comes next?"}, {subject: "Special Paper 1"}), gone: row(mcq, {reviewStatus: "merged"})});
     const before = JSON.stringify([...db.rows]);
     const plan = await ask(db, {action: "plan"});
     assert.deepEqual(plan.questions.map((x) => [x.ids, x.used]), [[["a", "b"], true], [["c"], false]]);

@@ -45,6 +45,13 @@ describe('searchQuestionBank', () => {
     expect(await searchQuestionBank('u1', { scope: 'mine' })).toMatchObject({ rows: [{ id: 'a' }], hasMore: false, error: null })
   })
 
+  it('leaves out Special Papers, a teacher\'s own too', async () => {
+    const rows = [['a', 'special-paper-1'], ['b', 'Mathematics'], ['c', 'Special Paper 2']]
+    getDocs.mockResolvedValue({ docs: rows.map(([id, subject]) => ({ id, data: () => ({ subject }) })) })
+    expect((await searchQuestionBank('u1')).rows.map(r => r.id)).toEqual(['b'])
+    expect((await searchQuestionBank('u1', { scope: 'mine' })).rows.map(r => r.id)).toEqual(['b'])
+  })
+
   it('reports any other failure', async () => {
     getDocs.mockRejectedValue(new Error('offline'))
     expect((await searchQuestionBank('u1')).error).toBe('offline')

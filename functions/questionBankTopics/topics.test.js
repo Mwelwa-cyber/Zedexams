@@ -164,6 +164,11 @@ const tests = {
     assert.ok(!farm || !farm.sure);
   },
 
+  "a paper whose subject is only 'Technology' has the Technology Studies topics": () => expectTopics("Technology", [
+    [mcq("Which of the following cannot be performed with graphic package?", "Getting pictures of objects"), "Graphics"],
+    [mcq("A learner visited the website. She used a unique address known as ... to identify the website.", "Uniform Resource Locator"), "The Internet"],
+  ]),
+
   "Special Papers are filed by the kind of question": () => expectTopics("special-paper-2", [
     ["WHICH ONE COMES NEXT?", "Picture Series"],
     ["Three of the following are ALIKE in some way. Which one is DIFFERENT?", "Odd One Out"],
@@ -254,6 +259,7 @@ const tests = {
     const db = fakeDb({
       a: row(digestion), b: row(digestion, {reviewStatus: "duplicate"}), s: row(puzzle, {reviewStatus: "approved", masterEligible: true}),
       has: row(digestion, {topic: "Health"}), aside: row(digestion, {reviewStatus: "private_saved"}), broken: row({}, {data: "{", subject: ""}),
+      special: row(puzzle, {subject: "special-paper-2"}),
     });
     const before = JSON.stringify([...db.rows]);
     const plan = await ask(db, {action: "plan"});

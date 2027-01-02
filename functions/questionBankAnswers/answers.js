@@ -23,6 +23,7 @@
 
 const core = require("./answerCore");
 const {WAITING} = require("../questionBankTidy/tidyCore");
+const {notHidden} = require("../questionBankTidy/specialPapers");
 const {createHash} = require("node:crypto");
 const {BadRequest, idsOf, runOf, toRow, readAll, eachOf} = require("../questionBankTidy/bankRows");
 
@@ -68,7 +69,7 @@ async function plan({bank, documentId, getBudget}) {
     readAll(bank.where("reviewStatus", "in", [...WAITING]), documentId, ROW_FIELDS),
     readAll(bank.where("masterEligible", "==", true), documentId, ROW_FIELDS),
   ]);
-  const rows = [...new Map([...shared, ...waiting].map((r) => [r.id, r])).values()];
+  const rows = notHidden([...new Map([...shared, ...waiting].map((r) => [r.id, r])).values()]);
 
   const leftOut = {picture: 0, unknown: 0, written: 0, broken: 0, missing: 0};
   const groups = new Map();
