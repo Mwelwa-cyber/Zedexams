@@ -11,7 +11,7 @@
  * No AI and no Firebase, so it tests under plain node.
  */
 
-const {CUES_BY_SUBJECT, SAME_IN_NEW} = require("./gradeCues");
+const {CUES_BY_SUBJECT, CUES_BY_TOPIC, SAME_IN_NEW, SAME_IN_OLD} = require("./gradeCues");
 const core = require("./topicMatchCore");
 const {SUBJECTS, SAME_TOPIC, cleanLabel, labelKey, levelOf, subjectKey, tokens} = core;
 
@@ -53,6 +53,8 @@ function unitsOf(entries, {subject, syllabus, level}) {
   const units = new Map();
   for (const e of entries) {
     if (e.framework !== FRAMEWORKS[syllabus] || !names.includes(e.subject)) continue;
+    // Form 3's topics are numbered 3.1, 3.2 …, like Grade 3's. They are never asked about in a lower paper.
+    if (numbered && Number(e.grade.slice(1)) > 7) continue;
     const said = Number(codeOf(e.topic).split(".")[0]);
     const stored = numbered && said >= 1 && said <= 7 ? `G${said}` : e.grade;
     const grade = grades.find((g) => g.stored === stored);
@@ -104,9 +106,9 @@ function indexGrades(entries, {subject, grade}) {
 
 const highestFirst = (grades) => [...new Set(grades)].sort((a, b) => Number(b.slice(1)) - Number(a.slice(1)));
 
-/** The sub-topics of this topic, by the name the other syllabus gives it too. */
+/** The sub-topics of this topic, by every name the syllabus gives it. */
 function unitsUnder(units, syllabus, topic) {
-  const names = [topic, ...(syllabus === "new" ? SAME_IN_NEW[labelKey(topic)] || [] : [])].map(labelKey);
+  const names = [topic, ...((syllabus === "new" ? SAME_IN_NEW : SAME_IN_OLD)[labelKey(topic)] || [])].map(labelKey);
   return units.filter((u) => names.includes(labelKey(u.topic)));
 }
 
@@ -147,14 +149,16 @@ function bestByWords({units, rare}, under, read) {
 function gradeOf(index, {topic, question, sure}) {
   const read = core.readableQuestion(question);
   const cue = (CUES_BY_SUBJECT[index.key] || []).find((c) => c.fits(read));
+  const own = ((CUES_BY_TOPIC[index.key] || {})[labelKey(topic)] || []).find((c) => c.fits(read));
   const taught = gradesOf(index, topic);
   const out = {old: "", new: ""};
   for (const syllabus of ["old", "new"]) {
     const {units} = index[syllabus];
     const under = unitsUnder(units, syllabus, topic);
     // A cue names the sub-topic outright. It counts only when that is taught by this level.
-    const named = cue && cue[syllabus] && units.find((u) => u.code === cue[syllabus]);
-    const unit = named || (sure && !cue && !CUES_ONLY.has(index.key) && bestByWords(index[syllabus], under, read));
+    const named = own ? own[syllabus] && under.find((u) => u.code === own[syllabus]) :
+      cue && cue[syllabus] && units.find((u) => u.code === cue[syllabus]);
+    const unit = named || (sure && !cue && !own && !CUES_ONLY.has(index.key) && bestByWords(index[syllabus], under, read));
     if (unit) out[syllabus] = unit.grade;
     // A cue of '' says this syllabus does not teach it to this level.
     else if (sure && !(cue && cue[syllabus] === "") && taught[syllabus].length === 1) [out[syllabus]] = taught[syllabus];

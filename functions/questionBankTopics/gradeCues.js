@@ -96,6 +96,52 @@ const MATHEMATICS = [
   [said(/improper fractions?|mixed (number|fraction)/i), "4.8.4", "4.3.1"],
 ];
 
+/**
+ * Cues for one topic, looked for only among that topic's own sub-topics. In
+ * Creative and Technology Studies the numbers of three subjects repeat
+ * (`5.1.1` is needlework tools and weighing flour), so the number alone is not enough.
+ */
+const ENGLISH_TOPICS = {
+  adjectives: [
+    [(q) => /est$|^(the )?most /i.test(q.answer.trim()), "7.4.9", "6.4.5"],
+    [(q) => /\w{2}er$|^more /i.test(q.answer.trim()), "6.4.4", "5.4.5"],
+  ],
+  adverbs: [
+    [(q) => /^(always|often|sometimes|seldom|rarely|never|usually|frequently|occasionally)$/i.test(q.answer.trim()), undefined, "6.4.8"],
+    [(q) => /ly$/i.test(q.answer.trim()), undefined, "5.4.7"],
+  ],
+};
+const PRACTICAL_TOPICS = {
+  drawingandcolouring: [
+    [about(/complementary|complimentary/i), "7.1.1", "6.3.2"],
+    [about(/monochromatic/i), "7.1.1", undefined],
+    [about(/tertiary/i), "6.1.4", "5.3.4"],
+    [about(/colou?r wheel/i), "6.1.4", "6.3.2"],
+    [about(/\bprimary colou?rs?|secondary colou?rs?/i), "4.5.1", "4.3.2"],
+    [about(/still[- ]life/i), "6.4.3", undefined],
+    [about(/\bportraits?\b|figure drawing/i), "5.3.2", "5.3.5"],
+    [about(/\bshading\b/i), undefined, "5.3.2"],
+    [about(/\b(tints?|shades?)\b/i), undefined, "5.3.4"],
+  ],
+  needlework: [
+    [about(/temporary stitch|tacking|\bbasting\b/i), "3.17.1", "3.13.1"],
+    [about(/\b(thimble|pin ?cushion|tape measure|measuring tape|needlework tools?)\b/i), "5.1.1", "4.8.1"],
+    [about(/sewing machine|\bbobbin\b/i), undefined, "6.6.2"],
+    [about(/\b(pleats?|darts?|tucks?|gathers|fullness|mending)\b/i), "7.1.1", undefined],
+    [about(/\b(fasteners?|press[- ]studs?|hooks? and eyes?|buttonholes?)\b/i), "6.1.2", undefined],
+    [about(/\bseams?\b/i), "5.2.2", "5.8.2"],
+    [about(/\b(hemming|blanket stitch|neaten\w*|fray\w*)\b/i), undefined, "5.8.1"],
+  ],
+  foodpreparation: [
+    [about(/left[- ]?overs?/i), "6.3.2", "6.1.7"],
+    [about(/\b(yeast|raising agents?|baking powder|flour mixtures?|dough)\b/i), "5.3.1", "5.2.1"],
+    [about(/measuring (jug|cup|spoon)|handy measures?|weighing/i), "5.1.1", "4.3.3"],
+    [about(/\b(steam\w*|poach\w*|baking)\b/i), undefined, "6.1.4"],
+    [about(/\b(stew\w*|fry\w*|fried)\b/i), "6.3.1", "5.1.1"],
+    [about(/\b(boil\w*|roast\w*)\b/i), "5.2.2", "4.3.4"],
+  ],
+};
+
 const SCIENCE = [
   [about(/\b(digest\w*|alimentary|oesophagus|stomach|saliva|villi|bile|enzymes?|(small|large) intestines?)\b/i), "7.1.1", "6.1.1"],
   [about(/\b(platelets?|haemoglobin|plasma|(red|white) blood cells?|blood)\b(?!.*\bheart\b)/i), "6.1.1", "4.1.2"],
@@ -128,7 +174,7 @@ const SOCIAL_STUDIES = [
   [about(/\b(parliament|national assembly|judiciary|legislature|the executive|cabinet|court of)\b/i), "7.1.2", "6.2.2"],
   [about(/\bministr(y|ies) of\b|government ministr/i), "7.1.3", "6.2.3"],
   [about(/\bconstitution\b|bill of rights|referendum/i), "7.1.4", "6.2.4"],
-  [about(/\bdemocra\w*/i), "7.1.1", "6.2.1"],
+  [about(/\bdemocra(cy|cies|ts?|tic(?! republic))\b/i), "7.1.1", "6.2.1"],
   [about(/child (labour|abuse)/i), "7.1.1", undefined],
   [about(/\bcontinents?\b/i), "7.2.1", "6.8.1"],
   [about(/population (growth|increase)|rapid population/i), "7.3.1", "6.9.1"],
@@ -143,7 +189,16 @@ const SOCIAL_STUDIES = [
 
 const cues = (rows) => rows.map(([fits, old, now]) => ({fits, old, new: now}));
 const CUES_BY_SUBJECT = {"mathematics": cues(MATHEMATICS), "integrated-science": cues(SCIENCE), "social-studies": cues(SOCIAL_STUDIES)};
+const byTopic = (topics) => Object.fromEntries(Object.entries(topics).map(([topic, rows]) => [topic, cues(rows)]));
+const practical = byTopic(PRACTICAL_TOPICS);
+const CUES_BY_TOPIC = {"english": byTopic(ENGLISH_TOPICS), "creative-technology-studies": practical, "expressive-arts": practical, "home-economics": practical};
 
+/** The old syllabus names a topic differently in some grades too. */
+const SAME_IN_OLD = {
+  adjectives: ["Verbs Adjectives Adverbs"], adverbs: ["Verbs Adjectives Adverbs", "Parts of Speech: Adverbs Singular and Plural Nouns"],
+  conjunctions: ["Conjunctions Active and Passive Voice"], activeandpassivevoice: ["Conjunctions Active and Passive Voice"],
+  needlework: ["Processes", "Processes in Needlework"], foodpreparation: ["Food", "Flour Mixtures", "Measuring and Weighing"],
+};
 /** What the new syllabus calls a topic of the old one, or files it under. */
 const SAME_IN_NEW = {
   health: ["Nutrition and Health"],
@@ -155,6 +210,8 @@ const SAME_IN_NEW = {
   theworld: ["The World"], worldchallenges: ["African Challenges"], environment: ["The Environment"],
   usingreferences: ["Reference Books", "Using References"], intensivereading: ["Reading Comprehension"],
   synonymsandantonyms: ["Word Relationships"],
+  drawingandcolouring: ["Drawing and Painting"], needlework: ["Sewing"], lettering: ["Lettering and Poster Work"],
+  foodpreparation: ["Food", "Meal and Flour Mixtures"],
 };
 
-module.exports = {CUES_BY_SUBJECT, SAME_IN_NEW};
+module.exports = {CUES_BY_SUBJECT, CUES_BY_TOPIC, SAME_IN_NEW, SAME_IN_OLD};
