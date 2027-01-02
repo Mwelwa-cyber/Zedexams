@@ -8,7 +8,7 @@ import { giveTeacherGift } from '../services/giveGift'
 import { loadUsage } from '../services/userRecord'
 
 const stepper = 'theme-bg-subtle theme-border theme-text h-12 w-12 shrink-0 rounded-xl border text-xl font-black disabled:opacity-40'
-const newGiftId = () => `gift-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`
+const newGiftId = () => `gift-${Date.now().toString(36)}-${globalThis.crypto.getRandomValues(new Uint32Array(2)).join('-')}`
 
 /**
  * Gift papers to a teacher: which studio, how many. The teacher is told in a
