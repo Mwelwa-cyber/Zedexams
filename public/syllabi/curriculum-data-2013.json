@@ -17245,9 +17245,9 @@
         {
           "type": "data",
           "cells": {
-            "TOPIC": "10.2 SETS",
-            "SUBTOPICS": "10.2.1 Set Operations",
-            "SPECIFIC OUTCOMES": "10.2.1.1 Carry out operations on sets. 10.2.1.2 Apply higher operations on sets",
+            "TOPIC": "10.1 SETS",
+            "SUBTOPICS": "10.1.1 Set Operations",
+            "SPECIFIC OUTCOMES": "10.1.1.1 Carry out operations on sets. 10.1.1.2 Apply higher operations on sets",
             "KNOWLEDGE": "• Operations on sets. • Numerical problems involving sets • Applying higher operations on sets (numerical problems involving sets )",
             "SKILLS": "• Identification of operations on sets • Comparing numerical problems involving sets • Computations involving sets.",
             "VALUES": "• Appreciation of set operations. • Curiosity in computations."
@@ -17256,9 +17256,9 @@
         {
           "type": "data",
           "cells": {
-            "TOPIC": "10.3 INDEX NOTATION",
-            "SUBTOPICS": "10.3.1 Indices",
-            "SPECIFIC OUTCOMES": "10.1.5.1 Apply laws of indices 10.1.5.2 Simplify positive, negative and zero indices 10.1.5.3 Simplify fractional indices 10.1.5.4 Solve equations involving indices",
+            "TOPIC": "10.2 INDEX NOTATION",
+            "SUBTOPICS": "10.2.1 Indices",
+            "SPECIFIC OUTCOMES": "10.2.1.1 Apply laws of indices 10.2.1.2 Simplify positive, negative and zero indices 10.2.1.3 Simplify fractional indices 10.2.1.4 Solve equations involving indices",
             "KNOWLEDGE": "• Laws of indices • Double indices • Multiplicative inverse • Fractions with negative indices • Equations involving indices • Problems involving application of indices",
             "SKILLS": "• Identification of indices with same base. • Simplification using indices. • Application of indices to simplify multiplication and division.",
             "VALUES": "• Curiosity in using indices to solve problems. • Appreciation of using indices. • Logical thinking in simplifying using indices."
@@ -17267,9 +17267,9 @@
         {
           "type": "data",
           "cells": {
-            "TOPIC": "10.4 ALGEBRA",
+            "TOPIC": "10.3 ALGEBRA",
             "SUBTOPICS": "10.3.1 Basic Processes",
-            "SPECIFIC OUTCOMES": "10.3.1.1 Expand and simplify expressions 10.3.1.3 Factorise algebraic expressions 10.3.1.5 Simplify Algebraic fractions",
+            "SPECIFIC OUTCOMES": "10.3.1.1 Expand and simplify expressions 10.3.1.2 Factorise algebraic expressions 10.3.1.3 Simplify Algebraic fractions",
             "KNOWLEDGE": "• Expansion and simplification of expressions • Factorisation by using common factors, grouping terms, factors of quadratic expressions and difference of two square • Addition , subtraction ,",
             "SKILLS": "• Simplification of expressions • Identification of common factors, factors of quadratic expressions and difference of two square • Computation of",
             "VALUES": "• Orderliness in factorisation of algebraic expressions • Logical thinking in factorising quadratics."
@@ -17289,9 +17289,9 @@
         {
           "type": "data",
           "cells": {
-            "TOPIC": "10.5 MATRICES",
-            "SUBTOPICS": "10.5.1 Transpose of a matrix 10.5.2 Multiplication of matrices 10.5.3 Inverse of a matrix",
-            "SPECIFIC OUTCOMES": "10.5.1.1 Find a Transpose of a matrix 10.5.2.1 Multiply matrices (up to 3x3 matrices) 10.5.2.2 Calculate the determinant of a 2 by 2 matrix 10.5.3.1 Find the inverse of a 2 by 2 matrix 10.5.3.1 Solve systems of linear equations in two variables 10.5.3.2 Apply matrices to solve real life problems",
+            "TOPIC": "10.4 MATRICES",
+            "SUBTOPICS": "10.4.1 Transpose of a matrix 10.4.2 Multiplication of matrices 10.4.3 Inverse of a matrix",
+            "SPECIFIC OUTCOMES": "10.4.1.1 Find a Transpose of a matrix 10.4.2.1 Multiply matrices (up to 3x3 matrices) 10.4.3.1 Calculate the determinant of a 2 by 2 matrix 10.4.3.2 Find the inverse of a 2 by 2 matrix 10.4.3.3 Solve systems of linear equations in two variables 10.4.3.4 Apply matrices to solve real life problems",
             "KNOWLEDGE": "• Transpose of a matrix • Multiplying matrices (up to 3x3 matrices) • The null (zero) and identity matrices • Determinant and Inverse of a 2x2 matrix • Singular matrices • Solving systems of linear equation in two variables using matrices • Cramer’s Rule • Applying matrices to solve real life problems",
             "SKILLS": "• Interpretation of transpose of a matrix. • Comparison of matrices. • Computation of matrices • Application of matrices in solving linear equations.",
             "VALUES": "• Appreciation of matrices. • Awareness of solving linear equations using matrices."
@@ -17300,9 +17300,9 @@
         {
           "type": "data",
           "cells": {
-            "TOPIC": "10.6 SIMILARITY AND CONGRUENCY",
-            "SUBTOPICS": "10.6.1 Application of Ratio and Proportion 10.6.2 Areas and Volumes of Similar figures",
-            "SPECIFIC OUTCOMES": "10.6.2.1 Calculate the scale on a map 10.6.2.2 Calculate length and area using a given scale and vice versa 10.6.2.3 Calculate areas and volumes of similar figures 10.6.2.4 Apply ratio, proportion, to solve problems on similarity and congruence",
+            "TOPIC": "10.5 SIMILARITY AND CONGRUENCY",
+            "SUBTOPICS": "10.5.1 Application of Ratio and Proportion 10.5.2 Areas and Volumes of Similar figures",
+            "SPECIFIC OUTCOMES": "10.5.1.1 Calculate the scale on a map 10.5.2.1 Calculate length and area using a given scale and vice versa 10.5.2.2 Calculate areas and volumes of similar figures 10.5.2.3 Apply ratio, proportion, to solve problems on similarity and congruence",
             "KNOWLEDGE": "• Representative Fraction (Scale) • Calculating length and area using a given scale and vice versa • Calculating areas and volumes of similar figures • Applying ratio, proportion, similarity and congruence in solving real life problems",
             "SKILLS": "• Computation of representative fractions (RFs). • Representation of measurements on the map. • Application of ratio, proportion, similarity and congruence in solving real life problems",
             "VALUES": "• Judgement of virtual and actual distances • Accuracy in computation"
@@ -17311,9 +17311,9 @@
         {
           "type": "data",
           "cells": {
-            "TOPIC": "10.7 TRAVEL GRAPHS",
-            "SUBTOPICS": "10.7.1 Distance time graphs 10.7.2 Velocity Time graphs",
-            "SPECIFIC OUTCOMES": "10.7.1.1 Compute average speed, distance and time 12.2.2.1 Determine acceleration and retardation/deceleration 12.2.2.2 Draw travel graphs 12.2.2.3 Calculate the distance under a velocity time graph 10.7.2.4 Relate area under the graph to distance travelled",
+            "TOPIC": "10.6 TRAVEL GRAPHS",
+            "SUBTOPICS": "10.6.1 Distance time graphs 10.6.2 Velocity Time graphs",
+            "SPECIFIC OUTCOMES": "10.6.1.1 Compute average speed, distance and time 10.6.2.1 Determine acceleration and retardation/deceleration 10.6.2.2 Draw travel graphs 10.6.2.3 Calculate the distance under a velocity time graph 10.6.2.4 Relate area under the graph to distance travelled",
             "KNOWLEDGE": "• Scalar and vector quantities • Average speed • Distance/displacement • Acceleration and deceleration/retardation • Drawing travel graphs • Distance/area under a velocity time graph • Concept of similarity • Explaining why the area under the graph represents distance travelled",
             "SKILLS": "• Identification of Scalar and vector quantities • Computation of average speed, distance and time using travel graphs. • Relation between area under the graph to distance travelled.",
             "VALUES": "• Curiosity in using travel graphs. • Awareness of vector and scalar quantities. • Appreciation of relating area under the graph to distance travelled"
@@ -17324,7 +17324,7 @@
           "cells": {
             "TOPIC": "10.7 SOCIAL AND COMMERCIAL ARITHMETIC",
             "SUBTOPICS": "10.7.1 Investments",
-            "SPECIFIC OUTCOMES": "10.1.7.1 Carry out calculations that involve Shares, dividends and investment Bonds",
+            "SPECIFIC OUTCOMES": "10.7.1.1 Carry out calculations that involve Shares, dividends and investment Bonds",
             "KNOWLEDGE": "• Shares, dividends and Investment Bonds",
             "SKILLS": "• Interpretation of Shares, dividends and Investment Bonds. • Calculations involving Shares, dividends and Investment Bonds.",
             "VALUES": "• Appreciation of Shares, dividends and Investment Bonds."
@@ -17334,8 +17334,8 @@
           "type": "data",
           "cells": {
             "TOPIC": "10.8 BEARINGS",
-            "SUBTOPICS": "10.4.4 Bearings and Scale Drawing",
-            "SPECIFIC OUTCOMES": "10.4.4.1 Draw/sketch diagrams to represent position and direction 10.4.4.2 Use bearing and scale drawing in real life",
+            "SUBTOPICS": "10.8.1 Bearings and Scale Drawing",
+            "SPECIFIC OUTCOMES": "10.8.1.1 Draw/sketch diagrams to represent position and direction 10.8.1.2 Use bearing and scale drawing in real life",
             "KNOWLEDGE": "• Scale drawing • Three figure bearings • Solving problems involving bearing and scale drawing from real life problems • Angles",
             "SKILLS": "• Communication through diagrams to represent position and direction • Computation involving bearing",
             "VALUES": "• Awareness of bearing and scale drawing • Appreciation of bearings."
@@ -17356,8 +17356,8 @@
           "type": "data",
           "cells": {
             "TOPIC": "10.9 SYMMETRY",
-            "SUBTOPICS": "11.5.2 Symmetry of solids",
-            "SPECIFIC OUTCOMES": "10.9.1 Determine order of rotational symmetry 10.9.2 Determine symmetry of solids 10.9.3 Determine plane symmetry",
+            "SUBTOPICS": "10.9.1 Symmetry of solids",
+            "SPECIFIC OUTCOMES": "10.9.1.1 Determine order of rotational symmetry 10.9.1.2 Determine symmetry of solids 10.9.1.3 Determine plane symmetry",
             "KNOWLEDGE": "• Point, Rotational and Plane Symmetry • Centre of rotation • Order of symmetry in three dimension • Plane and axis of symmetry",
             "SKILLS": "• Identification of symmetry of solids. • Determination of plane symmetry",
             "VALUES": "• Awareness of order of symmetry in three dimensions"
@@ -17367,8 +17367,8 @@
           "type": "data",
           "cells": {
             "TOPIC": "10.10 COMPUTER AND CALCULATOR",
-            "SUBTOPICS": "10.10.1 Functions on a Calculator 10.10.2 Basic components of a computer 10.2.2 Algorithms 10.2.3 Methods of implementing an algorithm",
-            "SPECIFIC OUTCOMES": "10.2.1.1 Demonstrate the use of different functions on a calculator 10.10.2.1 Describe components of a computer 10.2.2.1 Describe various methods of implementing an algorithm 10.2.3.1Outline problem solving stages",
+            "SUBTOPICS": "10.10.1 Functions on a Calculator 10.10.2 Basic components of a computer 10.10.3 Algorithms 10.10.4 Methods of implementing an algorithm",
+            "SPECIFIC OUTCOMES": "10.10.1.1 Demonstrate the use of different functions on a calculator 10.10.2.1 Describe components of a computer 10.10.3.1 Describe various methods of implementing an algorithm 10.10.4.1Outline problem solving stages",
             "KNOWLEDGE": "• Using different functions on a calculator • Describing Components of a computer (i.e. Input, Process and Output Parts/devices) • Definition of an algorithm • Algorithm (sequence , decision loops) • Methods of implementing an algorithm (flow charts and pseudo codes) • Stages of problem solving (define a problem , analysis method of solution, write a computer program,",
             "SKILLS": "• Identification of basic components of a computer. • Interpretation of functions on a calculater • Modelling of simple algorithms • Implementation of algorithms in programming. • Coding simple computer programs.",
             "VALUES": "• Logical thinking in designing flow charts. • Appreciation of use of compute and calculator"
@@ -17402,8 +17402,8 @@
           "type": "data",
           "cells": {
             "TOPIC": "11.1 APPROXIMAT IONS",
-            "SUB TOPIC": "11.11.5 Relative and absolute error",
-            "SPECIFIC OUTCOME": "11.11.5.1 Work with relative and absolute errors",
+            "SUB TOPIC": "11.1.1 Relative and absolute error",
+            "SPECIFIC OUTCOME": "11.1.1.1 Work with relative and absolute errors",
             "KNOWLEDGE": "• Relative error • Limits • Absolute error • Tolerance • Percentage error • Estimation",
             "SKILLS": "• Interpretation of relative and absolute error. • Computation of absolute and relative error. • Comparison of measurements.",
             "VALUES": "• Accuracy in finding relative and absolute error."
@@ -17414,7 +17414,7 @@
           "cells": {
             "TOPIC": "11.2 SEQUENCES AND SERIES",
             "SUB TOPIC": "11.2.1 Arithmetic progression 11.2.2 Geometric progression",
-            "SPECIFIC OUTCOME": "11.2.3.1 Identify an arithmetic progression (AP) 11.2.3.2 Find the nth term of the AP 11.2.3.3 Find the sum of an AP 11.2.3.4 Find the arithmetic mean 11.2.4.1 Identify a geometric progression (GP) 11.2.4.2 Find the nth term of a GP 11.2.4.3 Find the geometric mean 11.2.4.4 Find the sum of a geometric progression 11.2.4.5 Find the sum to infinity of a Geometric progression",
+            "SPECIFIC OUTCOME": "11.2.1.1 Identify an arithmetic progression (AP) 11.2.1.2 Find the nth term of the AP 11.2.1.3 Find the sum of an AP 11.2.1.4 Find the arithmetic mean 11.2.2.1 Identify a geometric progression (GP) 11.2.2.2 Find the nth term of a GP 11.2.2.3 Find the geometric mean 11.2.2.4 Find the sum of a geometric progression 11.2.2.5 Find the sum to infinity of a Geometric progression",
             "KNOWLEDGE": "• Arithmetic and Geometrical Progressions. • The nth terms of AP and GP • Sums of APs and GPs • Arithmetic and geometric means • Sum to infinity of a Geometric progression",
             "SKILLS": "• Identification of arithmetic and geometrical Progressions. • Ordering of Arithmetic and Geometrical Progressions. • Computation of Arithmetic and Geometrical Progressions.",
             "VALUES": "• Accuracy in computing progressions. • Appreciation of the nth term of the progression. • Prediction of the nth term."
@@ -17424,8 +17424,8 @@
           "type": "data",
           "cells": {
             "TOPIC": "11.3 COORDINATE GEOMETRY",
-            "SUB TOPIC": "11.6.1 Length of a straight line between two points 11.6.2 The mid point 11.6.3 Gradient 11.6.4 Equation of a straight line",
-            "SPECIFIC OUTCOME": "11.6.1.1 Calculate the length of a straight line 11.6.1.2 Calculate the mid-point of two points 11.6.1.3 Calculate the gradient of a line segment 11.6.4.1 Find the equation of a straight line",
+            "SUB TOPIC": "11.3.1 Length of a straight line between two points 11.3.2 The mid point 11.3.3 Gradient 11.3.4 Equation of a straight line",
+            "SPECIFIC OUTCOME": "11.3.1.1 Calculate the length of a straight line 11.3.2.1 Calculate the mid-point of two points 11.3.3.1 Calculate the gradient of a line segment 11.3.4.1 Find the equation of a straight line",
             "KNOWLEDGE": "• Length (distance formula) • Mid point • Gradient • Gradient point form • Gradient Intercept form",
             "SKILLS": "• Interpretation of distance and gradient formula. • Calculation of gradient of a line segment.",
             "VALUES": "• Curiosity in using distance and gradient formula. • Recognition of distance and gradient formula."
@@ -17435,8 +17435,8 @@
           "type": "data",
           "cells": {
             "TOPIC": "",
-            "SUB TOPIC": "11.6.5 Parallel and perpendicular lines",
-            "SPECIFIC OUTCOME": "11.6.5.1 Find the gradients of parallel and perpendicular lines 11.6.5.2 Use gradients of parallel and perpendicular lines to find equations",
+            "SUB TOPIC": "11.3.5 Parallel and perpendicular lines",
+            "SPECIFIC OUTCOME": "11.3.5.1 Find the gradients of parallel and perpendicular lines 11.3.5.2 Use gradients of parallel and perpendicular lines to find equations",
             "KNOWLEDGE": "• Double intercept form • Parallel lines • Perpendicular lines",
             "SKILLS": "",
             "VALUES": ""
@@ -17446,8 +17446,8 @@
           "type": "data",
           "cells": {
             "TOPIC": "11.4 RELATIONS AND FUNCTIONS",
-            "SUB TOPIC": "11.14.9 Inverse functions 11.4.3 Composite functions 11.14.11 Application",
-            "SPECIFIC OUTCOME": "11.14.9.1 Find inverses of one- to- one functions 11.4.3.1 Simplify composite functions 11.14.11.1 Solve problems involving linear functions",
+            "SUB TOPIC": "11.4.1 Inverse functions 11.4.2 Composite functions 11.4.3 Application",
+            "SPECIFIC OUTCOME": "11.4.1.1 Find inverses of one- to- one functions 11.4.2.1 Simplify composite functions 11.4.3.1 Solve problems involving linear functions",
             "KNOWLEDGE": "• Formula, functional notation, set builder notation • Inverse functions • Composite functions • Problems involving linear functions",
             "SKILLS": "• Identification of inverse of a function. • Representation of composite functions. • Problem solving involving linear functions.",
             "VALUES": "• Logical thniking in solving inverse and copmosite functions. • Appreciation of functions."
@@ -17468,8 +17468,8 @@
           "type": "data",
           "cells": {
             "TOPIC": "11.6 QUADRATIC EQUATIONS",
-            "SUB TOPIC": "11.6.2 Introduction to Quadratic equations 11.6.2 Solutions of quadratic",
-            "SPECIFIC OUTCOME": "11.3.1.2 Explain the meaning of the quadratic equation 11.3.3.2 Solve quadratic equations by graphical method 11.6.1.2 Solve quadratic equations",
+            "SUB TOPIC": "11.6.1 Introduction to Quadratic equations 11.6.2 Solutions of quadratic",
+            "SPECIFIC OUTCOME": "11.6.1.1 Explain the meaning of the quadratic equation 11.6.2.1 Solve quadratic equations by graphical method 11.6.2.2 Solve quadratic equations",
             "KNOWLEDGE": "• Meaning of quadratic equation • Solving quadratic equations by Factorisation,",
             "SKILLS": "• Identification of method of quadratic • Computation of quadratic",
             "VALUES": "• Logical thinking in computing quadratic equations. • Accuracy in"
@@ -17480,7 +17480,7 @@
           "cells": {
             "TOPIC": "",
             "SUB TOPIC": "equations",
-            "SPECIFIC OUTCOME": "using factorisation method 11.3.2.1 Solve quadratic equations using completing of square method 11.3.3.1 Solve quadratic equations using quadratic formula method 11.3.4.1 Apply quadratic equations to solve real life problems",
+            "SPECIFIC OUTCOME": "using factorisation method 11.6.2.3 Solve quadratic equations using completing of square method 11.6.2.4 Solve quadratic equations using quadratic formula method 11.6.2.5 Apply quadratic equations to solve real life problems",
             "KNOWLEDGE": "graphical method, completion of squares and quadratic formula • Application of quadratic equations",
             "SKILLS": "equations using various methods.",
             "VALUES": "finding quadratic roots."
@@ -17491,7 +17491,7 @@
           "cells": {
             "TOPIC": "11.7 VARIATION",
             "SUB TOPIC": "11.7.1 Introduction to variation 11.7.2 Direct and Inverse Variation 11.7.3 Joint and Partial Variation 11.7.4 Graphs 11.7.5 Applications",
-            "SPECIFIC OUTCOME": "11.15.1.1 Describe variation 11.15.2.1 Distinguish between direct and inverse variation 11.15.3.1 Distinguish between joint and partial variation 11.15.4.1 Draw and Interpret graphs of variation 11.7.5.1 Solve problems involving variations",
+            "SPECIFIC OUTCOME": "11.7.1.1 Describe variation 11.7.2.1 Distinguish between direct and inverse variation 11.7.3.1 Distinguish between joint and partial variation 11.7.4.1 Draw and Interpret graphs of variation 11.7.5.1 Solve problems involving variations",
             "KNOWLEDGE": "• Describing variation (Notation and Constant) • Distinguishing between direct and inverse variation • Distinguishing between Joint and Partial variation • Graphs of variation • Solving problems involving variations",
             "SKILLS": "• Interpretation of variation • Problem solving involving variations • Comparison between joint and partial variation. •",
             "VALUES": "• Apprecation of variation in • Logica thinking in calcualating"
@@ -17501,8 +17501,8 @@
           "type": "data",
           "cells": {
             "TOPIC": "11.8 CIRCLE THEOREMS",
-            "SUB TOPIC": "11.7.3 Properties of a circle 11.7.2 Angle properties",
-            "SPECIFIC OUTCOME": "11.7.3.1 Analyse the parts of a circle 11.7.2.1 Solve problems using angle properties of a circles 11.7.6.1 Solve problems involving tangent properties",
+            "SUB TOPIC": "11.8.1 Properties of a circle 11.8.2 Angle properties",
+            "SPECIFIC OUTCOME": "11.8.1.1 Analyse the parts of a circle 11.8.2.1 Solve problems using angle properties of a circles 11.8.2.2 Solve problems involving tangent properties",
             "KNOWLEDGE": "• Parts a circle (chord, segment, arc, sector, radius, diameter) • Angle in the same segment • Angle at the centre twice one at the circumference • Angle in a semicircle • Cyclic quadrilateral",
             "SKILLS": "• Identification of parts of a circle (chord, segment, arc, sector, radius, diameter) • Computation involving angle properties of a circle. • Interpretation of",
             "VALUES": "• Curiosity I using circle theorems. • Appreciation of angle property of a circle."
@@ -17524,7 +17524,7 @@
           "cells": {
             "TOPIC": "11.9 CONSTRUCT ION AND LOCI",
             "SUB TOPIC": "11.9.1 Construction 11.9.2 Locus 11.9.3 Loci in two dimensions 11.9.4 Loci in three dimension",
-            "SPECIFIC OUTCOME": "11.9.1.1 Construct line and angle bisectors 11.9.1.2 Explain the meaning of Locus 11.9.1.3 Describe locus of point in two and three dimensions 11.9.1.4 Construct locus of point in two dimensions",
+            "SPECIFIC OUTCOME": "11.9.1.1 Construct line and angle bisectors 11.9.2.1 Explain the meaning of Locus 11.9.3.1 Describe locus of point in two and three dimensions 11.9.4.1 Construct locus of point in two dimensions",
             "KNOWLEDGE": "• Line and angle bisectors • Finding the centre of circle • Constructing a tangent from a point to a circle • meaning of Locus • Locus of points in two and three dimensions (equidistant from a Point and two fixed points, from two intersecting line, from a Straight line) • Locus of points which subtends a constant angle • Locus of points such that the area of triangles is constant",
             "SKILLS": "• Identification of loci of points. • Construction locus of point in two and three dimensions.",
             "VALUES": "• Accuracy in construction. • Neatness in constructing lines and points. • Appreciation of loci."
@@ -17534,8 +17534,8 @@
           "type": "data",
           "cells": {
             "TOPIC": "11.10 TRIGONOME TRY",
-            "SUB TOPIC": "11.10.1 Introduction to Trigonometry 11.10.1 Trigonometric ratios 11.10.4 Sine and Cosine rules 11.10.5 Area of a triangle",
-            "SPECIFIC OUTCOME": "11.10.1.1 Relate right angled triangle to the three trigonometric ratios 11.10.1.2 Describe the three trigonometric ratios on a right angled triangle 11.10.1.3 Calculate sides and angles of a right angled triangle 11.10.2.1 Work with special angles (60o, 45o and 30o) 11.10.4.1 Find sides and angles of non right angled triangles 11.10.5.1 Calculate areas of a non right angled triangle 11.10.7.1 Determine the signs of the three trigonometric ratios in the quadrants 11.10.7.2 Draw graphs for sine, cosine and tangent curves 11.10.7.3 Solve trigonometric equations 11.10.7.4 Use trigonometry to solve practical problems",
+            "SUB TOPIC": "11.10.1 Introduction to Trigonometry 11.10.2 Trigonometric ratios 11.10.3 Sine and Cosine rules 11.10.4 Area of a triangle",
+            "SPECIFIC OUTCOME": "11.10.1.1 Relate right angled triangle to the three trigonometric ratios 11.10.2.1 Describe the three trigonometric ratios on a right angled triangle 11.10.2.2 Calculate sides and angles of a right angled triangle 11.10.2.3 Work with special angles (60o, 45o and 30o) 11.10.3.1 Find sides and angles of non right angled triangles 11.10.4.1 Calculate areas of a non right angled triangle 11.10.4.2 Determine the signs of the three trigonometric ratios in the quadrants 11.10.4.3 Draw graphs for sine, cosine and tangent curves 11.10.4.4 Solve trigonometric equations 11.10.4.5 Use trigonometry to solve practical problems",
             "KNOWLEDGE": "• Sine, cosine and tangent ratios on a right angled triangle (Opposite, adjacent and hypotenuse sides) • Three trigonometric ratios in quadrants • Sides and angles of right angled triangles using the three trigonometric ratios • Special angles (60,045 0and 300) • Finding sides and angles of non right angled triangles using the sine and cosine rule. • Calculating area of a non right angled triangle using the sine rule. • Using of Mathematical tables and scientific calculators • Determining signs of the three trigonometric ratios",
             "SKILLS": "• Comparison • Identification of trigonometric ratios. • Interpretation Opposite, adjacent and hypotenuse sides • Computation of sides and angles of a right angled triangle. • Determination of the signs of the three trigonometric ratios in respective quadrants • Application of trgonometry in rel life situations.",
             "VALUES": "• Appreciation of trigonometry ratios. • Curiosity in using cosine and sine rules. • Logical thinking in computing trigonometric problems."
@@ -17556,8 +17556,8 @@
           "type": "data",
           "cells": {
             "TOPIC": "11.12 MENSURATION",
-            "SUB TOPIC": "11.12.1 Area 11.8.2 Volume",
-            "SPECIFIC OUTCOME": "11.12.1.1 Calculate the area of a sector 11.12.1.2 Calculate surface area of three dimensional figures 11.8.3.1 Calculate volume of prisms 11.8.3 4 Solve problems involving area and volume",
+            "SUB TOPIC": "11.12.1 Area 11.12.2 Volume",
+            "SPECIFIC OUTCOME": "11.12.1.1 Calculate the area of a sector 11.12.1.2 Calculate surface area of three dimensional figures 11.12.2.1 Calculate volume of prisms 11.12.2.2 Solve problems involving area and volume",
             "KNOWLEDGE": "• Area of a sector • Surface area of three dimensional figures (pyramid and cone) • Volume of solids (cone, rectangular and triangular pyramids. Include: frustum) • Solving problems involving area and volume.",
             "SKILLS": "• Interpretation of sector of a circle. • Computation of the area and volume of figures. • Relation between area and volume.",
             "VALUES": "• Appreciation of area and volume of figures. • Accuracy in calculations of volume and area."
@@ -17567,8 +17567,8 @@
           "type": "data",
           "cells": {
             "TOPIC": "11.13 PROBABILITY",
-            "SUB TOPIC": "11.12.3 Laws of probability 11.12.4 Tree Diagrams and grid",
-            "SPECIFIC OUTCOME": "11.12.3.1 Compute probabilities using the laws of probability 11.12.4.1 Calculate probabilities using tree diagrams and grids. 11.12.4.2 Calculate probabilities of mutually exclusive events and compound events 11.12.4.3 Find probabilities of",
+            "SUB TOPIC": "11.13.1 Laws of probability 11.13.2 Tree Diagrams and grid",
+            "SPECIFIC OUTCOME": "11.13.1.1 Compute probabilities using the laws of probability 11.13.2.1 Calculate probabilities using tree diagrams and grids. 11.13.2.2 Calculate probabilities of mutually exclusive events and compound events 11.13.2.3 Find probabilities of",
             "KNOWLEDGE": "• Addition and Multiplication Laws • Calculating probabilities using tree diagrams and grids. • Calculating expected values, Independent and dependent events, Mutually",
             "SKILLS": "• Computation of probabilities using the laws of probability • Interpretation tree diagrams and grids to calculate probabilities. • Communication • Analysis of",
             "VALUES": "• Curiosity in using laws of probabilities. • Logical thinking in calculating probabilities."
@@ -17579,7 +17579,7 @@
           "cells": {
             "TOPIC": "",
             "SUB TOPIC": "",
-            "SPECIFIC OUTCOME": "independent events 11.12.4.5 Apply probability to real life problems",
+            "SPECIFIC OUTCOME": "independent events 11.13.2.4 Apply probability to real life problems",
             "KNOWLEDGE": "exclusive events, conditional events and Compound events. • Continuous sample space.",
             "SKILLS": "mutually exclusive events, compound and independent events.",
             "VALUES": ""
@@ -17589,8 +17589,8 @@
           "type": "data",
           "cells": {
             "TOPIC": "11.14 STATISTIC",
-            "SUB TOPIC": "11.14.2 Cumulative frequency tables 11.14.3 Measures of dispersion",
-            "SPECIFIC OUTCOME": "12.7.2.1 Construct cumulative frequency tables using grouped and ungrouped data 12.7.2.2 Draw cumulative frequency curves 12.7.2.3 Draw relative cumulative curves 12.7.3.2 Calculate the range, inter quartile range, and semi inter quartile range 12.7.3.3 Calculate the percentiles 12.7.3.4 Calculate variance and standard deviation for ungrouped and grouped data",
+            "SUB TOPIC": "11.14.1 Cumulative frequency tables 11.14.2 Measures of dispersion",
+            "SPECIFIC OUTCOME": "12.14.1.1 Construct cumulative frequency tables using grouped and ungrouped data 12.14.1.2 Draw cumulative frequency curves 12.14.1.3 Draw relative cumulative curves 12.14.2.1 Calculate the range, inter quartile range, and semi inter quartile range 12.14.2.2 Calculate the percentiles 12.14.2.3 Calculate variance and standard deviation for ungrouped and grouped data",
             "KNOWLEDGE": "• Constructing Cumulative frequency tables • Drawing Cumulative frequency curves (ogive) • Drawing Relative cumulative frequency curves • Calculating the range, inter quartile range, semi inter quartile range and Percentiles • Calculating variance and standard deviation for ungrouped and grouped data",
             "SKILLS": "• Drawing cumulative tables and frequency curves. • Computation of measures of dispersion. • Interpretation of cumulative curves.",
             "VALUES": "• Logical thinking in computation of measures of dispersion • Appreciation of cumulative and frequency curves."

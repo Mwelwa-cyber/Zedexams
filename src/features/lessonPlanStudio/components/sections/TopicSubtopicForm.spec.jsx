@@ -212,3 +212,17 @@ describe('TopicSubtopicForm — disabled state', () => {
     expect(screen.getByRole('button', { name: /topic & subtopic/i })).toBeDisabled()
   })
 })
+
+describe('TopicSubtopicForm — a topic saved under an old number', () => {
+  const NOW = [{ label: '10.1 SETS', subtopics: ['10.1.1 Set Operations'] }]
+
+  it('moves to the same topic under its new number, with no reset notice', () => {
+    useSubjectTopics.mockReturnValue({ topics: NOW, loading: false, error: null })
+    const { onTopicChange, onSubtopicChange } = renderForm({
+      topicData: { topic: '10.2 SETS', subtopic: '10.2.1 Set Operations', subtopicRow: null },
+    })
+    expect(onTopicChange).toHaveBeenCalledWith('10.1 SETS')
+    expect(onSubtopicChange).toHaveBeenLastCalledWith('10.1.1 Set Operations')
+    expect(screen.queryByText(/was reset/)).not.toBeInTheDocument()
+  })
+})

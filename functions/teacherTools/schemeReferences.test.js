@@ -20,9 +20,9 @@ test("pages read as a teacher writes them", () => {
 
 test("each week gets the syllabus and the page of its outcomes, and no book", () => {
   const weeks = [
-    {topic: "11.3 COORDINATE GEOMETRY", specificCompetences: ["11.6.1.2 Calculate the mid-point"], references: "Module p. 99"},
-    {topic: "11.6 QUADRATIC EQUATIONS", specificCompetences: ["11.6.1.2 Solve quadratic equations"]},
-    {topic: "11.5 and 11.7", specificCompetences: ["11.5.1.2 Sketch the graph", "11.15.1.1 Describe variation"]},
+    {topic: "11.3 COORDINATE GEOMETRY", specificCompetences: ["11.3.2.1 Calculate the mid-point"], references: "Module p. 99"},
+    {topic: "11.6 QUADRATIC EQUATIONS", specificCompetences: ["11.6.2.2 Solve quadratic equations"]},
+    {topic: "11.5 and 11.7", specificCompetences: ["11.5.1.2 Sketch the graph", "11.7.1.1 Describe variation"]},
   ];
   assert.deepEqual(refs(weeks, outline("G11", "mathematics")), [
     "Mathematics Syllabus, Grades 10 to 12, p. 7",

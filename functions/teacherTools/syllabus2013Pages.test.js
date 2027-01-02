@@ -28,9 +28,9 @@ test("page numbers are whole and above zero", () => {
 });
 
 test("a code printed twice is read in printed order", () => {
-  const grade11 = sheetPages(MATHS, "Grade 11");
-  assert.equal(grade11.next("11.6.1.2"), 7); // the mid-point of two points
-  assert.equal(grade11.next("11.6.1.2"), 8); // solve quadratic equations
+  const grade5 = sheetPages("Home Economics Syllabus (Grades 5-7, 2013)", "Grade 5");
+  assert.equal(grade5.next("5.1.1.1"), 2); // Food and Nutrition
+  assert.equal(grade5.next("5.1.1.1"), 4); // Home Management
 });
 
 test("codes the document prints out of order keep their own page", () => {

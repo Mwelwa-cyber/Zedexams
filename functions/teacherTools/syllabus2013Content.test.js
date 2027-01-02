@@ -55,7 +55,7 @@ test("a phrase the page edge cut off is left out, and so is an empty row", () =>
 test("the stored syllabus: Grade 11 maths, gradient", () => {
   const rows = get2013CurriculumDataTopics()
       .find((t) => t.grade === "G11" && t.subject === "mathematics" && /COORDINATE/.test(t.topic)).contentRows;
-  const row = rows.find((r) => r.codes.includes("11.6.1.3"));
+  const row = rows.find((r) => r.codes.includes("11.3.3.1"));
   assert.ok(row.knowledge.includes("Gradient point form"));
   assert.ok(row.skills.includes("Calculation of gradient of a line segment"));
   assert.ok(row.values.includes("Curiosity in using distance and gradient formula"));
