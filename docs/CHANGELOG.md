@@ -5,6 +5,23 @@ on every push to `main`. Newest entries at the top.
 
 ## Unreleased
 
+## 2027-01-02
+
+### Changed
+
+- Schemes of work: a second OBC layout with Knowledge, Skills and Values (#3551)
+- Books: open from Johannesburg, and start that server early (#3550)
+- Books & Guides: save whole units on the phone to read without data (#3549)
+- Books & Guides: search ideas come from the book itself (#3547)
+- Books & Guides: a book's own description, and a Free tag that follows the theme (#3546)
+- Books: /api/teacher/books back on us-central1 (Hosting refuses africa-south1) (#3548)
+- Books & Guides: go on with the last three books and workbooks opened (#3544)
+- Books & Guides: grey shelf outline while books load (#3542)
+- Books & Guides: sort the shelf by grade and class (#3543)
+- Books: /api/teacher/books now goes to the Johannesburg twin (#3545)
+- Books load faster: Johannesburg twin, kept covers, book list a few at a time (#3541)
+- Posta drafts holiday greetings for teachers and learners (#3540)
+
 ## 2027-01-01
 
 ### Changed
