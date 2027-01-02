@@ -39,6 +39,7 @@ import {
 } from '../../../utils/teacherLibraryService'
 import { useLibraryDocSave } from '../../../hooks/useLibraryDocSave'
 import RecordOfWorkView from '../components/RecordOfWorkView'
+import { ChartNoAxesColumnIncreasing } from 'lucide-react'
 import StudioPageHeader from '../../../shared/components/StudioPageHeader'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import ConfirmDialog from '../../../shared/components/ConfirmDialog'
@@ -554,7 +555,7 @@ export default function RecordOfWorkStudio() {
           eyebrow="Record of Work"
           title="What you actually taught, week by week"
           subtitle="Pull the term straight out of your scheme of work, then log coverage and remarks as you teach — ready for the head teacher's check."
-          emoji="🗂️"
+          icon={ChartNoAxesColumnIncreasing}
         />
 
         <div className="space-y-6">

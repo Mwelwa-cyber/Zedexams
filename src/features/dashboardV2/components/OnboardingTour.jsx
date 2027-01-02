@@ -7,7 +7,7 @@ import {
   Compass,
   LayoutGrid,
   Lightbulb,
-  Sparkles,
+  LayoutDashboard, NotebookPen,
 } from 'lucide-react'
 import {
   placeCard,
@@ -60,7 +60,7 @@ const WELCOME_POINTS = [
 const STEPS = [
   {
     id: 'welcome',
-    icon: Sparkles,
+    icon: LayoutDashboard,
     target: null,
     title: 'Welcome to your new dashboard',
     body: 'See where everything is. It takes less than a minute, and you can see it again from Help & Support.',
@@ -333,7 +333,7 @@ export default function OnboardingTour({ isMobile = false, loading = false, welc
         >
           <div className="tdv2-tour-eyebrow">
             <span className="tdv2-tour-icon" aria-hidden="true">
-              <Sparkles size={19} strokeWidth={1.75} />
+              <NotebookPen size={19} strokeWidth={1.75} />
             </span>
             <span className="tdv2-tour-count">Your first lesson plan</span>
           </div>

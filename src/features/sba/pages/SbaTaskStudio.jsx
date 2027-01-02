@@ -31,6 +31,7 @@ import { useGenerationGate } from '../../../hooks/useGenerationGate'
 import { useIsMounted } from '../../../hooks/useIsMounted'
 import { useAiOperationLock } from '../../../hooks/useAiOperationLock'
 import { stableFingerprint } from '../../../hooks/aiOperationLockCore'
+import { ClipboardCheck, PenLine } from 'lucide-react'
 import StudioPageHeader from '../../../shared/components/StudioPageHeader'
 import StudioOutputBoundary from '../../../shared/components/StudioOutputBoundary'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
@@ -460,7 +461,7 @@ export default function SbaTaskStudio() {
           subtitle={isCbc
             ? 'One compliant task at a time — the right task type and marking scheme for Grades 4–5 under the new curriculum. No multiple choice.'
             : 'One compliant task at a time — the right task type, Bloom level and marking scheme for Grades 5–7. No multiple choice.'}
-          emoji="🏫"
+          icon={ClipboardCheck}
         />
 
         <SbaCurriculumSwitch curriculum={curriculum} onChange={setCurriculum} autoOld={autoOld} />
@@ -601,7 +602,7 @@ export default function SbaTaskStudio() {
 
             <button type="submit" disabled={status === 'generating'}
               className="studio-btn-primary w-full disabled:opacity-50">
-              {status === 'generating' ? 'Generating…' : '✨ Generate SBA task'}
+              {status === 'generating' ? 'Generating…' : <><PenLine size={16} aria-hidden="true" /> Generate SBA task</>}
             </button>
             {usage && (
               <div className="text-xs theme-text-secondary text-center">

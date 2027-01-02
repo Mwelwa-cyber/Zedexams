@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { BookOpen, GraduationCap, PuzzlePieceIcon, ArrowRight, Sparkles, Lightbulb, Globe, ShieldCheck, Layers } from '../../../shared/components/icons'
+import { BookOpen, GraduationCap, PuzzlePieceIcon, ArrowRight, Lightbulb, Globe, ShieldCheck, Layers } from '../../../shared/components/icons'
 import Icon from '../../../shared/components/Icon'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import FullSyllabusLink from '../components/FullSyllabusLink'
@@ -222,7 +222,7 @@ export default function CurriculumHome() {
       <section className="mt-8">
         <header className="mb-3">
           <div className="inline-flex items-center gap-1.5 text-[11px] font-black uppercase tracking-[0.14em]" style={{ color: GREEN_INK }}>
-            <Icon as={Sparkles} size="xs" strokeWidth={2.2} />
+            <Icon as={BookOpen} size="xs" strokeWidth={2.2} />
             Foundations
           </div>
           <h2 className="mt-1 text-xl font-black theme-text">The Competence-Based Curriculum</h2>

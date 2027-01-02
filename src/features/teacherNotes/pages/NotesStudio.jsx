@@ -655,7 +655,7 @@ export default function NotesStudio() {
                 active={mode === MODE_STANDALONE}
                 onClick={() => setMode(MODE_STANDALONE)}
               >
-                ✨ Standalone
+                📝 Standalone
               </ModeTab>
             </div>
 

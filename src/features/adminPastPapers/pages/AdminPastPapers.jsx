@@ -359,7 +359,7 @@ export default function AdminPastPapers() {
             >
               {bulkBusy
                 ? (progress || 'Working…')
-                : `✨ Make draft quizzes (${Math.min(convertibleCount, MAX_BULK)})`}
+                : `Make draft quizzes (${Math.min(convertibleCount, MAX_BULK)})`}
             </button>
           )}
           <Link
@@ -565,7 +565,7 @@ export default function AdminPastPapers() {
                       className="text-xs font-bold rounded-full px-3 min-h-[36px] border-2 border-violet-300 text-violet-700 hover:bg-violet-50 disabled:opacity-50"
                       title="Makes a draft quiz from this PDF. You check it before learners see it."
                     >
-                      {converting === p.id ? (progress || 'Working…') : '✨ Make a draft quiz'}
+                      {converting === p.id ? (progress || 'Working…') : 'Make a draft quiz'}
                     </button>
                   )}
                   <Link

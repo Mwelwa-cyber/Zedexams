@@ -5,7 +5,7 @@
 // Taking a note away from learners asks first.
 
 import { useState } from 'react'
-import { Sparkles, EyeOff } from '../../../shared/components/icons'
+import { Send, EyeOff } from '../../../shared/components/icons'
 import { publishNote, unpublishNote } from '../lib/firestore'
 import { NOTE_STATUS } from '../../../config/curriculum'
 import ConfirmDialog from '../../../shared/components/ConfirmDialog'
@@ -81,7 +81,7 @@ export function PublishToggle({ noteId, title, status, disabled, beforePublish, 
       className="min-h-[40px] text-sm px-4 rounded-lg text-white transition hover:opacity-90 inline-flex items-center gap-1.5 disabled:opacity-50"
       style={{ backgroundColor: '#047857' }}
     >
-      <Sparkles size={14} />
+      <Send size={14} />
       {busy ? 'Publishing…' : 'Publish'}
     </button>
   )

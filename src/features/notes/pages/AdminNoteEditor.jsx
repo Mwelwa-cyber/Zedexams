@@ -32,7 +32,7 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { getFunctions, httpsCallable } from 'firebase/functions'
 import {
   ArrowLeft, Save, FileText, Upload, Trash2, Loader2, Layout,
-  Sparkles,
+  ListChecks, ImageIcon, Highlighter,
 } from '../../../shared/components/icons'
 import { useAuth } from '../../../contexts/AuthContext'
 import { NOTE_FORMAT, NOTE_STATUS } from '../../../config/curriculum'
@@ -832,7 +832,7 @@ export function AdminNoteEditor() {
                 className="min-h-[40px] text-sm px-3 rounded-lg bg-[var(--accent)] text-white hover:opacity-90 transition inline-flex items-center gap-1.5"
                 title="Open the quiz creator with this note's grade and subject filled in"
               >
-                <Sparkles size={14} /> Create quiz from these notes
+                <ListChecks size={14} /> Create quiz from these notes
               </Link>
             ) : null)}
 
@@ -845,7 +845,7 @@ export function AdminNoteEditor() {
               >
                 {picState === 'generating'
                   ? <><Loader2 size={14} className="animate-spin" /> Making the pictures…</>
-                  : <><Sparkles size={14} /> Make the missing pictures ({missingPictures})</>}
+                  : <><ImageIcon size={14} /> Make the missing pictures ({missingPictures})</>}
               </button>
             )}
             {picState === 'done' && picResult && (
@@ -867,7 +867,7 @@ export function AdminNoteEditor() {
                   className="text-sm px-3 py-1.5 rounded-lg border border-neutral-200 hover:bg-neutral-50 inline-flex items-center gap-1.5 text-neutral-800 disabled:opacity-50"
                   title="Generate AI highlights for this study note"
                 >
-                  <Sparkles size={14} /> {smartState === 'loading' ? 'Generating…' : 'Generate AI highlights'}
+                  <Highlighter size={14} /> {smartState === 'loading' ? 'Generating…' : 'Generate AI highlights'}
                 </button>
                 {smartMsg && (
                   <span className={`text-xs ${smartState === 'error' ? 'text-red-600' : 'text-emerald-700'}`}>
@@ -937,7 +937,7 @@ export function AdminNoteEditor() {
         {isVisual && (
           <div className="mt-4">
             <div className="bg-violet-50 border border-violet-200 rounded-xl p-4 mb-4 flex gap-3 items-start">
-              <Sparkles size={18} className="text-violet-700 mt-0.5 shrink-0" />
+              <ImageIcon size={18} className="text-violet-700 mt-0.5 shrink-0" />
               <div className="text-sm text-violet-900">
                 <strong>AI picture slides.</strong> You can look at the slides below. Learners cannot open picture
                 slides yet, so they cannot be published. To change them, make new slides.

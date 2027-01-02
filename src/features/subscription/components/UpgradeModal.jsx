@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { ArrowLeft, ArrowRight, Check, Loader2, Lock, Sparkles, X } from '../../../shared/components/icons'
+import { ArrowLeft, ArrowRight, Check, CreditCard, Loader2, Lock, Sparkles, X } from '../../../shared/components/icons'
 import { isNativePlatform } from '../../../utils/runtime'
 import { markPremiumActionPaid } from '../lib/pendingPremiumAction'
 import { resolveInvoicePdfUrl } from '../../../utils/invoices'
@@ -552,7 +552,7 @@ function LencoUpgradeModal({ onClose, portal, planIds, defaultPlanId }) {
               <div className="ck-emblem mx-auto mb-3 hidden h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-orange-400 to-orange-500 text-2xl shadow-lg shadow-orange-500/30 sm:flex">
                 {copy.emblem
                   ? <span aria-hidden="true">{copy.emblem}</span>
-                  : <Icon as={Sparkles} size="lg" className="text-white" />}
+                  : <Icon as={CreditCard} size="lg" className="text-white" />}
               </div>
               <h2 className="px-9 text-lg font-black leading-snug text-gray-900 min-[360px]:text-xl sm:px-0 sm:text-2xl">{copy.title}</h2>
               <p className="text-sm text-gray-500 mt-1">{papersOnly ? 'Open every past paper quiz in full' : copy.subtitle}</p>
@@ -632,7 +632,7 @@ function LencoUpgradeModal({ onClose, portal, planIds, defaultPlanId }) {
                     >
                       {isPopular && (
                         <span className="ck-tag absolute -top-2.5 left-4 inline-flex items-center gap-1 rounded-full bg-indigo-500 px-2.5 py-0.5 text-[11px] font-bold text-white shadow-sm">
-                          <Icon as={Sparkles} size="xs" className="text-white" strokeWidth={2.2} />
+                          {!isTeacherPortal(portal) && <Icon as={Sparkles} size="xs" className="text-white" strokeWidth={2.2} />}
                           Most popular
                         </span>
                       )}
@@ -849,7 +849,7 @@ function LencoUpgradeModal({ onClose, portal, planIds, defaultPlanId }) {
                 <span>{isUpgrade ? "You're upgrading to" : "You're subscribing to"} <span className="font-semibold text-gray-700">{plan.name}</span></span>
                 {isYearly && (
                   <span className="inline-flex items-center gap-1 rounded-full bg-indigo-100 px-2 py-0.5 text-[11px] font-bold text-indigo-700">
-                    <Icon as={Sparkles} size="xs" strokeWidth={2.2} /> 2 months free
+                    {!isTeacherPortal(portal) && <Icon as={Sparkles} size="xs" strokeWidth={2.2} />} 2 months free
                   </span>
                 )}
               </p>

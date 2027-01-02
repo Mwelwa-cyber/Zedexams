@@ -262,7 +262,7 @@ export function reminderCopy(status, audience) {
   return {
     tone: 'free',
     badge: 'Free Plan',
-    emoji: '✨',
+    emoji: isTeacher ? '🎓' : '✨',
     title: isTeacher ? 'Unlock the full teacher toolkit' : 'Open everything with Premium',
     body: isTeacher
       ? 'This is part of ZedExams Pro — AI lesson plans, schemes, assessments, downloads and premium library content.'

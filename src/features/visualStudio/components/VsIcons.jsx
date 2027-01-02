@@ -14,7 +14,6 @@ function S({ children, size = 20 }) {
   )
 }
 
-export const IconSparkles = (p) => <S {...p}><path d="M12 3l1.8 4.6L18 9.4l-4.2 1.8L12 16l-1.8-4.8L6 9.4l4.2-1.8z" /><path d="M19 14l.7 1.8L21.5 16.5l-1.8.7L19 19l-.7-1.8L16.5 16.5l1.8-.7z" /></S>
 export const IconTemplate = (p) => <S {...p}><rect x="3" y="3" width="7" height="7" rx="1" /><rect x="14" y="3" width="7" height="7" rx="1" /><rect x="3" y="14" width="7" height="7" rx="1" /><rect x="14" y="14" width="7" height="7" rx="1" /></S>
 export const IconBank = (p) => <S {...p}><circle cx="8" cy="8" r="4" /><path d="M3 21l6-6" /><rect x="13" y="13" width="8" height="8" rx="1" /><path d="M14 4h7v6" /></S>
 export const IconBlank = (p) => <S {...p}><path d="M12 5v14M5 12h14" /></S>

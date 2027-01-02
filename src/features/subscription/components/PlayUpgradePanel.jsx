@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Check, Loader2, Sparkles, X } from '../../../shared/components/icons'
+import { Check, CreditCard, Loader2, Sparkles, X } from '../../../shared/components/icons'
 import { useAuth } from '../../../contexts/AuthContext'
 import { isPendingLearnerGrade } from '../../../config/curriculum'
 import { LEARNER_BENEFITS, LEARNER_PAPER_BENEFITS } from '../../../engines/payment-engine/learnerBenefits'
@@ -325,7 +325,7 @@ export default function PlayUpgradePanel({ onClose, portal, planIds, defaultPlan
             <Icon as={X} size="md" />
           </button>
           <div className="ck-emblem mx-auto mb-2 flex h-12 w-12 items-center justify-center rounded-2xl bg-white/20 text-white">
-            <Icon as={Sparkles} size="lg" strokeWidth={2.1} />
+            <Icon as={portal === 'teacher' || portal === 'maxUpgrade' ? CreditCard : Sparkles} size="lg" strokeWidth={2.1} />
           </div>
           <h2 className="text-2xl font-black text-white">{phase === 'managed' ? 'Your plan' : copy.title}</h2>
           {phase !== 'managed' && (

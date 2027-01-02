@@ -124,6 +124,7 @@
     "test:ui-audit-tokens": "node src/features/uiAudit/lib/tokenReader.test.js",
     "test:ui-audit-forced-states": "node src/features/uiAudit/lib/forcedStates.test.js",
     "test:ui-audit-icons": "node src/features/uiAudit/lib/iconInventory.test.js",
+    "test:plain-icons": "node scripts/test-plain-icons.mjs",
     "test:maths-subjects": "node scripts/test-maths-subjects.mjs",
     "test:maths-round-trip": "node scripts/test-maths-round-trip.mjs",
     "test:maths-parity": "node src/utils/mathsPaperParity.test.js",

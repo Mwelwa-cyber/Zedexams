@@ -20,7 +20,7 @@ export default function BookLock({ book, unit, onLeave }) {
       <div className="tbk-lock-card">
         <BookPicture bookId={book.id} name={workbook ? 'cover' : `unit-${unit.n}`} className="is-locked" />
         <span className="tbk-lock-mark" aria-hidden="true">🔒</span>
-        <p className="tbk-lock-tag">✦ Pro and Max</p>
+        <p className="tbk-lock-tag">Pro and Max</p>
         <h2>{workbook ? `The rest of the ${kindName(book)}` : shortNameOf(unit)} {isWorksheets(book) ? 'come' : 'comes'} with Pro</h2>
         <p>
           {workbook

@@ -36,7 +36,7 @@ const DOMAINS = [
   ['🏃', 'Physical', 'Fine and gross motor-skills development.'],
   ['❤️', 'Social, Emotional, Spiritual & Moral', 'Relationships, self-regulation, values and confidence.'],
   ['💬', 'Language', 'Receptive and expressive language development.'],
-  ['✨', 'Aesthetic', 'Appreciation of beauty, creativity and imagination.'],
+  ['🎨', 'Aesthetic', 'Appreciation of beauty, creativity and imagination.'],
   ['🧠', 'Cognitive & Intellectual', 'Curiosity, memory, problem-solving and early reasoning.'],
 ]
 

@@ -127,8 +127,12 @@ export default function LockedFeatureModal() {
         {/* Hero */}
         <div className={`relative overflow-hidden px-5 pt-5 pb-4 text-center text-white ${isTeacher ? 'bg-gradient-to-br from-purple-600 via-violet-600 to-indigo-600' : 'bg-[#2a3142]'}`}>
           <span className="pointer-events-none absolute -right-8 -top-10 h-28 w-28 rounded-full bg-white/10 blur-xl" aria-hidden="true" />
-          <span className="pointer-events-none absolute left-4 top-3 text-sm text-white/40" aria-hidden="true">✦</span>
-          <span className="pointer-events-none absolute right-5 bottom-4 text-xs text-white/30" aria-hidden="true">✦</span>
+          {!isTeacher && (
+            <>
+              <span className="pointer-events-none absolute left-4 top-3 text-sm text-white/40" aria-hidden="true">✦</span>
+              <span className="pointer-events-none absolute right-5 bottom-4 text-xs text-white/30" aria-hidden="true">✦</span>
+            </>
+          )}
           <div className="relative mx-auto mb-2 flex h-11 w-11 animate-float items-center justify-center rounded-xl bg-white/15 shadow-lg shadow-black/10 backdrop-blur">
             <Icon as={Lock} size="md" strokeWidth={2.1} />
           </div>

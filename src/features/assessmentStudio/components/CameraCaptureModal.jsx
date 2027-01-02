@@ -212,7 +212,7 @@ export default function CameraCaptureModal({ onConfirm, onClose }) {
       >
         <div className="flex items-center justify-between gap-3 mb-2">
           <h3 style={{ fontWeight: 900, fontSize: 18, color: 'var(--zt-text)', margin: 0 }}>
-            {stage === 'review' ? '✨ Review captured image' : '📷 Capture a diagram'}
+            {stage === 'review' ? '📷 Review captured image' : '📷 Capture a diagram'}
           </h3>
           <button type="button" onClick={onClose} aria-label="Close"
             style={{ fontSize: 22, lineHeight: 1, border: 'none', background: 'none', cursor: 'pointer' }}>×</button>
@@ -292,7 +292,7 @@ export default function CameraCaptureModal({ onConfirm, onClose }) {
 
         {stage === 'enhancing' && (
           <div style={{ textAlign: 'center', padding: '40px 12px', color: 'var(--zt-text-muted)' }}>
-            <div style={{ fontSize: 36 }}>✨</div>
+            <div style={{ fontSize: 36 }} aria-hidden="true">🖼️</div>
             <p style={{ marginTop: 8, fontSize: 14 }}>{busyMsg || 'Working…'}</p>
           </div>
         )}
@@ -315,7 +315,7 @@ export default function CameraCaptureModal({ onConfirm, onClose }) {
                         background: active ? '#e7f3f5' : '#fff', color: '#0e2a32',
                       }}
                     >
-                      {k === 'enhanced' ? '✨ Enhanced' : 'Original'}
+                      {k === 'enhanced' ? 'Enhanced' : 'Original'}
                     </button>
                   )
                 })}

@@ -16,7 +16,7 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import Icon from '../../../shared/components/Icon'
-import { ArrowRight, ChevronDown, Sparkles } from '../../../shared/components/icons'
+import { ArrowRight, ChevronDown, Check } from '../../../shared/components/icons'
 import { capture } from '../../../utils/analytics'
 import { formatResetClock, formatResetIn, msUntilDailyReset } from '../../../utils/usageReset'
 
@@ -86,13 +86,13 @@ export default function PlanUsageCard({ usage, loading }) {
       <div className="teacher-usage-card">
         <div className="teacher-usage-card__row">
           <span className={`teacher-plan-chip teacher-plan-chip--${usage.plan}`}>
-            <span aria-hidden="true">{isFree || starter ? '⭐' : '👑'}</span> {usage.planLabel}{starter ? '' : ' Plan'}
+            {!isFree && !starter && <span aria-hidden="true">👑 </span>}{usage.planLabel}{starter ? '' : ' Plan'}
           </span>
 
           <div className="teacher-usage-card__metric">
             {unlimited ? (
               <span className="teacher-usage-card__spark" aria-hidden="true">
-                <Icon as={Sparkles} size="md" />
+                <Icon as={Check} size="md" />
               </span>
             ) : (
               <UsageGauge value={remaining} pct={gaugePct} />

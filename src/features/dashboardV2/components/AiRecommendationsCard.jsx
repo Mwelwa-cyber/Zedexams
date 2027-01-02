@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { ArrowRight, BookOpen, Sparkles } from 'lucide-react'
+import { ArrowRight, BookOpen, Lightbulb } from 'lucide-react'
 import CardPlaceholder from './CardPlaceholder'
 import useGlassTile from '../../../hooks/useGlassTile'
 import '../../../shared/components/glassSurface.css'
@@ -38,7 +38,7 @@ export default function AiRecommendationsCard({ recommendations = [], loading = 
     >
       <div className="tdv2-card-head">
         <h2 className="tdv2-eyebrow" id="tdv2-ai-h">
-          <Sparkles size={17} strokeWidth={2} aria-hidden="true" />
+          <Lightbulb size={17} strokeWidth={2} aria-hidden="true" />
           AI Recommendations
         </h2>
       </div>

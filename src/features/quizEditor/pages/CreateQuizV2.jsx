@@ -1613,7 +1613,7 @@ export default function CreateQuizV2() {
             className="inline-flex items-center gap-2 mb-3 rounded-full text-xs font-bold uppercase tracking-wider"
             style={{ background: 'var(--zt-accent)', color: 'var(--zt-on-accent)', padding: '7px 14px' }}
           >
-            ✨ New quiz
+            New quiz
           </span>
           <h1 style={{ fontFamily: 'var(--zx-font-title)', fontWeight: 800, fontSize: 36, lineHeight: 1.05, margin: '0 0 8px', letterSpacing: '-.3px' }}>
             Build your quiz
@@ -1731,7 +1731,7 @@ export default function CreateQuizV2() {
         <div className="theme-accent-bg theme-border space-y-3 rounded-2xl border p-5">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
-              <h2 className="theme-text font-black">✦ AI Quiz Generator</h2>
+              <h2 className="theme-text font-black">AI Quiz Generator</h2>
               <p className="theme-text mt-0.5 text-sm">Generate draft multiple-choice questions, then edit them below before saving.</p>
             </div>
             <span className="theme-card theme-border theme-accent-text hidden rounded-full border px-3 py-1 text-xs font-black sm:inline-flex">Teacher tool</span>
@@ -1764,7 +1764,7 @@ export default function CreateQuizV2() {
             </select>
           </div>
           <button type="button" onClick={handleGenerateQuestions} disabled={aiGenerating || saving} className="theme-accent-fill theme-on-accent w-full rounded-xl px-5 py-3 font-black transition-all duration-fast ease-out shadow-elev-sm shadow-elev-inner-hl hover:-translate-y-px hover:shadow-elev-md disabled:opacity-60 disabled:pointer-events-none sm:w-auto">
-            {aiGenerating ? '✦ Generating…' : '✦ Generate questions'}
+            {aiGenerating ? 'Generating…' : 'Generate questions'}
           </button>
           {aiGenerating && (
             <div className="mt-4">

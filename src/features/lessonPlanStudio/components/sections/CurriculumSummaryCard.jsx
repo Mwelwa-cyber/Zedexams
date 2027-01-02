@@ -1,7 +1,7 @@
 import { ActivityChip } from '../cards/ActivityChip.jsx'
 import { competencesOf } from '../../lib/competenceChoice.js'
 import { resolveFocusActivities } from '../../lib/activityFocus.js'
-import { Sparkles } from '../../../../shared/components/icons'
+import { BookOpen } from '../../../../shared/components/icons'
 
 const SECTION_LABEL_CLS = 'block text-[10px] font-bold uppercase tracking-widest text-[#4A5A6E] mb-1'
 const SECTION_VALUE_CLS = 'text-[13px] text-[#3d3529] leading-snug'
@@ -41,7 +41,7 @@ export function CurriculumSummaryCard({
       {/* Card header */}
       <div className="mb-3 flex items-center gap-2">
         <span className="grid h-6 w-6 flex-shrink-0 place-items-center rounded-lg border border-[#0F1B2D] bg-accent text-on-accent" aria-hidden="true">
-          <Sparkles size={13} />
+          <BookOpen size={13} />
         </span>
         <p className="text-[12px] font-semibold text-[#3d3529]">From the syllabus</p>
         <span className="ml-auto rounded-md bg-white/70 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wide text-indigo-600">

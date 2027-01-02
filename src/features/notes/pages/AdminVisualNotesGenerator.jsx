@@ -19,7 +19,7 @@ import { getFunctions, httpsCallable } from 'firebase/functions'
 import app from '../../../firebase/config'
 
 import {
-  ArrowLeft, Sparkles, Loader2, Save, AlertTriangle,
+  ArrowLeft, ImageIcon, Loader2, Save, AlertTriangle,
 } from '../../../shared/components/icons'
 import { useAuth } from '../../../contexts/AuthContext'
 import { GRADES, SUBJECTS, NOTE_FORMAT } from '../../../config/curriculum'
@@ -195,7 +195,7 @@ export function AdminVisualNotesGenerator() {
         </div>
 
         <h1 className="font-display text-3xl mb-1 text-neutral-900 inline-flex items-center gap-2">
-          <Sparkles size={22} className="text-[var(--accent)]" /> Make picture slides
+          <ImageIcon size={22} className="text-[var(--accent)]" /> Make picture slides
         </h1>
         <p className="text-sm text-neutral-500 mb-6">
           Slides with pictures for one topic. Check them below, then save them as a draft note. Learners cannot open
@@ -267,7 +267,7 @@ export function AdminVisualNotesGenerator() {
             >
               {phase === 'generating'
                 ? <><Loader2 size={14} className="animate-spin" /> Making them…</>
-                : <><Sparkles size={14} /> {deck ? 'Make new slides' : 'Make the slides'}</>}
+                : <><ImageIcon size={14} /> {deck ? 'Make new slides' : 'Make the slides'}</>}
             </button>
           </div>
         </div>

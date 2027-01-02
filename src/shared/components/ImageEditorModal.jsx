@@ -351,7 +351,7 @@ export default function ImageEditorModal({ imageUrl, imageWidth = 'full', onAppl
               <button type="button" style={GHOST_BTN} onClick={startCrop}>✂️ Crop</button>
               <button type="button" style={GHOST_BTN} onClick={() => rotate(-90)}>↺ Left</button>
               <button type="button" style={GHOST_BTN} onClick={() => rotate(90)}>↻ Right</button>
-              <button type="button" style={GHOST_BTN} onClick={() => runEnhance(false)}>✨ Enhance</button>
+              <button type="button" style={GHOST_BTN} onClick={() => runEnhance(false)}>◐ Enhance</button>
               <button type="button" style={GHOST_BTN} onClick={() => runEnhance(true)}>◧ B&amp;W</button>
             </div>
 

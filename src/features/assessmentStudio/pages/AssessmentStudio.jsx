@@ -2869,7 +2869,7 @@ function AssessmentStudioPaper({ onAdopt }) {
         warnings: imported.warnings,
       })
       const importedCount = (imported.sections?.length || imported.questions?.length || 0)
-      const smartTag = imported.smartApplied ? '✨ Smart-imported ' : 'Imported '
+      const smartTag = imported.smartApplied ? 'Smart-imported ' : 'Imported '
       showToast(`${smartTag}${importedCount} question${importedCount === 1 ? '' : 's'}. Review before saving.`)
       changeView('builder')
       closeSlide()

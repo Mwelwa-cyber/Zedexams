@@ -55,7 +55,7 @@ export default function BulkAnswerKey({ questions = [], onSetOne, onApplyMany, o
               title={unanswered ? 'Let AI work out the blank answers (verify before publishing)' : 'All answers are already set'}
               className="rounded-lg border border-purple-300 bg-purple-50 px-2.5 py-1 text-xs font-black text-purple-800 transition-colors hover:bg-purple-100 disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              {suggesting ? 'Thinking…' : '✨ Suggest with AI'}
+              {suggesting ? 'Thinking…' : 'Suggest with AI'}
             </button>
           )}
           <span className={`rounded-full px-2.5 py-1 text-xs font-black ${

@@ -18,6 +18,7 @@ import { listDraftsRemote, deleteDraftRemote } from '../../hooks/draft/draftClou
 import { idbListDrafts, idbDeleteDraft } from '../../hooks/draft/draftIdbStore'
 import { TOOL_META, getGeneration } from '../../utils/teacherLibraryService'
 import { timeAgo } from '../../utils/gamificationService'
+import { FileClock } from 'lucide-react'
 import StudioPageHeader from '../../shared/components/StudioPageHeader'
 import SeoHelmet from '../../shared/components/SeoHelmet'
 import ConfirmDialog from '../../shared/components/ConfirmDialog'
@@ -119,7 +120,7 @@ export default function RecoveryCentre() {
           eyebrow="Drafts"
           title="Your unfinished drafts"
           subtitle="Work you started in a studio and have not finished: lesson plans, schemes, forecasts, records of work, mark schedules, timetables and SBA sheets. Test papers are on the Assessments page. A slide lesson or a new class opens with its own draft."
-          emoji="🗂️"
+          icon={FileClock}
         />
 
         {status === 'loading' && (
@@ -137,7 +138,7 @@ export default function RecoveryCentre() {
 
         {status === 'ready' && rows.length === 0 && (
           <div className="studio-card p-12 text-center">
-            <div className="text-4xl mb-3" aria-hidden="true">✨</div>
+            <div className="text-4xl mb-3" aria-hidden="true">📝</div>
             <h2 className="studio-display" style={{ fontSize: 20 }}>No drafts in progress</h2>
             <p className="text-sm max-w-md mx-auto mt-1 theme-text-secondary">
               Work you start in a studio is kept here until it is in your library.

@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight, Sparkles, LogOut } from 'lucide-react'
+import { ChevronLeft, ChevronRight, PenLine, LogOut } from 'lucide-react'
 import { WIZARD_STEPS, REVIEW_STEP } from './wizardSteps'
 import useHideOnScroll from '../../../../hooks/useHideOnScroll'
 
@@ -134,7 +134,7 @@ export function StickyWizardNav({
                 </span>
               ) : (
                 <span className="inline-flex items-center justify-center gap-2">
-                  <Sparkles size={18} aria-hidden="true" />
+                  <PenLine size={18} aria-hidden="true" />
                   {generateLabel}
                 </span>
               )}

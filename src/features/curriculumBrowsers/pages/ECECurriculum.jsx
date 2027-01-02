@@ -38,7 +38,7 @@ const DOMAINS = [
   ['🧠', 'Cognitive', 'Curiosity, problem-solving, memory and early reasoning.'],
   ['💬', 'Language', 'Listening, speaking, vocabulary and the foundations of literacy.'],
   ['❤️', 'Social-Emotional', 'Self-regulation, relationships, sharing and confidence.'],
-  ['✨', 'Aesthetic', 'Creativity, imagination and appreciation of art, music and beauty.'],
+  ['🎨', 'Aesthetic', 'Creativity, imagination and appreciation of art, music and beauty.'],
 ]
 
 const PEDAGOGY = [

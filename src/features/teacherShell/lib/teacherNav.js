@@ -1,4 +1,4 @@
-import { BookOpen, FileText, PencilLine, Sparkles } from '../../../shared/components/icons'
+import { BookOpen, FileText, PencilLine, Layers } from '../../../shared/components/icons'
 
 /**
  * Desktop "Create" menu (TeacherTopBar) — quick jumps into the studios a
@@ -14,5 +14,5 @@ export const QUICK_CREATE = [
   { to: '/teacher/lesson-plans/new',       icon: BookOpen,   label: 'Lesson Plan',      accent: '#d4efee' },
   { to: '/teacher/generate/notes',         icon: FileText,   label: 'Teacher Notes',    accent: '#dbe7f4' },
   { to: '/teacher/assessment-papers/new',  icon: PencilLine, label: 'Assessment Paper', accent: '#e8d8f0' },
-  { to: '/teacher/generate/flashcards',    icon: Sparkles,   label: 'Flashcards',       accent: '#fde9b8' },
+  { to: '/teacher/generate/flashcards',    icon: Layers,     label: 'Flashcards',       accent: '#fde9b8' },
 ]

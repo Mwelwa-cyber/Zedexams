@@ -962,7 +962,7 @@ function DiagramGeneratorAction({ disabled, onGenerate }) {
             disabled={disabled || !prompt.trim()}
             onClick={() => onGenerate(prompt.trim(), style).then(() => setPrompt(''))}
           >
-            <Icon name={disabled ? 'spinner' : 'ai'} size={15} spin={disabled} /> {disabled ? 'Generating…' : 'Generate image'}
+            <Icon name={disabled ? 'spinner' : 'shape'} size={15} spin={disabled} /> {disabled ? 'Generating…' : 'Generate image'}
           </button>
           <small style={{ color: 'var(--sv-muted)', fontSize: 11 }}>
             The image is added as a new structured question with the prompt as its question text. Counts toward your monthly diagram quota.

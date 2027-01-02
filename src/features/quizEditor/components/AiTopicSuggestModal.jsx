@@ -1,5 +1,5 @@
 /**
- * AiTopicSuggestModal — "✨ Suggest topics" for the selected questions.
+ * AiTopicSuggestModal — "Suggest topics" for the selected questions.
  *
  * The AI suggests a topic for each selected question, preferring topics that
  * are already in use for the grade and subject. Every row starts UNTICKED:
@@ -103,7 +103,7 @@ export default function AiTopicSuggestModal({
     >
       <div className="theme-card theme-text w-full max-w-2xl space-y-4 rounded-2xl border-2 theme-border p-5 shadow-xl">
         <div className="flex items-center justify-between">
-          <h3 className="text-base font-black">✨ Suggested topics</h3>
+          <h3 className="text-base font-black">Suggested topics</h3>
           <button type="button" onClick={onClose} aria-label="Close" className="theme-text-muted text-sm font-bold hover:opacity-70">✕</button>
         </div>
 

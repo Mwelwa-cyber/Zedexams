@@ -17,7 +17,7 @@ import { reviseQuestion as reviseQuestionCall } from '../services/reviseQuestion
 import { useAiOperationLock } from '../../../hooks/useAiOperationLock'
 import { stableFingerprint } from '../../../hooks/aiOperationLockCore'
 import Icon from './studioIcons'
-import { MoreHorizontal, Sparkles } from 'lucide-react'
+import { MoreHorizontal, PenLine } from 'lucide-react'
 import ActionMenu from '../../../shared/components/ActionMenu'
 import ConfirmDialog from '../../../shared/components/ConfirmDialog'
 import { BlockDragHandle, useBlockDropTarget } from './BlockDragHandle'
@@ -109,7 +109,7 @@ function AiSuggestionNotice({ rationale, confidence, routedTo, onConfirm }) {
     <div style={{ marginTop: 8, padding: '8px 10px', borderRadius: 'var(--sv-r-sm)', background: m.bg, border: `1px solid ${m.border}`, color: m.text, fontSize: 12, display: 'flex', alignItems: 'flex-start', gap: 8 }}>
       <div style={{ flex: 1 }}>
         <div style={{ fontWeight: 600, marginBottom: 2, display: 'flex', alignItems: 'center', gap: 6 }}>
-          <Icon name="ai" size={13} /> AI suggested · {m.label}
+          <Icon name="bloom" size={13} /> AI suggested · {m.label}
           {isVision && (
             <span style={{ background: 'rgba(0,0,0,0.06)', color: m.text, padding: '0 6px', borderRadius: 8, fontSize: 10, fontWeight: 600, letterSpacing: 0.3, display: 'inline-flex', alignItems: 'center', gap: 3 }}>
               <Icon name="preview" size={11} /> Vision
@@ -249,7 +249,7 @@ function ReviseQuestionPopover({
           onClick={onRevise}
           style={{ padding: '4px 12px', fontSize: 12 }}
         >
-          <Icon name={revising ? 'spinner' : 'ai'} size={13} spin={revising} /> {revising ? 'Rewriting…' : 'Rewrite'}
+          <Icon name={revising ? 'spinner' : 'edit'} size={13} spin={revising} /> {revising ? 'Rewriting…' : 'Rewrite'}
         </button>
         <button
           type="button"
@@ -266,7 +266,7 @@ function ReviseQuestionPopover({
       )}
       {preview && (
         <div style={{ marginTop: 8, padding: 8, border: '1px solid #A7F3D0', borderRadius: 'var(--sv-r-sm)', background: '#ECFDF5' }}>
-          <div style={{ fontSize: 11, fontWeight: 600, color: '#065F46', marginBottom: 4, display: 'flex', alignItems: 'center', gap: 4 }}><Icon name="ai" size={12} /> Suggested rewrite</div>
+          <div style={{ fontSize: 11, fontWeight: 600, color: '#065F46', marginBottom: 4, display: 'flex', alignItems: 'center', gap: 4 }}><Icon name="edit" size={12} /> Suggested rewrite</div>
           <div style={{ fontSize: 13, color: '#064E3B', lineHeight: 1.4, whiteSpace: 'pre-wrap' }}>{preview}</div>
           <div style={{ display: 'flex', gap: 6, marginTop: 8 }}>
             <button
@@ -724,7 +724,7 @@ export function QuestionBlock({ section, sectionIndex, parts, questionNumbers, q
             wide enough to push the marks stepper off a phone. One menu. */}
         <ActionMenu
           label={suggesting || revising ? 'Thinking…' : 'AI'}
-          icon={Sparkles}
+          icon={PenLine}
           caret
           buttonClassName="sv-q-ai-trigger"
           items={[

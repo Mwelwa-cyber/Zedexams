@@ -24,6 +24,7 @@ import { downloadSbaPlannerDocx } from '../../../engines/export-engine/sbaPlanne
 import { buildDownloadName } from '../../../utils/downloadFilename'
 import { isFreePlanTeacher, saveSbaPlanGeneration } from '../../../utils/teacherLibraryService'
 import { useLibraryAutoSave } from '../../../hooks/useLibraryAutoSave'
+import { ListChecks } from 'lucide-react'
 import StudioPageHeader from '../../../shared/components/StudioPageHeader'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import SbaWorkflowNote from '../components/SbaWorkflowNote'
@@ -310,7 +311,7 @@ export default function SbaYearPlanner() {
           eyebrow="SBA Year Planner"
           title="Every ECZ task, tracked to done"
           subtitle="See the exact tasks SBA requires this year, and move each through Planned → Administered → Marked. Nothing missed, nothing over-assessed."
-          emoji="🗂️"
+          icon={ListChecks}
         />
 
         <SbaCurriculumSwitch curriculum={curriculum} onChange={(next) => { if (next !== curriculum) changeTo({ curriculum: next }) }} autoOld={autoOld} disabled={saving} />

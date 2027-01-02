@@ -48,6 +48,7 @@ import { useIsMounted } from '../../../hooks/useIsMounted'
 import { useAiOperationLock } from '../../../hooks/useAiOperationLock'
 import { stableFingerprint } from '../../../hooks/aiOperationLockCore'
 import { useGenerationInUrl } from '../../../hooks/useGenerationInUrl'
+import { ClipboardCheck, PenLine } from 'lucide-react'
 import StudioPageHeader from '../../../shared/components/StudioPageHeader'
 import StudioOutputBoundary from '../../../shared/components/StudioOutputBoundary'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
@@ -360,7 +361,7 @@ export default function SbaSecondaryStudio() {
           eyebrow="Forms 2–3 · Language subjects"
           title="Secondary SBA Studio"
           subtitle="One School Based Assessment task at a time for the ECSEOL language subjects — the right task type, Element of Construct and marking scheme for the form."
-          emoji="🏫"
+          icon={ClipboardCheck}
         />
 
         <div className="flex flex-wrap gap-2 mb-4 text-xs">
@@ -504,7 +505,7 @@ export default function SbaSecondaryStudio() {
 
             <button type="submit" disabled={status === 'generating' || !resolved.ok}
               className="studio-btn-primary w-full disabled:opacity-50">
-              {status === 'generating' ? 'Generating…' : '✨ Generate SBA task'}
+              {status === 'generating' ? 'Generating…' : <><PenLine size={16} aria-hidden="true" /> Generate SBA task</>}
             </button>
             {usage && (
               <div className="text-xs theme-text-secondary text-center">

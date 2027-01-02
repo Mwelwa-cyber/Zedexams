@@ -208,7 +208,7 @@ export const FEATURE_GATES = {
   TEACHER_AI_GEN: {
     quota: 'aiGenerationsThisMonth',
     tier: TIER.CONTEXTUAL,
-    icon: '✨',
+    icon: '📄',
     title: 'Keep generating',
     body: "You've made your {quota} free documents this month.",
   },

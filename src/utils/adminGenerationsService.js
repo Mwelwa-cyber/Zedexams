@@ -238,7 +238,7 @@ export const STATUS_COLOURS = {
 }
 
 export const TOOL_META = {
-  lesson_plan:    { label: 'Lesson Plan',     icon: '✨' },
+  lesson_plan:    { label: 'Lesson Plan',     icon: '📒' },
   lesson_plan_studio: { label: 'Lesson Plan Studio', icon: '🧑‍🏫' },
   scheme_of_work: { label: 'Scheme of Work',  icon: '🗓️' },
   worksheet:      { label: 'Worksheet',       icon: '📝' },

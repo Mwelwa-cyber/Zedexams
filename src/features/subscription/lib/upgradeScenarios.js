@@ -86,7 +86,7 @@ const PLAN_TARGETS = {
 function starterScenario() {
   return {
     icon: '🎁',
-    tag: `✦ ${STARTER_NAME}`,
+    tag: STARTER_NAME,
     heading: 'Try it free first',
     description: 'Make these with AI before you pay. No card, and nothing is charged.',
     note: null,
@@ -207,7 +207,7 @@ function limitScenario(kind, feature, ctx, { native = false } = {}) {
     icon: kind === 'daily' ? '⏳' : '📄',
     tag: kind === 'daily'
       ? '⏱ Daily limit reached'
-      : ctx.total ? `✦ ${STARTER_NAME}` : '⏱ Monthly limit reached',
+      : ctx.total ? STARTER_NAME : '⏱ Monthly limit reached',
     heading,
     description,
     note,
@@ -243,7 +243,7 @@ export function resolveUpgradeScenario(reason, ctx = {}, { native = false } = {}
   if (reason === 'feature-locked') {
     scenario = proScenario({
       icon: '🔒',
-      tag: '✦ Pro and Max',
+      tag: 'Pro and Max',
       heading: `Unlock ${lowerFirst(feature) || 'this studio'}`,
       description:
         TOOL_DESCRIPTIONS[ctx.tool] ||
@@ -284,7 +284,7 @@ export function resolveUpgradeScenario(reason, ctx = {}, { native = false } = {}
     // on screen and saved; only the file is held back.
     scenario = proScenario({
       icon: '📥',
-      tag: '✦ Pro download',
+      tag: 'Pro download',
       heading: ctx.starter ? 'This download comes with Pro' : 'Downloads come with Pro',
       description: ctx.starter
         ? `Your ${STARTER_NAME} opens downloads of lesson plans, schemes of work and test papers. Upgrade to Pro to download or print this too. Your work is saved.`
@@ -297,15 +297,15 @@ export function resolveUpgradeScenario(reason, ctx = {}, { native = false } = {}
     scenario = ctx.tool === 'class_list'
       ? proScenario({
         icon: '📷',
-        tag: '✦ Pro feature',
+        tag: 'Pro feature',
         heading: 'Capture class list comes with Pro',
         description:
           'You can still type learners in, paste names or import an Excel or CSV file. Upgrade to Pro to have Zed read a photo of your register.',
         secondary: null,
       })
       : proScenario({
-        icon: '✨',
-        tag: '✦ Pro feature',
+        icon: '📝',
+        tag: 'Pro feature',
         heading: 'Zed AI questions come with Pro',
         description:
           'You can still type your own questions and preview the paper. Upgrade to Pro to have Zed write questions for you.',

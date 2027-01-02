@@ -2709,7 +2709,7 @@ function BulkActionBar({ count, theme, onClear, onDelete, onSetMarks, onApplyPat
             title="AI suggests a topic for each selected question. You tick the ones to keep."
             className="rounded-lg border-2 border-amber-400 px-3 py-1 text-xs font-black text-amber-900 transition-colors hover:bg-amber-100"
           >
-            ✨ Suggest topics
+            Suggest topics
           </button>
         )}
         {onMerge && count >= 2 && (
@@ -3052,7 +3052,7 @@ export default function QuizSectionsEditor({
   sections,
   parts = [],
   // { subject, grade } — passed to each question card so the per-question
-  // "✨ AI" assistant can make grade/subject-appropriate edits.
+  // "AI" assistant can make grade/subject-appropriate edits.
   quizContext = {},
   questionNumbers,
   // Map<question.localId, errorCount> — populated when the parent
@@ -3426,7 +3426,7 @@ export default function QuizSectionsEditor({
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sections, selectedIds, onStandaloneChange, clearSelection])
 
-  // "✨ Suggest topics": the AI suggests, staff tick. Opening snapshots the
+  // "Suggest topics": the AI suggests, staff tick. Opening snapshots the
   // selection; applying routes each ticked topic through the same per-field
   // onStandaloneChange as typing in the Topic box.
   const [topicSuggestItems, setTopicSuggestItems] = useState(null)

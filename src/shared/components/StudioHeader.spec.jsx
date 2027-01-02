@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
-import { Sparkles } from 'lucide-react'
+import { NotebookPen } from 'lucide-react'
 import StudioHeader from './StudioHeader'
 
 function renderHeader(props = {}) {
@@ -11,7 +11,7 @@ function renderHeader(props = {}) {
         eyebrow="Planning"
         title="Lesson Plan Studio"
         description="Create smart lesson plans in minutes."
-        icon={Sparkles}
+        icon={NotebookPen}
         {...props}
       />
     </MemoryRouter>,
