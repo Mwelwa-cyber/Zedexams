@@ -123,7 +123,6 @@ const ALLOWED = {
   // Kwacha as school work, never as our price.
   'src/data/': 'questions, notes and samples about money',
   'src/features/games/': 'maths questions about money',
-  'src/features/notes/guides/data/': 'lesson words',
   'src/features/lessonPlanStudio/lib/studioSystemPrompt.js': 'tells the AI to use Zambian examples',
   // Price words that a screen hides inside the app.
   'src/config/plans.js': 'formatKwacha; each caller hides it in the app',

@@ -23,8 +23,9 @@
  * adds one step to the browser's history, changing a filter replaces it, so
  * Back, refresh and a shared link all work. With nothing in the address the
  * page opens on the last place used on this device, else on the teacher's
- * first class that has guides. The guides themselves load one file at a time,
- * when a topic is opened (guides/guideIndex.js). It writes nothing.
+ * first class that has guides. A guide is asked of the server when its topic
+ * is opened (guides/guideApi.js): the guides are in the private bucket, not in
+ * the site's files. It writes nothing.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'

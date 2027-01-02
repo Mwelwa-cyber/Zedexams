@@ -36,9 +36,18 @@ vi.mock('../../../contexts/AuthContext', () => ({
 let teachingProfile
 vi.mock('../../teacherSettings', () => ({ useTeachingProfile: () => teachingProfile }))
 let loadFails = false
-vi.mock('../guides/guideIndex', async (orig) => {
-  const real = await orig()
-  return { ...real, loadGuide: (key) => (loadFails ? Promise.reject(new Error('offline')) : real.loadGuide(key)) }
+// The guides are in the bucket, not in this public repository: a made-up guide stands in.
+vi.mock('../guides/guideApi', async () => {
+  const { madeUpGuide } = await import('../guides/fixtures/madeUpGuide')
+  const { guideKeyIsKnown } = await import('../guides/guideIndex')
+  const { default: bundle } = await import('../seed/grade7Seed.json')
+  return {
+    loadGuide: async (key) => {
+      if (loadFails) throw new Error('offline')
+      if (!guideKeyIsKnown(key)) return null
+      return madeUpGuide(bundle.notes.find((n) => n.seedKey === key), bundle)
+    },
+  }
 })
 const paywallShow = vi.fn()
 vi.mock('../../../engines/payment-engine/paywall', () => ({ paywall: { show: (...a) => paywallShow(...a) } }))
@@ -100,29 +109,29 @@ describe('AdminLessonGuides', () => {
     renderPage()
     expect(await screen.findByRole('heading', { name: '1.1 What is Democracy?' })).toBeTruthy()
     expect(await screen.findByText('Lesson plan, period by period')).toBeTruthy()
-    expect(screen.getByText('Rule by the people')).toBeTruthy()
+    expect(screen.getByText('Made-up period one')).toBeTruthy()
     expect(screen.getByText('Background for you')).toBeTruthy()
   })
 
   it('moves between periods and shows every quiz answer', async () => {
     renderPage()
-    await screen.findByText('Rule by the people')
+    await screen.findByText('Made-up period one')
     fireEvent.click(screen.getByRole('tab', { name: 'Period 2' }))
-    expect(screen.getByText('Elections and leaders')).toBeTruthy()
+    expect(screen.getByText('Made-up period two')).toBeTruthy()
     fireEvent.click(screen.getByRole('tab', { name: 'All answers' }))
     expect(screen.getByText('Practice quiz (12 questions)')).toBeTruthy()
   })
 
   it('does not show the learner note, on the page or from an old link to its tab', async () => {
     const first = renderPage()
-    await screen.findByText('Rule by the people')
+    await screen.findByText('Made-up period one')
     expect(screen.queryByRole('tab', { name: /note/i })).toBeNull()
     expect(screen.queryByRole('button', { name: /read the .*note/i })).toBeNull()
     expect(screen.queryByTestId('note-paper')).toBeNull()
     first.unmount()
 
     renderPage('/admin/lessons/guides?grade=7&topic=democracy&tab=notes')
-    expect(await screen.findByText('Rule by the people')).toBeTruthy()
+    expect(await screen.findByText('Made-up period one')).toBeTruthy()
     expect(screen.queryByText(/Two types of democracy/)).toBeNull()
     expect(screen.queryByTestId('note-paper')).toBeNull()
   })
@@ -156,7 +165,7 @@ describe('AdminLessonGuides', () => {
 
   it('lists a held guide\'s topic, says learners cannot open it, and does not open on it', async () => {
     renderPage()
-    await screen.findByText('Rule by the people')
+    await screen.findByText('Made-up period one')
     fireEvent.click(screen.getByRole('button', { name: 'Integrated Science' }))
     const nav = await screen.findByRole('navigation', { name: 'Topics' })
     fireEvent.click(within(nav).getByRole('button', { name: /^5\.3 Lightning, with Teacher's Guide, not open to learners yet$/ }))
@@ -189,13 +198,13 @@ describe('AdminLessonGuides', () => {
   it('offers no quiz beside a guide: the notes\' quizzes are the learners\'', async () => {
     notes = [withQuiz(asDoc('g7sci_ss_1_1', 'democracy'))]
     renderPage()
-    await screen.findByText('Rule by the people')
+    await screen.findByText('Made-up period one')
     expectNoQuiz()
   })
 
   it('starts on lined paper, like the learner reader', async () => {
     renderPage()
-    await screen.findByText('Rule by the people')
+    await screen.findByText('Made-up period one')
     const picker = screen.getByRole('radiogroup', { name: 'Page' })
     expect(within(picker).getByRole('radio', { name: 'Lines' }).getAttribute('aria-checked')).toBe('true')
     expect(screen.getByTestId('guide-paper').getAttribute('data-paper')).toBe('lines')
@@ -203,7 +212,7 @@ describe('AdminLessonGuides', () => {
 
   it('changes the paper of the guide and a held note from the Page picker, and remembers it', async () => {
     renderPage()
-    await screen.findByText('Rule by the people')
+    await screen.findByText('Made-up period one')
     const pick = (name) => fireEvent.click(within(screen.getByRole('radiogroup', { name: 'Page' })).getByRole('radio', { name }))
 
     pick('Squares')
@@ -292,7 +301,7 @@ describe('AdminLessonGuides', () => {
     teachingProfile = { loading: false, schoolName: '', assignments: [{ grade: 'G4', subject: 'mathematics', isActive: true }] }
     fetchLearnerNotes.mockClear()
     renderPage('/admin/lessons/guides?grade=4&topic=g4&tab=notes')
-    expect(await screen.findByText('Rule by the people')).toBeTruthy()
+    expect(await screen.findByText('Made-up period one')).toBeTruthy()
     expect(screen.queryByRole('button', { name: /^Grade 4/ })).toBeNull()
     expect(fetchLearnerNotes).not.toHaveBeenCalledWith(expect.objectContaining({ grade: '4' }))
   })
@@ -304,7 +313,7 @@ describe('AdminLessonGuides', () => {
     expect(screen.getByRole('button', { name: 'Print the guide' }).disabled).toBe(true)
     loadFails = false
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
-    expect(await screen.findByText('Rule by the people')).toBeTruthy()
+    expect(await screen.findByText('Made-up period one')).toBeTruthy()
   })
 
   it('prints the guide with the school name', async () => {
@@ -312,16 +321,16 @@ describe('AdminLessonGuides', () => {
     const win = { document: { open() {}, write: (h) => written.push(h), close() {}, readyState: 'loading' }, addEventListener() {} }
     window.open = vi.fn(() => win)
     renderPage()
-    await screen.findByText('Rule by the people')
+    await screen.findByText('Made-up period one')
     fireEvent.click(screen.getByRole('button', { name: 'Print the guide' }))
     expect(written.join('')).toContain('Kabulonga Primary')
-    expect(written.join('')).toContain('Rule by the people')
+    expect(written.join('')).toContain('Made-up period one')
     expect(paywallShow).not.toHaveBeenCalled()
   })
 
   it('makes a lesson plan with the topic filled in', async () => {
     renderPage()
-    await screen.findByText('Rule by the people')
+    await screen.findByText('Made-up period one')
     expect(screen.getByRole('link', { name: 'Make a lesson plan' }).getAttribute('href'))
       .toBe('/teacher/lesson-plans/new?grade=7&subject=Social+Studies&topic=What+is+Democracy%3F&curriculum=previous')
   })

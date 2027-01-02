@@ -138,6 +138,24 @@ function picturePath(folder, name, book) {
   return unit && !book.print ? `${BOOK_ROOT}/${folder}/units/${pad(unit.n, 2)}.webp` : null;
 }
 
+/**
+ * THE TEACHER'S GUIDES (2027-01-01, the owner: they were in the code, where
+ * anyone could read them). One JSON file a guide, in the same private bucket:
+ *
+ *   teacher-guides/<noteKey>.json     e.g. teacher-guides/g7sci_ss_1_1.json
+ *
+ * Only an admin reads them (`?guide=<noteKey>`): teachers have no guides today
+ * (CLAUDE.md, the owner's choice of 2026-12-26). They are put in the bucket by
+ * `npm run guides:upload`, never by a deploy, and never written in this repository.
+ */
+const GUIDE_ROOT = "teacher-guides";
+
+/** A guide's file, or null when `key` is not a note key. Built from the key's own letters only. */
+function guidePath(key) {
+  const k = String(key || "");
+  return /^g\d{1,2}[a-z]{2,8}_[a-z0-9_]{1,40}$/.test(k) ? `${GUIDE_ROOT}/${k}.json` : null;
+}
+
 /** The page number asked for, or null when it is not a page of this book. */
 function pageNumber(raw, book) {
   if (!/^\d{1,4}$/.test(String(raw ?? ""))) return null;
@@ -278,6 +296,8 @@ module.exports = {
   aboutOf,
   BOOKS,
   BOOK_ROOT,
+  GUIDE_ROOT,
+  guidePath,
   MAX_HITS,
   bookById,
   isWorkbook,

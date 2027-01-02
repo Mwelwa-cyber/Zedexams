@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { loadGuide } from './guideIndex'
+import { loadGuide } from './guideApi'
 
 /**
  * One Teacher's Guide, loaded when `wanted`.

@@ -13,6 +13,9 @@
  *   ?book=<id>&page=<n>&answers=1  the same page with the answers
  *   ?book=<id>&file=<name>         a PDF to print
  *
+ * and, for admins only,
+ *   ?guide=<noteKey>               one Teacher's Guide, as JSON (teacherBooksCore.js guidePath)
+ *
  * The bytes go through this function, never through a Storage link: a link can
  * be sent on to somebody who has not paid. Every answer is `no-store`, so
  * neither Hosting nor the next person on a shared computer keeps a page. The one
@@ -141,6 +144,21 @@ function createTeacherBooksHandler({
       const query = req.query || {};
       // A repeated parameter arrives as a list; only plain text is ever used.
       const ask = (name) => (typeof query[name] === "string" ? query[name] : undefined);
+
+      if (query.guide !== undefined) {
+        // Teachers have no guides today; a teacher is told only that there is none.
+        const path = standing.who === "admin" ? core.guidePath(ask("guide")) : null;
+        if (!path) return refuse(404, "no-guide", "There is no such guide.");
+        let bytes;
+        try {
+          bytes = await readFile(path);
+        } catch (err) {
+          if (!notFound(err)) throw err;
+          return refuse(404, "no-guide", "There is no such guide.");
+        }
+        res.set("Content-Type", "application/json; charset=utf-8");
+        return res.status(200).send(bytes);
+      }
 
       if (query.book === undefined) {
         const shelf = [];
