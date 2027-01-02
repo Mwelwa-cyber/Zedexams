@@ -33,6 +33,14 @@ test("a code printed twice is read in printed order", () => {
   assert.equal(grade11.next("11.6.1.2"), 8); // solve quadratic equations
 });
 
+test("codes the document prints out of order keep their own page", () => {
+  const page = (title, grade, code) => sheetPages(title, grade).next(code);
+  assert.equal(page("Agricultural Science Syllabus (Grades 10-12, 2013)", "Grade 12", "12.5.6.1"), 59);
+  assert.equal(page("Agricultural Science Syllabus (Grades 10-12, 2013)", "Grade 12", "12.5.7.1"), 58);
+  assert.equal(page("Integrated Science Syllabus (Grades 1-7, 2013)", "Grade 5", "5.4.2.1"), 32);
+  assert.equal(page("Chemistry Syllabus (Grades 10-12, 2013)", "Grade 12", "12.12.4.12"), 70);
+});
+
 test("an unknown code, grade or syllabus has no page", () => {
   assert.equal(sheetPages(MATHS, "Grade 11").next("11.99.1.1"), null);
   assert.equal(sheetPages(MATHS, "Grade 4").next("4.1.1"), null);
