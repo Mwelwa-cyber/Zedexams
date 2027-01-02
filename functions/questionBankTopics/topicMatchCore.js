@@ -224,18 +224,25 @@ const PREPOSITIONS = /^(in|at|on|with|for|by|of|from|to|into|about|over|under|be
 const PRONOUNS = /^(i|he|she|they|we|you|it|him|her|them|us|me|his|hers|their|theirs|our|ours|my|mine|your|yours|who|whom|whose|which|himself|herself|themselves|there)$/;
 const JOINERS = /^(and|but|or|so|because|although|though|unless|if|while|yet|either|neither|nor|however|therefore|until|since)$/;
 
+/** Words that end like an adverb but describe a thing: "a friendly dog". */
+const NOT_ADVERBS = /^(friendly|lovely|lonely|lively|ugly|silly|holy|elderly|deadly|costly|cowardly|daily|weekly|monthly|yearly|early|only|family)$/;
+
 /** English gap questions say their topic in the choices: "in; at; on; with". */
-function fromChoices(options) {
+function fromChoices(options, answer) {
   const words = options.map((o) => o.toLowerCase().replace(/[^a-z ]+/g, "").trim()).filter(Boolean);
   if (words.length < 3) return null;
   const all = (re) => words.every((w) => re.test(w));
   if (all(PREPOSITIONS)) return "Prepositions";
   if (all(PRONOUNS)) return "Pronouns";
   if (all(JOINERS)) return "Conjunctions";
-  const root = words[0].slice(0, 3);
-  if (root.length === 3 && words.every((w) => w.split(" ").length <= 3)) {
+  const root = words[0].replace(/^(more|most|very|the) /, "").slice(0, 3);
+  // "The teacher; the head teacher" are people, not one word in several forms.
+  if (root.length === 3 && words.every((w) => w.split(" ").length <= 3) && !words.every((w) => /^(the|a|an) (?!more |most |\w+est$)/.test(w))) {
     const same = words.filter((w) => w.includes(root)).length >= words.length - 1;
-    if (same && words.some((w) => /(er|est)$|^(more|most) /.test(w)) && !words.some((w) => /ing$/.test(w))) return "Adjectives";
+    // "She smiled … (cheerfully)": the marked word says how it is done. "More careful" and "carefully" share their choices.
+    const marked = answer.toLowerCase().replace(/[^a-z ]+/g, "").trim().split(" ").pop();
+    if (same && /ly$/.test(marked) && !NOT_ADVERBS.test(marked)) return "Adverbs";
+    if (same && words.some((w) => /est$|^(more|most) /.test(w)) && !words.some((w) => /ing$/.test(w))) return "Adjectives";
     if (same && words.some((w) => /ing$/.test(w)) && words.some((w) => !/(ing|ly)$/.test(w))) return "Tenses";
   }
   return null;
@@ -253,7 +260,7 @@ function cued(key, read) {
   const fits = [...new Set(keys.flatMap((k) => (CUES[k] || []).filter(([, re]) => re.test(everything)).map(([label]) => label)))];
   if (FIRST_WINS.includes(key)) return fits.length ? [fits[0]] : read.fraction ? ["Fractions"] : [];
   if (key === "english" && !fits.length) {
-    const label = fromChoices(read.options);
+    const label = fromChoices(read.options, read.answer);
     return label ? [label] : [];
   }
   return fits;

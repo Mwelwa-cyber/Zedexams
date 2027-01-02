@@ -16,7 +16,7 @@ const {getCurriculumDataTopics} = require("../teacherTools/syllabiCurriculumData
 const {questionBankTopics} = require("./topics");
 const core = require("./topicMatchCore");
 const grades = require("./topicGradeCore");
-const {CUES_BY_SUBJECT} = require("./gradeCues");
+const {CUES_BY_SUBJECT, CUES_BY_TOPIC, SAME_IN_NEW, SAME_IN_OLD} = require("./gradeCues");
 const {CUES, OWN_TOPICS} = require("./topicCues");
 Module._load = load;
 
@@ -113,6 +113,10 @@ const tests = {
     ["Change 43 to a number in base 5.", "Number Bases"],
     ["What is the Highest Common Factor of 12, 18 and 24?", "Factors and Multiples"],
     ["Which of the marked angles below is a right angle?", "Plane Shapes"],
+    // "Litres" alone is measurement. On a shopping bill or in a rounding question it is not.
+    ["How many litres of water are in 3 500 millilitres?", "Measurement"],
+    ["A parent bought 1 litre of milk at K15.00 and bread at K20.00. Find the total bill.", "Social and Commercial Arithmetic"],
+    ["A motorist bought 18.54 litres of diesel. Express the litres to one decimal place.", "Approximation"],
     // A fraction drawn as maths, with no word for it.
     [mcq(JSON.stringify({type: "doc", content: [{type: "paragraph", content: [{type: "text", text: "Work out "}, {type: "mathFraction", attrs: {num: "1", den: "2"}}]}]}), "1"), "Fractions"],
   ]),
@@ -128,8 +132,14 @@ const tests = {
   ]),
 
   "Social Studies and Creative and Technology Studies": async () => {
-    await expectTopics("Social Studies", [["...... causes rapid population growth in an area.", "World Challenges"], ["Which arm of government is the judiciary?", "Governance"]]);
-    await expectTopics("creative-technology-studies", [["Identify the stitch shown in Figure 5.", "Needlework"], ["How many quaver notes are in a crotchet?", "Notation"], ["What is a website address called?", "The Internet"]]);
+    await expectTopics("Social Studies", [["...... causes rapid population growth in an area.", "World Challenges"], ["Which arm of government is the judiciary?", "Governance"],
+      ["Zambia became a democratic state in 1991. What is democracy?", "Governance"],
+      // The Democratic Republic of Congo is a country, not a way of governing.
+      [mcq("The lake marked L is shared by …", "Zambia, Democratic Republic of Congo and Tanzania"), "The World"]]);
+    await expectTopics("creative-technology-studies", [["Identify the stitch shown in Figure 5.", "Needlework"], ["How many quaver notes are in a crotchet?", "Notation"], ["What is a website address called?", "The Internet"],
+      [mcq("What activity is the learner doing?", "Circuit training"), "Health and Fitness Management"], [mcq("The figure below is a … circuit.", "parallel"), "Energy"],
+      [mcq("Bleeding from a cut on the finger can be stopped by putting on …", "adhesive plaster"), "Safety"], ["Which adhesive joins two pieces of timber?", "Materials"],
+      [mcq("Which artefact is made with seeds and glue?", "Mosaic"), "Crafts"]]);
   },
 
   "English, by the instruction, the passage or the choices": () => expectTopics("English", [
@@ -139,8 +149,20 @@ const tests = {
     [mcq("Sara is good … mathematics.", "at", ["in", "on", "with"]), "Prepositions"],
     [mcq("Eight people lost … bags.", "their", ["they", "there", "them"]), "Pronouns"],
     [mcq("The Kalambo Falls is the … falls in Zambia.", "deepest", ["deeper", "deep", "very deep"]), "Adjectives"],
+    // The same choices, but the marked one says how it is done.
+    [mcq("Namwinga smiled … at the visitors.", "cheerfully", ["cheerful", "more cheerful", "most cheerful"]), "Adverbs"],
+    [mcq("The baby crawled … under the table.", "slowly", ["slow", "slower", "slowest"]), "Adverbs"],
+    [mcq("This is … tree in the village.", "the tallest", ["the taller", "the tall", "the most tall"]), "Adjectives"],
+    [mcq("Rover is a … dog.", "friendly", ["friend", "more friendly", "most friendly"]), "Adjectives"],
     [mcq("I have never … Jessy to behave so badly.", "known", ["knew", "know", "knowing"]), "Tenses"],
   ]),
+
+  "the same words in people's names are not a comparison": async () => {
+    const got = await topicOf("English", mcq("Who praised the club?", "The head teacher", ["The teacher", "The thenga", "The theatre"]));
+    assert.ok(!got || !got.sure);
+    const farm = await topicOf("English", mcq("Who ploughs the field?", "farmer", ["farm", "farmers", "farms"]));
+    assert.ok(!farm || !farm.sure);
+  },
 
   "Special Papers are filed by the kind of question": () => expectTopics("special-paper-2", [
     ["WHICH ONE COMES NEXT?", "Picture Series"],
@@ -162,6 +184,16 @@ const tests = {
         for (const cue of cues) if (cue[syllabus]) assert.ok(known.has(cue[syllabus]), `${subject} ${syllabus}: ${cue[syllabus]}`);
       }
     }
+    for (const subject of ["english", "creative-technology-studies"]) {
+      for (const [syllabus, other] of [["old", SAME_IN_OLD], ["new", SAME_IN_NEW]]) {
+        const units = grades.unitsOf(await both, {subject, syllabus, level: {grade: 7}});
+        for (const [topic, cues] of Object.entries(CUES_BY_TOPIC[subject])) {
+          const names = [topic, ...(other[topic] || []).map(core.labelKey)];
+          const known = new Set(units.filter((u) => names.includes(core.labelKey(u.topic))).map((u) => u.code));
+          for (const cue of cues) if (cue[syllabus]) assert.ok(known.has(cue[syllabus]), `${topic} ${syllabus}: ${cue[syllabus]}`);
+        }
+      }
+    }
   },
 
   "a topic is given the grade that teaches what the question asks, in each syllabus": async () => {
@@ -179,11 +211,30 @@ const tests = {
     assert.equal(await from("Integrated Science", digestion), "The Human Body: G7 G6");
     assert.equal(await from("Integrated Science", mcq("What is the outer layer of the skin called?", "epidermis")), "The Human Body: G4 -");
     assert.equal(await from("Social Studies", mcq("Which arm of government is the judiciary?", "courts")), "Governance: G7 G6");
+    // The new syllabus calls these Drawing and Painting, and Sewing, from Grade 4.
+    for (const [question, expected] of [
+      [mcq("What does the shading in this picture show?", "depth"), "Drawing and Colouring: - G5"],
+      [mcq("Colours opposite each other on the colour wheel are called …", "complementary"), "Drawing and Colouring: G7 G6"],
+      [mcq("Which two primary colours make green?", "yellow and blue"), "Drawing and Colouring: G4 G4"],
+      [mcq("Name the tool used to protect the finger when sewing.", "Thimble"), "Needlework: G5 G4"],
+      [mcq("Turning fabric edges to stop them fraying is called …", "hemming"), "Needlework: - G5"],
+      [mcq("Which stitch is a temporary stitch?", "tacking"), "Needlework: G3 G3"],
+    ]) assert.equal(await from("creative-technology-studies", question), expected, question.text);
+    assert.equal(await from("Home Economics", mcq("Which raising agent is used for baking scones?", "baking powder")), "Food Preparation: G5 G5");
+    const compare = ["tall", "more tall", "most tall"];
+    assert.equal(await from("English", mcq("She is the … girl in class.", "tallest", compare)), "Adjectives: G7 G6");
+    assert.equal(await from("English", mcq("He walked … to the door.", "slowly", ["slow", "more slow"])), "Adverbs: - G5");
     // A Grade 6 paper never asks Grade 7 work, and a Form has one grade.
     assert.equal(await from("Integrated Science", digestion, "6"), "The Human Body: - G6");
     const form = grades.indexGrades(await both, {subject: "Physics", grade: "Form 2"});
     assert.deepEqual([...new Set(form.new.units.map((u) => u.grade))], ["F2"]);
     assert.equal(form.old.units.length, 0);
+  },
+
+  "a Form's topics, numbered like Grade 3's and 4's, are not taken for them": async () => {
+    const units = grades.unitsOf(await both, {subject: "English", syllabus: "new", level: {grade: 7}});
+    assert.ok(units.length > 20);
+    assert.ok(!units.some((u) => /phrasal verbs|relative clauses|comparison/i.test(u.topic)));
   },
 
   "Grade 5 lines the table put under Grade 4 are Grade 5": async () => {
