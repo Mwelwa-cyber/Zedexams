@@ -44,6 +44,7 @@ describe('UserRecordCard', () => {
     expect(within(row).getByText('Paid')).toBeInTheDocument()
     expect(within(row).getByText(/Google Play/)).toBeInTheDocument()
     expect(await screen.findByText('7 of 40')).toBeInTheDocument()
+    expect(screen.queryByText('worksheets')).not.toBeInTheDocument()
     expect(h.signIns).toHaveBeenCalledWith(['u'])
   })
 

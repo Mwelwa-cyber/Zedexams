@@ -22,6 +22,7 @@ import {
 } from '../../../engines/payment-engine/teacherPlans'
 import { PLANS, hasPremiumAccess } from '../../../engines/payment-engine/subscriptionConfig'
 import { resolveSubscriptionStatus } from '../../../engines/payment-engine/subscriptionStatus'
+import { isOpenTeacherTool } from '../../../services/entitlements/openTeacherTools'
 
 export const PROVIDER_LABELS = {
   lenco: 'Mobile money / card',
@@ -109,7 +110,8 @@ export function usagePeriod(d = new Date(), profile = null) {
 
 /**
  * A teacher's usage this month, one row per tool they used or are allowed,
- * from the meter's counters and the live plan's caps.
+ * from the meter's counters and the live plan's caps. A studio teachers can no
+ * longer open has no allowance to show, so it has a row only where it was used.
  *   toolToFeature / featureLabels — useTeacherUsage's maps (same source the
  *   teacher's own meter uses), planLimits — allowanceFor(profile).limits.
  */
@@ -120,7 +122,7 @@ export function usageRows(meterData, planLimits = {}, toolToFeature = {}, featur
       tool,
       label: featureLabels[feature] || tool,
       used: Number(counters[tool] || 0),
-      cap: Number(planLimits[tool] ?? 0),
+      cap: isOpenTeacherTool(tool) ? Number(planLimits[tool] ?? 0) : 0,
     }))
     .filter((r) => r.used > 0 || r.cap > 0)
 }
