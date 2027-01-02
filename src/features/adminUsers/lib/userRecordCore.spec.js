@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest'
+import { PLAN_LIMITS } from '../../../engines/payment-engine/teacherPlans'
 import { formatKwacha, paymentRows, planLine, teacherPlanSummary, totalPaidZMW, usagePeriod, usageRows } from './userRecordCore'
 
 const at = (iso) => ({ toMillis: () => Date.parse(iso) })
@@ -58,16 +59,29 @@ describe('usage', () => {
   it('lists tools used or allowed, with the plan cap', () => {
     const rows = usageRows(
       { counters: { lesson_plan: 3, flashcards: 1 } },
-      { lesson_plan: 40, worksheet: 25, flashcards: 0, rubric: 0 },
-      { lesson_plan: 'plans', worksheet: 'worksheets', flashcards: 'flashcards', rubric: 'rubric' },
-      { plans: 'lesson plans', worksheets: 'worksheets', flashcards: 'flashcards' },
+      { lesson_plan: 40, scheme_of_work: 6, flashcards: 0, sba_task: 0 },
+      { lesson_plan: 'plans', scheme_of_work: 'schemes', flashcards: 'flashcards', sba_task: 'sba' },
+      { plans: 'lesson plans', schemes: 'schemes of work', flashcards: 'flashcards' },
     )
     expect(rows).toEqual([
       { tool: 'lesson_plan', label: 'lesson plans', used: 3, cap: 40 },
-      { tool: 'worksheet', label: 'worksheets', used: 0, cap: 25 },
+      { tool: 'scheme_of_work', label: 'schemes of work', used: 0, cap: 6 },
       { tool: 'flashcards', label: 'flashcards', used: 1, cap: 0 },
     ])
     expect(usageRows(null, {}, {}, {})).toEqual([])
+  })
+  it('leaves out a studio teachers can no longer open, unless it was used', () => {
+    // Every tool the meter counts (TOOL_TO_FEATURE), against the real plans.
+    const tools = ['lesson_plan', 'worksheet', 'flashcards', 'notes', 'homework', 'rubric', 'scheme_of_work', 'assessment', 'exam_paper', 'sba_task']
+    const asIs = Object.fromEntries(tools.map((tool) => [tool, tool]))
+    for (const plan of ['pro', 'max']) {
+      const rows = usageRows({ counters: { scheme_of_work: 3 } }, PLAN_LIMITS[plan], asIs, asIs)
+      expect(rows.map((r) => r.tool)).toEqual(['lesson_plan', 'scheme_of_work', 'assessment', 'sba_task'])
+      expect(rows.map((r) => r.cap)).toEqual(rows.map((r) => PLAN_LIMITS[plan][r.tool]))
+    }
+    // Real use stays on the record, with no allowance beside it.
+    expect(usageRows({ counters: { homework: 2 } }, PLAN_LIMITS.pro, { homework: 'homework' }, { homework: 'homework' }))
+      .toEqual([{ tool: 'homework', label: 'homework', used: 2, cap: 0 }])
   })
 })
 
