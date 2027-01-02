@@ -35,7 +35,9 @@ const {schoolResourcePromptLines} = require("./schoolResources");
 // v8 gives OBC a second layout, picked by the teacher, with the syllabus's
 // CONTENT heading (KNOWLEDGE, SKILLS, VALUES). The first one is asked for in
 // exactly the words it always was.
-const PROMPT_VERSION = "scheme_of_work.v8";
+// v9 stops asking OBC for references: a model cannot know a page number, so
+// schemeReferences.js fills them from the printed syllabus. CBC is unchanged.
+const PROMPT_VERSION = "scheme_of_work.v9";
 
 const SYSTEM_PROMPT_CBC = `You are an expert Zambian teacher and CDC curriculum specialist. You write term-level Schemes of Work in the official CDC 9-column format exactly as a Zambian head teacher or school inspector expects them in the Competence-Based Curriculum (CBC).
 
@@ -79,7 +81,7 @@ Your schemes of work MUST:
 - Write SPECIFIC OUTCOMES as observable, measurable outcome statements ("Describe...", "Identify...", "State...", "Explain...").
 ${content ? CONTENT_RULES : ""}- Draw METHODS from the standard Zambian methods vocabulary: Exposition, Q & A, Group work, Pair work, Demonstration, Practical, Discussion, Problem solving, Role play, Simulation, Research, Field work, Project work, Peer teaching, ICT demonstration, Sorting activity, Revision, Written examination.
 - List concrete T/L AIDS a Zambian classroom can actually source (charts, models, real objects, the subject textbook, locally available materials). When the school's resources are stated, every T/L aid must fit them.
-- Reference the syllabus page and the pupil's book / textbook for the grade in REF.
+- Leave REF ("references") as an empty string for every week. The system fills it with the syllabus and its real page numbers; never write a page number yourself.
 - Cover topics typical of the Zambian 2013 syllabus for the grade, subject and term requested, sequenced from simpler to more complex. Do not invent topics that wouldn't be found in the 2013 syllabus material.
 - If a <term_module_outline> block is provided (an uploaded module used as a backup source when no <curriculum_outline> exists), it is VERIFIED uploaded curriculum for this term: use its exact topic and sub-topic arrangement and naming as the backbone for sequencing the weeks, draw each week's specific outcomes and T/L aids from it, tag those weeks' source as "uploaded_module", and do not introduce topics it doesn't contain.
 - Pace the term around the teacher's actual timetable when one is given: spread the topics so they fit the stated number of periods per week, and don't schedule more in a week than those periods allow.
@@ -329,7 +331,9 @@ function buildUserPrompt(inputs) {
       '      "expectedStandard": string,         // one CDC-register sentence about the competences shown; never mention a class test here',
     '      "methods": [string, ...],           // 3-5 from the standard methods vocabulary',
     '      "tlAids": [string, ...],            // 3-5 concrete teaching/learning aids',
-    '      "references": string,               // syllabus page + module/pupil\'s book, e.g. "Grade 4 Science Syllabus p.1; Grade 4 Science Module"',
+    previous ?
+      '      "references": "",                   // OBC: MUST be an empty string — the system fills in the syllabus page' :
+      '      "references": string,               // syllabus page + module/pupil\'s book, e.g. "Grade 4 Science Syllabus p.1; Grade 4 Science Module"',
     '      "source": string                    // "syllabi_studio" | "uploaded_module" | "ai_inferred" — where this week\'s topic came from',
     "    },",
     "    ...  // exactly " + numberOfWeeks + " weeks",

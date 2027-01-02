@@ -46,6 +46,7 @@ const {
 } = require("./schemeTimetable");
 const {buildSchemeAdvisories} = require("./schemeAdvisories");
 const {fillSchemeContent} = require("./schemeContent");
+const {setSyllabusReferences} = require("./schemeReferences");
 const {SCHOOL_RESOURCE_VALUES} = require("./schoolResources");
 
 const RESOURCE_VALUES = new Set(SCHOOL_RESOURCE_VALUES);
@@ -492,7 +493,7 @@ async function runSchemeOfWork({uid, rawInputs, apiKey, idempotencyKey}) {
   // A plain OBC scheme keeps the syllabus content too, unprinted, so the
   // teacher can change its layout later without making it again.
   if (scheme.header.curriculum === "obc") {
-    scheme = fillSchemeContent(scheme, outline.topics);
+    scheme = setSyllabusReferences(fillSchemeContent(scheme, outline.topics), outline.topics);
     scheme.header.obcLayout = inputs.obcLayout || "plain";
   }
   // Timetable is the source of truth for the period allocation + days when one
