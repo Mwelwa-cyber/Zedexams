@@ -59,6 +59,12 @@ test('all eight are present and every one validates', () => {
   assert.deepEqual(validateAllFixtures(), {})
 })
 
+test('a paper with no year of its own is refused, because it would print the clock\'s', () => {
+  const fixture = cloneFixture(VISUAL_FIXTURES[0])
+  delete fixture.assessment.year
+  assert.match(validateFixture(fixture).join(), /assessment\.year must be a fixed number/)
+})
+
 test('IDs are permanent and unique, and lookups use them', () => {
   // Baselines and update commands key on the ID, so a fixture can be retitled
   // without orphaning its baselines.
