@@ -21,7 +21,7 @@
  *   planLabel: string,
  *   today: number, daily: number, dailyFull: boolean, dailyText: string|null,
  *   monthUsed: number, monthCap: number|null, monthFull: boolean, monthText: string,
- *   credits: number, creditText: string|null,
+ *   credits: number, creditText: string|null, giftText: string|null,
  * }}
  */
 export function describeStudioAllowance(data, { feature, label, resetClock } = {}) {
@@ -33,10 +33,12 @@ export function describeStudioAllowance(data, { feature, label, resetClock } = {
   const creditText = credits > 0
     ? `${credits} extra document${credits === 1 ? '' : 's'} ready`
     : null
+  const gifts = Math.max(0, Number(data.gifts?.[feature] || 0))
+  const giftText = gifts > 0 ? `${gifts} gifted and ready` : null
   // The plan makes nothing with AI here. The Free studios stay open for the
   // work already in them, so say it before the teacher presses Generate.
   if (cap <= 0) {
-    if (data.plan !== 'free') return null
+    if (data.plan !== 'free' && !gifts) return null
     return {
       planLabel: planName(data),
       today: 0,
@@ -46,9 +48,12 @@ export function describeStudioAllowance(data, { feature, label, resetClock } = {
       monthUsed: 0,
       monthCap: null,
       monthFull: false,
-      monthText: `Making new ${label || feature} with AI needs a plan. Everything you made stays open.`,
+      monthText: gifts > 0
+        ? capitalize(label || feature)
+        : `Making new ${label || feature} with AI needs a plan. Everything you made stays open.`,
       credits,
       creditText,
+      giftText,
     }
   }
 
@@ -80,6 +85,7 @@ export function describeStudioAllowance(data, { feature, label, resetClock } = {
     monthText,
     credits,
     creditText,
+    giftText,
   }
 }
 

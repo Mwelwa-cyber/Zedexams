@@ -6,6 +6,7 @@ import { topup } from '../../../utils/topup'
 import { recoverMyPendingPayments } from '../../../utils/lenco'
 import { isNativePlatform } from '../../../utils/runtime'
 import { MAX_ONLY_TOOLS, PLAN_LIMITS, STARTER_NAME, isStarterOffered, upgradeTargetFor } from '../../../engines/payment-engine/teacherPlans'
+import { allGiftsLeft, giftListText } from '../../../engines/payment-engine/teacherGifts'
 import { formatResetClock } from '../../../utils/usageReset'
 import useStudioAvailability from '../../../hooks/useStudioAvailability'
 import { useState } from 'react'
@@ -149,8 +150,9 @@ export default function UsageMeter() {
   const monthly = !starter && data.daily > 0
 
   const cappedFeature = visibleFeatures.find(
-    (f) => data.caps[f.key] > 0 && data.used[f.key] >= data.caps[f.key]
+    (f) => data.caps[f.key] > 0 && data.used[f.key] >= data.caps[f.key] && !(data.gifts?.[f.key] > 0)
   )
+  const gifts = allGiftsLeft(userProfile)
 
   // Offer "Upgrade" on the capped studio only when a higher plan raises
   // that studio's monthly allowance (never on Max).
@@ -248,6 +250,15 @@ export default function UsageMeter() {
             <div className="zum-daily-fill" style={{ width: `${data.daily > 0 ? Math.min(100, (data.today / data.daily) * 100) : 0}%` }} />
           </div>
         </div>}
+
+        {gifts.length > 0 && (
+          <div className="zum-credit-banner">
+            <div className="zum-limit-msg">
+              <strong>Your gift from ZedExams: {giftListText(gifts)}.</strong><br />
+              Your plan's own papers are used first, then the gift.
+            </div>
+          </div>
+        )}
 
         {/* A purchased K25 top-up lands as users/{uid}.generationCredits and
             reaches this widget live via the profile snapshot. Acknowledge it

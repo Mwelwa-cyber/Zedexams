@@ -113,6 +113,7 @@ import {
   EllipsisHorizontalIcon,
   EllipsisVerticalIcon,
   DevicePhoneMobileIcon,
+  GiftIcon,
 } from '@heroicons/react/24/outline'
 
 // Size-token map matches components/ui/Icon.jsx so tokens (xs/sm/md/lg/xl)
@@ -293,6 +294,7 @@ const Loader2 = /*#__PURE__*/ withSize(ArrowPathIcon)
 const ArrowRight = /*#__PURE__*/ withSize(ArrowRightIcon)
 const ImageIcon = /*#__PURE__*/ withSize(PhotoIcon)
 const Globe = /*#__PURE__*/ withSize(GlobeAltIcon)
+const Gift = /*#__PURE__*/ withSize(GiftIcon)
 const ComputerDesktop = /*#__PURE__*/ withSize(ComputerDesktopIcon)
 const Calculator = /*#__PURE__*/ withSize(CalculatorIcon)
 const Language = /*#__PURE__*/ withSize(LanguageIcon)
@@ -377,6 +379,7 @@ export {
   Eye,
   EyeOff,
   Fire as FireIcon,
+  Gift,
   FolderOpen as FolderOpenIcon,
   FolderOpen,
   Superscript,

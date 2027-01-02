@@ -748,7 +748,10 @@ service cloud.firestore {
           'accountType', 'accessLevel',
           'canManageUsers', 'canPublishContent', 'canCreateContent',
           'canAssignQuizzes', 'canViewReports',
-          'canAccessAllGrades', 'canAccessAllSubjects'
+          'canAccessAllGrades', 'canAccessAllSubjects',
+          // Gifted papers (functions/teacherGifts). A copy for the screens; the
+          // meter goes by usageMeters/{uid}, which no browser writes.
+          'teacherGifts'
         ])
         // Email-verification enforcement: grace windows are granted only by
         // the backfill migration / admin SDK, and the display-only
@@ -902,6 +905,10 @@ service cloud.firestore {
           // entry a teacher could setDoc { generationCredits: 999999 } and
           // mint unlimited paid AI generations (paywall + denial-of-wallet).
           'generationCredits', 'generationCreditsUpdatedAt',
+          // Gifted papers, written only by functions/teacherGifts and the usage
+          // meter. 'teacherGiftsSeenAt' stays the teacher's own: it only says
+          // which gifts the pop-up has shown.
+          'teacherGifts',
           'learnerPortalActive', 'learnerPortalPlan', 'learnerPortalProvider',
           'learnerPortalPhoneNumber', 'learnerPortalPaymentId',
           'learnerPortalActivatedAt', 'learnerPortalExpiry',

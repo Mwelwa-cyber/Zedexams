@@ -42,6 +42,14 @@ function settingChanges(row) {
 const aiLimit = (side) => `$${Math.round((Number(side?.limitUsd) || 0) * 100) / 100}${side?.automatic ? ' (automatic)' : ''}`
 
 const kwacha = (n) => (Number(n) > 0 ? `K${Number(n).toLocaleString('en-GB')}` : '')
+// What an admin can give (src/engines/payment-engine/teacherGifts.js).
+const PAPER = {
+  lesson_plan: ['lesson plan', 'lesson plans'],
+  scheme_of_work: ['scheme of work', 'schemes of work'],
+  assessment: ['assessment paper', 'assessment papers'],
+  sba_task: ['SBA task', 'SBA tasks'],
+}
+const papers = (tool, n) => `${Number(n) || 0} ${(PAPER[tool] || ['paper', 'papers'])[Number(n) === 1 ? 0 : 1]}`
 const plan = (id) => (id ? `the ${lower(id)} plan` : 'a plan')
 
 // Each `say(row, name)` finishes "Chola Helper …". `name` is the person it was
@@ -76,6 +84,7 @@ const ACTIONS = {
       return `gave ${name} ${plan(r.metadata?.planId || r.after?.subscriptionPlan)}${how}${money ? `, paid ${money}` : r.metadata?.free ? ', free' : ''}`
     },
   },
+  'gift.give': { label: 'Papers given', say: (r, name) => `gave ${name} ${papers(r.metadata?.tool, r.metadata?.count)} as a gift` },
   'payment.revoke': { label: 'Access removed', say: (r, name) => `removed ${name}'s paid access` },
   'trials.bulk_grant': {
     label: 'Trials given to a group',

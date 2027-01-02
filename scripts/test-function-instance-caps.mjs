@@ -30,6 +30,7 @@ export const ADMIN_CAPPED = [
   'importBuiltInCbcTopics', 'importBuiltInAssessmentFormats', 'importCurriculumModules',
   'backfillKbSourceRefs', 'upsertSyllabusRow', 'deleteSyllabusRow', 'restoreSyllabusRow',
   'activateSyllabusVersion', 'rollbackSyllabusVersion', 'getAiBudgetEnforcement', 'setAiMonthlyLimit',
+  'adminGiveTeacherGift',
   'backfillReferralCodes', 'getTtsControlRoom',
   'adminSetUserStatus', 'adminSetUserRole', 'adminGetUserSignIns', 'tidyQuestionBank',
   'questionBankTopics', 'questionBankAnswers', 'openBankPictures', 'resetAdminMfa',

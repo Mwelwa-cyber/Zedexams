@@ -868,6 +868,8 @@
     "test:scheme-term-division-client": "node src/features/schemeOfWork/lib/schemeTermDivision.test.js",
     "test:teacher-plans": "node functions/teacherTools/teacherPlans.test.js",
     "test:usage-meter": "node functions/teacherTools/usageMeter.test.js",
+    "test:teacher-gifts": "node functions/teacherGifts/teacherGifts.test.js",
+    "test:teacher-gifts-mirror": "node scripts/test-teacher-gifts-mirror.mjs",
     "test:notifications": "node functions/notifications/notificationPrefsCore.test.js && node functions/notifications/sendPushToUser.test.js && node functions/notifications/createNotification.test.js && node functions/notifications/notifyAudience.test.js && node functions/notifications/highPriorityReport.test.js",
     "test:storage-cleanup": "node functions/storageCleanup/helpers.test.js",
     "test:question-image-ownership": "node functions/storageCleanup/questionImageOwnership.test.js",

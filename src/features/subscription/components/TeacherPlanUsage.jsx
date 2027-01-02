@@ -3,6 +3,7 @@ import { FEATURE_LABELS, TOOL_TO_FEATURE, useTeacherUsage } from '../../../hooks
 import { openFeatureKeys } from '../../../services/entitlements/openTeacherTools'
 import { capitalizeFirst } from '../../../engines/payment-engine/featureWords'
 import { STARTER_NAME, STARTER_PAPERS } from '../../../engines/payment-engine/teacherPlans'
+import { allGiftsLeft, giftListText } from '../../../engines/payment-engine/teacherGifts'
 import { formatResetClock } from '../../../utils/usageReset'
 
 // "1 January": the monthly counts are kept by UTC month, like the server's.
@@ -27,9 +28,10 @@ function usageText(data, feature) {
  * the Free starter it is what they have made of its papers, with no month or day.
  */
 export default function TeacherPlanUsage() {
-  const { currentUser } = useAuth()
+  const { currentUser, userProfile } = useAuth()
   const { loading, data, error } = useTeacherUsage(currentUser?.uid)
   const starter = Boolean(data?.total)
+  const gifts = allGiftsLeft(userProfile)
   const features = starter
     ? Object.keys(STARTER_PAPERS).map((tool) => TOOL_TO_FEATURE[tool])
     : openFeatureKeys(TOOL_TO_FEATURE)
@@ -70,6 +72,11 @@ export default function TeacherPlanUsage() {
                 ? 'Making something new with AI needs a plan. Everything you made stays yours.'
                 : `Monthly counts start again on ${nextMonthStart()}. The next day starts at ${formatResetClock()}.`}
           </p>
+          {gifts.length > 0 && (
+            <p className="mt-1 text-xs font-bold theme-text">
+              Your gift from ZedExams: {giftListText(gifts)}, used after your plan's own.
+            </p>
+          )}
           {data.credits > 0 && (
             <p className="mt-1 text-xs font-bold theme-text">
               You also have {data.credits} extra document{data.credits === 1 ? '' : 's'} ready.

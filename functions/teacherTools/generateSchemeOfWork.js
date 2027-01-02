@@ -371,7 +371,8 @@ async function runSchemeOfWork({uid, rawInputs, apiKey, idempotencyKey}) {
   // FREE_PREVIEW_LIMITS.schemePreviewWeeks weeks of the term. Clamping the
   // inputs steers the prompt (buildUserPrompt reads numberOfWeeks/weekPlan
   // below); the hard guarantee is the output truncation after validation.
-  const freePreview = usage.plan === "free";
+  // A gifted scheme is the whole term.
+  const freePreview = usage.plan === "free" && !usage.usedGift;
   if (freePreview) {
     const previewWeeks = FREE_PREVIEW_LIMITS.schemePreviewWeeks;
     inputs.numberOfWeeks = Math.min(inputs.numberOfWeeks, previewWeeks);

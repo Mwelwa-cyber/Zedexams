@@ -2769,6 +2769,15 @@ Tests: `test:studio-guide`, `test:lesson-example`, `StudioGuide.spec.jsx`,
   only). Once a month for each, and again for a limit raised by a tenth or more. A
   refused call counts as reached, because calls are held at their dearest. Teachers are
   never told about the site's money, only about their own allowance.
+- **Gifted papers** (`functions/teacherGifts`, 2027-01-02): "Gift papers" on a teacher's page gives
+  extra AI papers for one studio. `usageMeters/{uid}.gifts` is what the server goes by;
+  `users/{uid}.teacherGifts` is a copy for the screens and is never trusted. The meter spends one only
+  when the plan or the day would stop the teacher, before a K25 credit. A gifted paper is whole on Free
+  and opens downloads of its own kind for 7 days. Server code gives one with `giveTeacherGift` (a
+  `giftId` gives once); only `adminGiveTeacherGift` is open to a browser, and it is logged as
+  `gift.give`. The teacher is told once, by `TeacherGiftPopup`: a
+  shaking box that one press opens, and an unopened box comes again. A studio that closes comes out of
+  `GIFT_TOOLS` and `GIFT_STUDIOS` (`test:teacher-gifts-mirror`).
 - **A deleted syllabus row** is a `syllabusOverrides` record with `deleted: true`;
   `restoreSyllabusRow` brings it back. A row an admin added is gone for good.
 - A bar fixed to the bottom starts at `--admin-sidebar-w`. In Night `bg-white` is dark.

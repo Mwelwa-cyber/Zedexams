@@ -20,15 +20,20 @@
 // server's assertCanDownloadTeacherFiles. The register, mark schedules and the
 // rest need Pro.
 //
+// A gifted paper (./teacherGifts.js) opens downloads of its own kind for a week
+// after it is made, on any plan.
+//
 // Admins (isAdmin from useAuth) can always download.
 
 import { STARTER_PAPERS, isOnStarter, isStarterOffered, resolveTeacherPlan } from './teacherPlans'
+import { giftDownloadsOpen, giftsLeft } from './teacherGifts'
 import { paywall } from './paywall'
 
 export const DOWNLOAD_PLANS = Object.freeze(['trial', 'pro', 'max'])
 
 export function canDownloadTeacherFiles({ userProfile, isAdmin = false, tool = null, now = new Date() } = {}) {
   if (isAdmin) return true
+  if (tool && giftDownloadsOpen(userProfile, tool, now)) return true
   if (isOnStarter(userProfile, now)) return Object.prototype.hasOwnProperty.call(STARTER_PAPERS, String(tool))
   return DOWNLOAD_PLANS.includes(resolveTeacherPlan(userProfile, now))
 }
@@ -54,8 +59,8 @@ export function requireTeacherDownload({ userProfile, isAdmin = false, tool = nu
  * 'ai-locked' upgrade pop-up. The server refuses too
  * (functions/teacherTools/usageMeter.js assertPaidTeacherPlan).
  *
- * `allowCredit` lets a purchased top-up credit through. Set it only for the
- * paper maker, the one tool here whose server call spends the credit.
+ * `allowCredit` lets a purchased top-up credit or a gifted paper through. Set it only for the
+ * paper maker, the one tool here whose server call spends them.
  *
  * On the Free starter the paper maker opens too, because the server counts its
  * paper; the tools with no count (Zed's question writer, Capture class list)
@@ -66,6 +71,7 @@ export function requirePaidTeacherAi({ userProfile, isAdmin = false, tool = 'ass
     if (allowCredit) return true
   } else if (canDownloadTeacherFiles({ userProfile, isAdmin })) return true
   if (allowCredit && Number(userProfile?.generationCredits || 0) > 0) return true
+  if (allowCredit && giftsLeft(userProfile, tool) > 0) return true
   paywall.show('ai-locked', {
     feature: 'Zed AI questions',
     tool,

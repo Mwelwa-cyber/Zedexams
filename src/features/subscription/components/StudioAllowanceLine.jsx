@@ -40,6 +40,12 @@ export default function StudioAllowanceLine({ tool, className = '' }) {
       )}
       <span aria-hidden="true">·</span>
       <span className={line.monthFull ? 'font-bold' : ''}>{line.monthText}</span>
+      {line.giftText && (
+        <>
+          <span aria-hidden="true">·</span>
+          <span className="font-semibold text-emerald-700">{line.giftText}</span>
+        </>
+      )}
       {line.creditText && (
         <>
           <span aria-hidden="true">·</span>

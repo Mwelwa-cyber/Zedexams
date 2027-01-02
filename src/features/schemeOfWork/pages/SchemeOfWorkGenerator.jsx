@@ -39,6 +39,7 @@ import {
   isOnStarter,
   resolveTeacherPlan,
 } from '../../../engines/payment-engine/teacherPlans'
+import { giftsLeft } from '../../../engines/payment-engine/teacherGifts'
 import { useToast } from '../../../shared/components/Toast'
 import StudioCurriculumSelector from '../../../shared/components/StudioCurriculumSelector'
 import { curriculumSeedFromProfile, lessonStudioSeed } from '../../../utils/teacherDefaults'
@@ -709,8 +710,8 @@ export default function SchemeOfWorkGenerator() {
         />
 
         <div className="space-y-6">
-          {/* Only a bought extra document makes one on Free, and it is short. */}
-          {resolveTeacherPlan(userProfile) === 'free' && Number(userProfile?.generationCredits || 0) > 0 && (
+          {/* On Free only a gift (the whole term) or a bought extra document makes one, and that is short. */}
+          {resolveTeacherPlan(userProfile) === 'free' && !giftsLeft(userProfile, 'scheme_of_work') && Number(userProfile?.generationCredits || 0) > 0 && (
             <div className="studio-form rounded-xl border px-4 py-3 text-sm" style={{ background: 'var(--zt-banner-bg)', borderColor: 'var(--zt-banner-border)', color: 'var(--zt-banner-text)', fontWeight: 600 }}>
               Your extra document makes the first {FREE_PREVIEW_LIMITS.schemePreviewWeeks} weeks of a scheme.
               The whole term comes with Pro and Max.

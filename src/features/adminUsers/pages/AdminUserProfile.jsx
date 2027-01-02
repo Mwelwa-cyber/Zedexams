@@ -7,7 +7,7 @@ import PageHeader from '../../../shared/components/PageHeader'
 import Card from '../../../shared/components/Card'
 import Button from '../../../shared/components/Button'
 import Icon from '../../../shared/components/Icon'
-import { ArrowLeft } from '../../../shared/components/icons'
+import { ArrowLeft, Gift } from '../../../shared/components/icons'
 import ContentLoadError from '../../../shared/components/ContentLoadError'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import { useGoBack } from '../../../shared/hooks/useGoBack'
@@ -18,6 +18,7 @@ import UserRecordCard from '../components/UserRecordCard'
 import GuardianCard from '../components/GuardianCard'
 import AccountStatusDialog from '../components/AccountStatusDialog'
 import ResetTwoStep from '../components/ResetTwoStep'
+import GiftDialog from '../components/GiftDialog'
 import { planLine, formatDay } from '../lib/userRecordCore'
 import { ROLE_LABELS } from '../lib/userListCore'
 import {
@@ -27,6 +28,7 @@ import ConfirmDialog from '../../../shared/components/ConfirmDialog'
 import { isAdminRole, isTopAdmin } from '../../../utils/permissions'
 import { adminSetUserStatus, adminSetUserRole } from '../../../utils/adminUsersService'
 import { useToast } from '../../../shared/components/Toast'
+import { allGiftsLeft, giftCountText, giftListText } from '../../../engines/payment-engine/teacherGifts'
 
 function fmt(ts) {
   if (!ts) return '—'
@@ -116,6 +118,7 @@ export default function AdminUserProfile() {
   const [busy, setBusy] = useState(false)
   const [ask, setAsk] = useState(null) // { target, person } for AccountStatusDialog
   const [pendingRole, setPendingRole] = useState(null)
+  const [giving, setGiving] = useState(false)
 
   const load = useCallback(async (isStale = () => false) => {
     setState('loading')
@@ -168,6 +171,12 @@ export default function AdminUserProfile() {
     }
   }
 
+  function gave({ tool, count, gifts }) {
+    setProfile((p) => ({ ...p, teacherGifts: gifts }))
+    setGiving(false)
+    toast.success(`${personName(profile)} has ${giftCountText(tool, count)} more. They see it the next time they open ZedExams.`)
+  }
+
   const back = (
     <button type="button" onClick={goBack} className="inline-flex min-h-[44px] items-center gap-1 text-sm font-bold theme-text-muted hover:theme-text">
       <Icon as={ArrowLeft} size="xs" />
@@ -207,6 +216,9 @@ export default function AdminUserProfile() {
   const cannotBeAdmin = notAdminReason(profile)
   const roleAsk = pendingRole ? roleQuestion(pendingRole, profile) : null
   const name = personName(profile)
+  const gifts = allGiftsLeft(profile)
+  // Only a teacher who can sign in, and never the admin's own account.
+  const canGift = role === 'teacher' && status === 'active' && profile.id !== currentUser?.uid
 
   return (
     <div className="space-y-5">
@@ -225,6 +237,7 @@ export default function AdminUserProfile() {
             <Field label="Plan">{planLine(profile).text}</Field>
             <Field label="School">{profile.school || '—'}</Field>
             <Field label="Joined">{fmt(profile.createdAt)}</Field>
+            {gifts.length > 0 && <Field label="Gifts not used yet">{giftListText(gifts)}</Field>}
             {status === 'suspended' && profile.suspendedAt && (
               <Field label="Suspended" wide>{fmt(profile.suspendedAt)}{profile.suspendReason ? `. ${profile.suspendReason}` : ''}</Field>
             )}
@@ -237,6 +250,9 @@ export default function AdminUserProfile() {
             <div className="flex flex-wrap gap-2">
               {isLearnerRole(role) && <Link to={`/admin/learners/${userId}`} className={linkButton}>Results and progress</Link>}
               <Link to={`/admin/payments?for=${encodeURIComponent(userId)}`} className={linkButton}>Give access</Link>
+              {canGift && (
+                <Button size="lg" className="min-h-[48px]" leadingIcon={<Icon as={Gift} size="sm" />} onClick={() => setGiving(true)}>Gift papers</Button>
+              )}
             </div>
           )}
         </Card>
@@ -293,6 +309,8 @@ export default function AdminUserProfile() {
       {role === 'teacher' && <TeacherActivityCard uid={userId} />}
 
       <RecentQuizzes userId={userId} role={role} />
+
+      {giving && <GiftDialog person={profile} onGiven={gave} onCancel={(tried) => { setGiving(false); if (tried) load() }} />}
 
       <AccountStatusDialog ask={ask} busy={busy} onConfirm={applyStatus} onCancel={() => setAsk(null)} />
 

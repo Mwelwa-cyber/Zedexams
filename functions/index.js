@@ -2163,6 +2163,9 @@ exports.getAiBudgetEnforcement = getAiBudgetEnforcement;
 // The same page's "Change the limit": admin only, written to the admin log.
 exports.setAiMonthlyLimit = setAiMonthlyLimit;
 
+// The Gift button on a teacher's page in admin: extra papers for one studio.
+exports.adminGiveTeacherGift = require("./teacherGifts/teacherGifts").adminGiveTeacherGift;
+
 // A3 PR 1 — parent portal. Learner self-issues a share link that
 // renders a 30-day progress summary at /parent/:token (no parent
 // account required). getProgressShare is intentionally PUBLIC —

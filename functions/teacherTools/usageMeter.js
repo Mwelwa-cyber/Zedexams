@@ -32,6 +32,15 @@ const {
   isMaxOnlyTool,
   upgradeTargetFor,
 } = require("./teacherPlans");
+// Papers an admin gave this teacher (functions/teacherGifts).
+const {
+  giftDownloadsOpen,
+  giftsForScreens,
+  giftsLeft,
+  readGifts,
+  returnGift,
+  spendGift,
+} = require("../teacherGifts/giftsCore");
 
 // Plural nouns teachers read in limit messages ("6 of 6 schemes of work").
 // Anything not listed falls back to the tool id with spaces.
@@ -245,6 +254,15 @@ async function readPlanContext(uid) {
   return found({plan: "free", isSuperAdmin: false, credits});
 }
 
+/** The gifts the server goes by. No browser can write this document. */
+const giftsRefFor = (uid) => getFirestore().doc(`usageMeters/${uid}`);
+const giftsIn = (snap) => readGifts(snap.exists ? (snap.data() || {}).gifts : null);
+
+/** How many gifted papers of this kind the teacher still has. */
+async function giftedPapersLeft(uid, tool) {
+  return giftsLeft(giftsIn(await giftsRefFor(uid).get()), tool);
+}
+
 // Word and PDF downloads of a teacher's work are for the trial, Pro and Max
 // plans (operator decision, 2026-12-21). Mirror of the client's
 // src/engines/payment-engine/teacherDownloads.js; both resolve the plan with
@@ -256,6 +274,9 @@ async function readPlanContext(uid) {
 // A Free starter downloads only the kinds of paper it can make (`tool`): it has
 // no end date, so opening every download would give a teacher who keeps one
 // paper back the whole Pro download feature for good.
+//
+// A gifted paper opens downloads of its own kind for GIFT_DOWNLOAD_DAYS after it
+// is made, whatever the plan: a gift that cannot be printed is no gift.
 const DOWNLOAD_PLANS = new Set(["trial", "pro", "max"]);
 
 async function assertCanDownloadTeacherFiles(uid, tool = null) {
@@ -263,7 +284,7 @@ async function assertCanDownloadTeacherFiles(uid, tool = null) {
   const open = starter ?
     Object.prototype.hasOwnProperty.call(STARTER_PAPERS, String(tool)) :
     DOWNLOAD_PLANS.has(plan);
-  if (!open) {
+  if (!open && !(tool && giftDownloadsOpen(giftsIn(await giftsRefFor(uid).get()), tool, Date.now()))) {
     throw new HttpsError(
       "permission-denied",
       "Word and PDF downloads come with Pro. Your work is saved. Upgrade to Pro to download it.",
@@ -284,13 +305,17 @@ async function assertCanDownloadTeacherFiles(uid, tool = null) {
 // and assertAndIncrement then spends it. Never set it for an unmetered tool:
 // nothing would spend the credit.
 //
+// With `tool` named as well, a gifted paper of that kind passes the same way.
+//
 // A Free starter passes for a metered tool only, where assertAndIncrement
 // counts the paper. The unmetered tools have no count to stop at, and a starter
 // has no end date, so they need Pro.
-async function assertPaidTeacherPlan(uid, message, {allowCredit = false} = {}) {
+async function assertPaidTeacherPlan(uid, message, {allowCredit = false, tool = null} = {}) {
   const {plan, credits, starter} = await getUserPlanContext(uid);
   const planOpens = starter ? allowCredit : DOWNLOAD_PLANS.has(plan);
-  if (!planOpens && !(allowCredit && credits > 0)) {
+  const paidForAlready = !planOpens && allowCredit &&
+    (credits > 0 || (tool && await giftedPapersLeft(uid, tool) > 0));
+  if (!planOpens && !paidForAlready) {
     throw new HttpsError(
       "permission-denied",
       message || "Zed AI questions come with Pro. You can still type your own questions and preview the paper.",
@@ -304,10 +329,18 @@ async function getUserTeacherPlan(uid) {
   return (await getUserPlanContext(uid)).plan;
 }
 
+/** Both copies of a teacher's gifts, in the caller's transaction. */
+function writeGifts(tx, {giftsRef, userRef, userSnap}, gifts) {
+  tx.set(giftsRef, {gifts, giftsUpdatedAt: FieldValue.serverTimestamp()}, {merge: true});
+  if (userSnap.exists) tx.update(userRef, {teacherGifts: giftsForScreens(gifts)});
+}
+
 /**
  * Atomically increments the user's counter for `tool` in the current period,
  * but only if the limit has not been reached. Throws HttpsError on quota.
- * Returns `{ plan, used, limit, period }` on success.
+ * Returns `{ plan, used, limit, period }` on success, with `usedCredit` or
+ * `usedGift` when a bought or a gifted paper paid for it. A gifted paper is
+ * whole even on Free, so a generator never shortens one.
  */
 async function assertAndIncrement(uid, tool) {
   // Use `in` so that registered tools whose free-plan limit is 0
@@ -327,12 +360,13 @@ async function assertAndIncrement(uid, tool) {
 
   const meterRef = getFirestore().doc(`usageMeters/${uid}/periods/${period}`);
   const userRef = getFirestore().doc(`users/${uid}`);
+  const giftsRef = giftsRefFor(uid);
 
   const result = await getFirestore().runTransaction(async (tx) => {
-    // Both reads must happen before any write (Firestore tx rule). The user
+    // Every read must happen before any write (Firestore tx rule). The user
     // doc is read transactionally so a top-up credit is consumed atomically —
     // two racing generations can't spend the same credit twice.
-    const [snap, userSnap] = await Promise.all([tx.get(meterRef), tx.get(userRef)]);
+    const [snap, userSnap, giftSnap] = await Promise.all([tx.get(meterRef), tx.get(userRef), tx.get(giftsRef)]);
     const existing = snap.exists ? (snap.data() || {}) : {};
     const counters = existing.counters || {};
     const used = Number(counters[tool] || 0);
@@ -349,6 +383,16 @@ async function assertAndIncrement(uid, tool) {
 
     const monthlyBlocked = used >= limit;
     const dailyBlocked = countsDaily && !isSuperAdmin && dailyLimit !== null && todayUsed >= dailyLimit;
+
+    // A gifted paper is spent the way a bought one is (below), and before it: it
+    // is for this tool only, so the credit keeps for another. The plan's own
+    // papers always go first, so a gift never goes to waste.
+    const gifts = giftsIn(giftSnap);
+    if ((monthlyBlocked || dailyBlocked) && !isSuperAdmin && giftsLeft(gifts, tool) > 0) {
+      const next = spendGift(gifts, tool, Date.now());
+      writeGifts(tx, {giftsRef, userRef, userSnap}, next);
+      return {used, limit, plan, period, usedGift: true, giftsRemaining: giftsLeft(next, tool)};
+    }
 
     // A purchased top-up credit (K25, one extra generation, any tool) covers
     // EITHER cap. Spend it only when the teacher would otherwise be blocked,
@@ -430,7 +474,7 @@ async function assertAndIncrement(uid, tool) {
   // (finite limits only; super admins are uncapped). Best-effort — never let a
   // notification failure affect the metered generation.
   try {
-    if (!isSuperAdmin && !starter && Number.isFinite(limit) && limit > 0 && result.usedCredit !== true) {
+    if (!isSuperAdmin && !starter && Number.isFinite(limit) && limit > 0 && !result.usedCredit && !result.usedGift) {
       const threshold = Math.ceil(limit * 0.8);
       if (result.used >= threshold && result.used - 1 < threshold && result.used < limit) {
         const {createNotification} = require("../notifications/createNotification");
@@ -477,7 +521,7 @@ async function assertAndIncrement(uid, tool) {
  *    limit to enforce so no rollback makes sense).
  *
  * @param {string} uid
- * @param {{ usedCredit?: boolean, period?: string, plan?: string }} usageResult
+ * @param {{ usedCredit?: boolean, usedGift?: boolean, period?: string, plan?: string }} usageResult
  *   The object returned by assertAndIncrement.
  * @param {string} tool  The tool key passed to assertAndIncrement.
  */
@@ -495,7 +539,18 @@ async function refundGeneration(uid, usageResult, tool) {
     }
   }
 
-  if (usageResult.usedCredit) {
+  if (usageResult.usedGift) {
+    const userRef = getFirestore().doc(`users/${uid}`);
+    const giftsRef = giftsRefFor(uid);
+    try {
+      await getFirestore().runTransaction(async (tx) => {
+        const [giftSnap, userSnap] = await Promise.all([tx.get(giftsRef), tx.get(userRef)]);
+        writeGifts(tx, {giftsRef, userRef, userSnap}, returnGift(giftsIn(giftSnap), tool));
+      });
+    } catch (err) {
+      console.error("[usageMeter] refundGeneration: gift not put back", {uid, tool, err});
+    }
+  } else if (usageResult.usedCredit) {
     // A purchased K25 credit was spent. Return it atomically.
     try {
       await getFirestore().doc(`users/${uid}`).update({
@@ -561,5 +616,6 @@ module.exports = {
   assertPaidTeacherPlan,
   DOWNLOAD_PLANS,
   assertAndIncrement,
+  giftedPapersLeft,
   refundGeneration,
 };

@@ -25,6 +25,14 @@ describe('describeStudioAllowance', () => {
     expect(line.creditText).toBeNull()
   })
 
+  it('names gifted papers, on a plan that makes none of its own too', () => {
+    const on = { feature: 'schemes', label: 'schemes of work' }
+    expect(describeStudioAllowance({ ...pro, gifts: { schemes: 3 } }, on).giftText).toBe('3 gifted and ready')
+    expect(describeStudioAllowance({ ...pro, gifts: { plans: 3 } }, on).giftText).toBeNull()
+    const free = { ...pro, plan: 'free', planLabel: 'Free', caps: { schemes: 0 }, gifts: { schemes: 2 } }
+    expect(describeStudioAllowance(free, on)).toMatchObject({ planLabel: 'Free plan', monthText: 'Schemes of work', giftText: '2 gifted and ready' })
+  })
+
   it('flags a full daily cap and a full monthly allowance', () => {
     const line = describeStudioAllowance({ ...pro, today: 10, used: { schemes: 6 } }, { feature: 'schemes', label: 'schemes of work' })
     expect(line.dailyFull).toBe(true)

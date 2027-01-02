@@ -26,29 +26,10 @@ import { paywall } from '../../../engines/payment-engine/paywall'
 import { popupIsWaiting } from '../../../shared/utils/popupsWaiting'
 import { capture } from '../../../utils/analytics'
 import { markPopupShown, popupHadItsTurn } from '../lib/usageLimitPopup'
+import { useTyped } from '../lib/useTyped'
 
 export const SURFACE = 'usage-limit'
 const RETRY_MS = 5 * 1000
-
-/** Has anything been typed or chosen here since the page opened, or since the AI last finished? */
-function useTyped() {
-  const typed = useRef(false)
-  useEffect(() => {
-    const note = () => { typed.current = true }
-    document.addEventListener('input', note, true)
-    let writing = false
-    const stop = interruptionBudget.subscribe(({ activeContexts }) => {
-      const now = activeContexts.includes('ai_generating')
-      if (writing && !now) typed.current = false
-      writing = now
-    })
-    return () => {
-      document.removeEventListener('input', note, true)
-      stop()
-    }
-  }, [])
-  return typed
-}
 
 /**
  * @param {object} reminder   resolveUsageReminder's answer

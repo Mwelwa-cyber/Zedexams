@@ -1163,6 +1163,21 @@ async function main() {
     }))
   })
 
+  await test('nobody can give themselves papers, and a teacher can say a gift was seen', async () => {
+    const newUid = 'rogue_gift_signup'
+    const newCtx = testEnv.authenticatedContext(newUid, unverifiedToken(newUid)).firestore()
+    await assertFails(setDoc(doc(newCtx, 'users', newUid), {
+      role: 'teacher',
+      ageConfirmed18Plus: true,
+      ...SIGNUP_DEFAULTS,
+      teacherGifts: { left: { lesson_plan: 999 } },
+    }))
+    await assertFails(updateDoc(doc(learnerA, 'users', LEARNER_A), { teacherGifts: { left: { lesson_plan: 999 } } }))
+    // What the server goes by.
+    await assertFails(setDoc(doc(learnerA, 'usageMeters', LEARNER_A), { gifts: { left: { lesson_plan: 999 } } }))
+    await assertSucceeds(updateDoc(doc(learnerA, 'users', LEARNER_A), { teacherGiftsSeenAt: 1000 }))
+  })
+
   await test('self-update cannot promote role', async () => {
     await assertFails(updateDoc(doc(learnerA, 'users', LEARNER_A), { role: 'admin' }))
   })
