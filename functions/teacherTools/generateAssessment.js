@@ -28,7 +28,10 @@ const {
   validateBlueprint, renderBlueprintDirective, assignSourcedToSlots, insertPlacedQuestions,
   oneMarkForPickOne,
 } = require("./paperBlueprint");
-const {splitIntoParts, partDirective, joinParts} = require("./paperParts");
+const {splitIntoParts, partDirective, joinParts, withWholeCount} = require("./paperParts");
+const {
+  REWRITE_TOOL_SCHEMA, repeatsToRewrite, rewriteDirective, putRewrites,
+} = require("./paperRepeats");
 const {
   buildBlueprintForRequest, acceptClientBlueprint, splitTopicList,
   resolvePermittedActivities,
@@ -91,6 +94,58 @@ const ASSESSMENT_TIMEOUT_SECONDS = 330;
 // An unusable answer that comes back inside this window is asked for once more:
 // the second try takes about as long as the first, so there is time for both.
 const STREAM_RESTART_WINDOW_MS = 120_000;
+// A question asked twice is written again only while there is time left for it,
+// and the paper never waits longer than this for the new ones.
+const REWRITE_BEFORE_MS = 220_000;
+const REWRITE_WAIT_MS = 75_000;
+
+/**
+ * The paper's sections with a new question in the place of each one that asks
+ * what another already asks: one small call for all of them. Whatever goes
+ * wrong, the paper the teacher is owed comes back as it was, and the quality
+ * check still points the repeat out.
+ *
+ * @returns {Promise<{sections: object[], usage: ?object}>}
+ */
+async function withoutRepeats(sections, {
+  apiKey, uid, startedAt, contextBlock, paperLine, choiceDirective, fromBank,
+}) {
+  const targets = repeatsToRewrite(sections, new Set(fromBank));
+  const asItWas = {sections, usage: null};
+  if (targets.length === 0 || Date.now() - startedAt > REWRITE_BEFORE_MS) return asItWas;
+  let timer = null;
+  try {
+    const response = await Promise.race([
+      callClaude(apiKey, {
+        track: {uid, tool: "assessment"},
+        model: ASSESSMENT_MODEL,
+        mode: "tool",
+        systemPrompt: SYSTEM_PROMPT,
+        cbcContextBlock: contextBlock,
+        messages: [{role: "user", content: `${paperLine}\n\n` +
+          rewriteDirective(sections, targets, {choices: choiceDirective})}],
+        maxTokens: 1000 + targets.length * 800,
+        temperature: 0.6,
+        toolName: "emit_replacements",
+        toolDescription: "Emit the replacement questions as one structured object.",
+        toolInputSchema: REWRITE_TOOL_SCHEMA,
+      }),
+      new Promise((_resolve, reject) => {
+        timer = setTimeout(() => reject(new Error("took too long")), REWRITE_WAIT_MS);
+      }),
+    ]);
+    const {sections: fresh, replaced} =
+      putRewrites(sections, targets, response.parsed, validateAssessment);
+    console.log("[generateAssessment] repeated questions",
+        {uid, found: targets.length, replaced});
+    return {sections: fresh, usage: response.usage || null};
+  } catch (err) {
+    console.warn("[generateAssessment] repeated questions were left in", {uid}, err);
+    return asItWas;
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
 /**
  * Room for the AI to finish a paper worth `marks`, in output tokens.
@@ -274,6 +329,7 @@ async function buildResumedAssessmentResponse(operation) {
 }
 
 async function runAssessment({uid, rawInputs, apiKey, idempotencyKey}) {
+  const startedAt = Date.now();
   const inputs = sanitizeInputs(rawInputs || {});
   // The plan the teacher confirmed on the pre-generation screen (§3.1), if they
   // came that way. Deliberately kept OUT of `inputs`: `inputs` is the
@@ -699,6 +755,20 @@ async function runAssessment({uid, rawInputs, apiKey, idempotencyKey}) {
     (placedSourced.length > 0 &&
       insertPlacedQuestions(mergedParsed.sections, placedSourced, blueprint)) ||
     mergeSourcedIntoSections(mergedParsed.sections, sourced.questions);
+
+  if (!freePreview && (!band || band.id !== "early_childhood")) {
+    const checked = await withoutRepeats(mergedParsed.sections, {
+      apiKey, uid, startedAt, contextBlock, choiceDirective, fromBank: sourced.questions,
+      paperLine: `A ${subjectLabelFor(inputs.subject, inputs.grade)} paper for ` +
+        `${gradeLabelFor(inputs.grade)}, in ${inputs.language}.`,
+    });
+    mergedParsed.sections = checked.sections;
+    usageInfo.inputTokens += Number(checked.usage && checked.usage.inputTokens) || 0;
+    usageInfo.outputTokens += Number(checked.usage && checked.usage.outputTokens) || 0;
+  }
+  mergedParsed.header = withWholeCount(mergedParsed.header,
+      (Array.isArray(mergedParsed.sections) ? mergedParsed.sections : [])
+          .reduce((n, s) => n + (Array.isArray(s && s.questions) ? s.questions.length : 0), 0));
 
   // Assessment Quality Checker (deterministic, no LLM). If the model grouped a
   // topic into a worksheet-style block AND the questions carry topic tags,

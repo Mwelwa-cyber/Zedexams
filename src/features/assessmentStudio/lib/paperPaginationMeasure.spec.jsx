@@ -15,8 +15,8 @@
  * test is the ARITHMETIC over those rects — which block a height is attributed
  * to, and which blocks survive the filter — not the browser's layout.
  */
-import { describe, it, expect, beforeEach } from 'vitest'
-import { measureBlocks, missingImageIssue } from './paperPaginationMeasure'
+import { describe, it, expect, beforeEach, vi } from 'vitest'
+import { layoutSettled, measureBlocks, missingImageIssue } from './paperPaginationMeasure'
 
 /** A document whose elements report the geometry we give them. */
 function docWith(blocks) {
@@ -124,6 +124,15 @@ describe('measureBlocks', () => {
 
   it('an empty or unrecognised document measures nothing rather than guessing', () => {
     expect(measureBlocks({ querySelector: () => null, querySelectorAll: () => [] })).toEqual([])
+  })
+})
+
+describe('layoutSettled', () => {
+  it('does not wait for ever in a tab that draws no frames', async () => {
+    const frames = vi.spyOn(window, 'requestAnimationFrame').mockImplementation(() => 0)
+    await expect(layoutSettled(5)).resolves.toBeUndefined()
+    expect(frames).toHaveBeenCalled()
+    frames.mockRestore()
   })
 })
 

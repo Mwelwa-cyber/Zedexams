@@ -191,9 +191,26 @@ function joinParts(parts, written, blueprint) {
   };
 }
 
+/**
+ * "There are 18 questions in this paper" with the number the paper really has.
+ *
+ * The writer fills that line in from the questions it was asked for, which is
+ * only its own part, and never the ones that came from the question bank. A
+ * count of one section, or "answer 5 questions", is not the paper's.
+ */
+function withWholeCount(header, total) {
+  const said = header && header.instructions;
+  if (typeof said !== "string" || !(total > 0)) return header;
+  const count = "(\\bthere (?:are|is)\\s+|\\b(?:paper|test|examination|exam|assessment)\\s+" +
+    "(?:has|contains|consists of|is made up of)\\s+)\\d{1,3}(\\s+questions?\\b)" +
+    "(?!\\s+in\\s+(?:section|part|each)\\b)";
+  return {...header, instructions: said.replace(new RegExp(count, "gi"), `$1${total}$2`)};
+}
+
 module.exports = {
   MAX_QUESTIONS_IN_ONE_CALL,
   splitIntoParts,
   partDirective,
   joinParts,
+  withWholeCount,
 };

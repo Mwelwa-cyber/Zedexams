@@ -29,6 +29,7 @@ const {
   bloomProfileForGrade,
   bloomWithinCeiling,
 } = require("./bloomTaxonomy");
+const {findRepeats} = require("./paperRepeats");
 
 // Command words that don't change what a question assesses — stripped before
 // the duplicate check so "Name two bones" / "State two bones" collide.
@@ -266,6 +267,12 @@ function checkAssessmentQuality(assessment, opts = {}) {
       seen.set(core, i);
     }
   });
+  // The same thing asked in other words, which the wording alone does not show.
+  for (const {first, again} of findRepeats(assessment && assessment.sections)) {
+    if (!dupes.some(([, later]) => later === again)) dupes.push([first, again]);
+  }
+  const pairNames = dupes.length === 1 ?
+    `Questions ${dupes[0][0] + 1} and ${dupes[0][1] + 1}` : "";
   checks.noDuplicates = {
     ok: dupes.length === 0,
     detail: dupes.length ?
@@ -275,7 +282,7 @@ function checkAssessmentQuality(assessment, opts = {}) {
   };
   if (dupes.length) {
     warnings.push(dupes.length === 1 ?
-      "2 questions ask nearly the same thing. Change one of them." :
+      `${pairNames} ask nearly the same thing. Change one of them.` :
       `${dupes.length} questions ask nearly the same thing as another. Change them so each one asks something new.`);
   }
 
