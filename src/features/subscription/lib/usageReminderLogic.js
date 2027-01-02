@@ -15,7 +15,8 @@
 //   - it says what is left and when it starts again. A higher plan is named
 //     only when it raises THAT limit (`upgrade`), so a Max teacher is told too
 //     and sold nothing;
-//   - a purchased top-up credit means they can already continue → quiet;
+//   - a purchased top-up credit means they can already continue → quiet, and
+//     so does a gifted paper, for its own studio;
 //   - inside a studio, this tool's own allowance or the day's, whichever has
 //     fewer left; the dashboard variant scans every metered feature and picks
 //     the most exhausted one.
@@ -62,7 +63,7 @@ export function resolveUsageReminder(data, { feature = null, labels = {}, tools 
   function monthlyCandidate(f) {
     const cap = Number(data.caps?.[f] ?? 0)
     const used = Number(data.used?.[f] ?? 0)
-    if (!nearlyUsed(used, cap)) return null
+    if (!nearlyUsed(used, cap) || Number(data.gifts?.[f] || 0) > 0) return null
     const remaining = cap - used
     const tool = Object.keys(tools).find((t) => tools[t] === f)
     const upgrade = Boolean(upgradeTargetFor(data.plan, tool, 'monthly'))

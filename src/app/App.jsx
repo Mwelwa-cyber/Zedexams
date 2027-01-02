@@ -220,6 +220,7 @@ const MySubscriptionRoute = lazy(() => import('../features/subscription/pages/My
 const LearnerSubscriptionPage = lazy(() => import('../features/subscription/pages/LearnerSubscriptionPage'))
 const UnlockSheetHost = lazy(() => import('../features/subscription/components/UnlockSheetHost'))
 const PlanEndingPopup = lazy(() => import('../features/subscription/components/PlanEndingPopup'))
+const TeacherGiftPopup = lazy(() => import('../features/subscription/components/TeacherGiftPopup'))
 const WinUpgradeHost = lazy(() => import('../features/subscription/components/WinUpgradeHost'))
 const FocusTimerHost = lazy(() => import('../features/focusRoom/components/FocusTimerHost'))
 const SurveyPrompt = lazy(() => import('../components/ui/SurveyPrompt'))
@@ -1395,6 +1396,9 @@ export default function App() {
                 interstitial above: that one spoke to everyone who had not paid,
                 on every visit. */}
             <PlanEndingPopup />
+            {/* "A gift from ZedExams: 3 schemes of work", once for each gift an
+                admin gave this teacher, on the teacher side only. */}
+            <TeacherGiftPopup />
             {/* The upgrade pop-up for a learner on the free plan, after they
                 finish a quiz or carry their streak on (owner request
                 2026-12-21). Never on a mount, a sign-in or a page change: it

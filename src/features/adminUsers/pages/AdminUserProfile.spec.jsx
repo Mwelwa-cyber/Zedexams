@@ -19,6 +19,11 @@ vi.mock('../../../utils/adminUsersService', () => ({ adminSetUserStatus: h.setSt
 vi.mock('../services/resetTwoStep', () => ({ resetTwoStepSignIn: h.reset }))
 vi.mock('../../../shared/components/Toast', () => ({ useToast: () => h.toast }))
 vi.mock('../../../shared/components/SeoHelmet', () => ({ default: () => null }))
+vi.mock('../components/GiftDialog', () => ({
+  default: ({ person, onGiven }) => (
+    <button type="button" onClick={() => onGiven({ tool: 'scheme_of_work', count: 3, gifts: { left: { scheme_of_work: 3 } } })}>{`Window for ${person.id}`}</button>
+  ),
+}))
 vi.mock('../components/UserRecordCard', () => ({ default: () => null }))
 vi.mock('../components/TeacherActivityCard', () => ({ default: () => null }))
 
@@ -66,6 +71,21 @@ describe('AdminUserProfile account actions', () => {
     await waitFor(() => expect(h.toast.success).toHaveBeenCalledWith('Chanda is suspended and signed out.'))
     expect(screen.getByText(/Shared password/)).toBeInTheDocument()
     expect(await button('Restore account')).toBeInTheDocument()
+  })
+
+  it('gives papers to a teacher and shows them on the page at once', async () => {
+    open({ role: 'teacher' })
+    fireEvent.click(await button('Gift papers'))
+    fireEvent.click(await button('Window for u1'))
+    expect(h.toast.success).toHaveBeenCalledWith('Chanda has 3 schemes of work more. They see it the next time they open ZedExams.')
+    expect(screen.getByText('3 schemes of work')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Window for u1' })).toBeNull()
+  })
+
+  it.each([{ role: 'learner' }, { role: 'teacher', status: 'suspended' }, { role: 'admin' }])('offers no gift to %o', async (person) => {
+    open(person)
+    await screen.findByText('Change this account')
+    expect(screen.queryByRole('button', { name: 'Gift papers' })).toBeNull()
   })
 
   it('says when nothing was changed, without a code', async () => {

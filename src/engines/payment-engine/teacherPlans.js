@@ -19,6 +19,8 @@
 // import it without Vite's extensionless resolution — same pattern the server
 // uses in functions/teacherTools/usageMeter.js.
 
+import { giftOpensStudio } from './teacherGifts.js'
+
 // Per-tool monthly limits. Mirror of functions/teacherTools/teacherPlans.js
 // PLAN_LIMITS. A 0 means the tool is not available on that plan (the widget
 // renders it as a locked "Not on <plan> · unlock" row).
@@ -430,11 +432,11 @@ export const ALWAYS_OPEN_STUDIOS = Object.freeze([
 
 /**
  * Does this studio open, or show its locked sample? Pro, Max and an old 3-day
- * trial open every studio. `tool` may be a route slug ('exam-paper').
+ * trial open every studio, and a gifted paper opens its own. `tool` may be a route slug ('exam-paper').
  */
 export function opensStudio(tool, userProfile, now = new Date()) {
   const { plan, starter, limits } = allowanceFor(userProfile, now)
   if (plan !== 'free' && !starter) return true
   const key = String(tool || '').replace(/-/g, '_')
-  return ALWAYS_OPEN_STUDIOS.includes(key) || Number(limits[key] ?? 0) > 0
+  return ALWAYS_OPEN_STUDIOS.includes(key) || Number(limits[key] ?? 0) > 0 || giftOpensStudio(userProfile, key, now)
 }

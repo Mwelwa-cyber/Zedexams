@@ -9,6 +9,7 @@ import {
   STARTER_PERIOD,
   allowanceFor,
 } from '../engines/payment-engine/teacherPlans'
+import { allGiftsLeft } from '../engines/payment-engine/teacherGifts'
 
 // Maps live server tool keys (functions/teacherTools/teacherPlans.js PLAN_LIMITS)
 // onto the dashboard-widget feature keys. Each feature row in UsageMeter.jsx
@@ -89,7 +90,7 @@ function daysUntilMonthReset(now = new Date()) {
 // meter doc is used only for the actual usage counters. This keeps the
 // widget consistent with the "Current plan" banner instead of showing Free
 // options to someone who already paid for Pro.
-function project(meterData, allowance, credits = 0) {
+function project(meterData, allowance, credits = 0, gifts = {}) {
   const { plan, limits: planLimits, total } = allowance
   const counters = meterData?.counters || {}
 
@@ -108,6 +109,9 @@ function project(meterData, allowance, credits = 0) {
     // Purchased pay-per-generation top-ups (users/{uid}.generationCredits).
     // Each covers one extra generation on any tool once a cap is hit.
     credits: Math.max(0, Number(credits || 0)),
+    // Gifted papers left, by feature ({schemes: 3}). Each covers one more of its
+    // own kind once a cap is hit, before a credit is used.
+    gifts,
     // null = this plan has no daily cap (the Free starter).
     daily: allowance.daily,
     today: todayCount(meterData),
@@ -137,6 +141,7 @@ function projectAdmin(meterData) {
     used,
     caps,
     credits: 0,
+    gifts: {},
     daily: ADMIN_DAILY_CAP,
     today: todayCount(meterData),
     resetDays: daysUntilMonthReset(),
@@ -156,6 +161,10 @@ export function useTeacherUsage(uid) {
   // doc), so a credit bought from the paywall unblocks the next generate
   // without a reload.
   const credits = Math.max(0, Number(userProfile?.generationCredits || 0))
+  // The same for gifted papers. A string, so the effect below runs again only
+  // when one is given or used.
+  const giftsKey = JSON.stringify(Object.fromEntries(
+    allGiftsLeft(userProfile).map(({ tool, count }) => [TOOL_TO_FEATURE[tool], count])))
   const [state, setState] = useState({ loading: true, data: null, error: null })
   // Latest raw meter snapshot, kept so the projection can be recomputed
   // WITHOUT a new Firestore read when the UTC day rolls over or the app
@@ -176,7 +185,7 @@ export function useTeacherUsage(uid) {
       return
     }
     const projectNow = () =>
-      isAdmin ? projectAdmin(rawRef.current) : project(rawRef.current, allowanceRef.current, credits)
+      isAdmin ? projectAdmin(rawRef.current) : project(rawRef.current, allowanceRef.current, credits, JSON.parse(giftsKey))
     if (periodRef.current !== period) {
       // Another meter. A new month starts at nothing made; the starter's own
       // counts are not known until they are read, so it shows none.
@@ -228,7 +237,7 @@ export function useTeacherUsage(uid) {
       clearTimeout(boundaryTimer)
       document.removeEventListener('visibilitychange', onVisible)
     }
-  }, [uid, isAdmin, allowanceKey, credits, period, month])
+  }, [uid, isAdmin, allowanceKey, credits, giftsKey, period, month])
 
   return state
 }

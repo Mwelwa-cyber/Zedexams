@@ -16,6 +16,7 @@ assert.equal(line({ action: 'settings.update', targetType: 'settings', targetId:
   'Chola Helper changed the settings (maintenance mode: off to on)')
 assert.equal(line({ action: 'ai.limit_change', targetType: 'settings', targetId: 'aiMonthlyLimit', before: { limitUsd: 27.428, automatic: true }, after: { limitUsd: 35, automatic: false } }),
   'Chola Helper changed the monthly AI limit from $27.43 (automatic) to $35')
+assert.equal(line({ action: 'gift.give', metadata: { tool: 'scheme_of_work', count: 3 } }), 'Chola Helper gave Gift Moyo 3 schemes of work as a gift')
 // A person who starts their own trial did it, nobody did it to them.
 assert.deepEqual(auditParts({ action: 'learner_trial_activated', actorUid: 'g', targetType: 'user', targetId: 'g' }, names).person, null)
 // Names are not on screen as ids, and an action nobody has worded is still shown.

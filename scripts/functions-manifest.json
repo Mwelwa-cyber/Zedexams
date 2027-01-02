@@ -201,6 +201,22 @@
       "classification": "mechanical",
       "batch": 1
     },
+    "adminGiveTeacherGift": {
+      "kind": "delegated",
+      "inline": false,
+      "options": {
+        "maxInstances": "2",
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "30"
+      },
+      "optionsFrom": "./teacherGifts/teacherGifts",
+      "optionsUnresolved": null,
+      "target": "require(\"./teacherGifts/teacherGifts\").adminGiveTeacherGift",
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "mechanical",
+      "batch": null
+    },
     "adminGrantPremium": {
       "kind": "delegated",
       "inline": false,

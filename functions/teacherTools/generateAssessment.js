@@ -401,7 +401,8 @@ async function runAssessment({uid, rawInputs, apiKey, idempotencyKey}) {
   // alone is a soft lever). Everything downstream (bank marksBudget,
   // gapMarks, maxTokens, the prompt) reads inputs.totalMarks, so clamping
   // here propagates everywhere.
-  const freePreview = usage.plan === "free";
+  // A gifted paper is a full one.
+  const freePreview = usage.plan === "free" && !usage.usedGift;
   if (freePreview) {
     inputs.totalMarks = Math.min(inputs.totalMarks, FREE_PREVIEW_LIMITS.shortTestMarksCap);
     inputs.durationMinutes = Math.min(inputs.durationMinutes, 30);
@@ -1058,9 +1059,9 @@ function createGenerateAssessment(anthropicApiKeySecret) {
         }
         // The AI paper maker is for trial, Pro and Max teachers (operator
         // decision, 2026-12-21). Free teachers, and ended plans, build papers
-        // by hand instead, or spend a K25 top-up credit on one short test (the
-        // meter takes it below). Checked before anything is reserved or charged.
-        await assertPaidTeacherPlan(uid, undefined, {allowCredit: true});
+        // by hand instead, or spend a K25 top-up credit on one short test, or a
+        // gifted paper on a whole one (the meter takes either below). Checked before anything is reserved or charged.
+        await assertPaidTeacherPlan(uid, undefined, {allowCredit: true, tool: "assessment"});
         const apiKey = getAnthropicApiKey(anthropicApiKeySecret);
         const idempotencyKey = request.data && request.data.idempotencyKey;
         return runAssessment({uid, rawInputs: request.data, apiKey, idempotencyKey});

@@ -25,7 +25,7 @@ const {sanitizeInputs, validateInputs} = require("./generateAssessment");
 const {planPaper} = require("./assessmentPlanning");
 const {gradeLabelFor, curriculumRefusalMessage} = require("./assessmentLabels");
 const {FREE_PREVIEW_LIMITS} = require("./teacherPlans");
-const {getUserTeacherPlan} = require("./usageMeter");
+const {getUserTeacherPlan, giftedPapersLeft} = require("./usageMeter");
 
 /**
  * Plan a paper for the given request.
@@ -121,7 +121,9 @@ function createPlanAssessment() {
     // tokens), it only needs to know whether to plan against the free-preview
     // clamp so the plan matches the paper the teacher will actually get.
     const plan = await getUserTeacherPlan(uid);
-    return runPlanAssessment({uid, rawInputs: request.data, plan});
+    // A gifted paper is a full one, so a Free teacher with one plans a full one.
+    const gifted = plan === "free" && await giftedPapersLeft(uid, "assessment") > 0;
+    return runPlanAssessment({uid, rawInputs: request.data, plan: gifted ? "gift" : plan});
   });
 }
 

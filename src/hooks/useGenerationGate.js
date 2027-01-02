@@ -62,6 +62,8 @@ export function useGenerationGate(uid) {
     // A purchased top-up credit covers either cap, on any tool — let it
     // through; the server consumes one credit atomically.
     if (Number(data.credits || 0) > 0) return true
+    // So does a gifted paper of this kind.
+    if (Number(data.gifts?.[feature] || 0) > 0) return true
 
     // Out of quota and no credit → open the matching paywall and stop.
     // The context carries the limit, the use and the reset, plus the plan to

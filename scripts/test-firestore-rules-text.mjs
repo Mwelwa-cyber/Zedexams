@@ -187,6 +187,8 @@ test('user self-update blocks all subscription fields', () => {
     // the plan/daily cap, so self-writable = unlimited paid AI generations
     // (paywall + denial-of-wallet). Client is read-only.
     'generationCredits', 'generationCreditsUpdatedAt',
+    // Gifted papers: given by an admin, spent by the usage meter.
+    'teacherGifts',
   ]
   for (const f of SUBSCRIPTION_FIELDS) {
     assert(rules.includes(`'${f}'`), `user self-update no longer blocks '${f}' — possible privilege escalation`)

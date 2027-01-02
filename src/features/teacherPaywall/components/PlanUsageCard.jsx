@@ -79,6 +79,7 @@ export default function PlanUsageCard({ usage, loading }) {
   // the server's real UTC day boundary (≈02:00 in Zambia — never "midnight").
   const resetIn = formatResetIn(msUntilDailyReset(nowTick))
   const resetClock = formatResetClock(nowTick)
+  const gifted = sum(usage.gifts)
   const gaugePct = unlimited ? 0.85 : allowance ? remaining / allowance : 0
 
   return (
@@ -108,6 +109,7 @@ export default function PlanUsageCard({ usage, loading }) {
               </span>
               <span className="teacher-usage-card__reset">
                 {noAi || starter ? 'You can open everything you made' : <>The next day starts at {resetClock}, in {resetIn}</>}
+                {gifted > 0 && <> · {gifted} gifted paper{gifted === 1 ? '' : 's'} ready</>}
                 {usage.credits > 0 && (
                   <> · {usage.credits} extra document{usage.credits === 1 ? '' : 's'} ready</>
                 )}

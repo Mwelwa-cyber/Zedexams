@@ -34,8 +34,9 @@ import {
 import { useAssessmentBand } from '../hooks/useAssessmentBand'
 import LiveGenerationCanvas from '../../../shared/components/LiveGenerationCanvas'
 import { capture } from '../../../utils/analytics'
-import { FREE_PREVIEW_LIMITS, STARTER_NAME, isStarterOffered } from '../../../engines/payment-engine/teacherPlans'
-import { canDownloadTeacherFiles, requirePaidTeacherAi } from '../../../engines/payment-engine/teacherDownloads'
+import { giftsLeft } from '../../../engines/payment-engine/teacherGifts'
+import { FREE_PREVIEW_LIMITS, STARTER_NAME, isStarterOffered, resolveTeacherPlan } from '../../../engines/payment-engine/teacherPlans'
+import { requirePaidTeacherAi } from '../../../engines/payment-engine/teacherDownloads'
 import { QUESTION_ACTIVITIES, isLimitedSupport } from '../../../config/questionActivities'
 import PaperPlanPanel from './PaperPlanPanel'
 import AiPaperResult from './AiPaperResult'
@@ -172,7 +173,9 @@ function ModeToggle({ value, onChange, pickLabel = 'From syllabus', writeLabel =
 // What the form says at the top about writing the paper, before anything is
 // filled in. Null when nothing stands in the way. `onAction` opens the pop-up
 // that the write button would have opened at the end.
-function writeNotice({ isFree, starterOffered, credits, usage, seePlans, seeLimit }) {
+function writeNotice({ isFree, starterOffered, credits, gifts, usage, seePlans, seeLimit }) {
+  // A gifted paper is a full one on any plan.
+  if (isFree && gifts > 0) return { text: 'This paper will use your gift from ZedExams.' }
   if (isFree && starterOffered && !(credits > 0)) {
     return {
       text: `Your ${STARTER_NAME} includes a test written by Zed. Start it first, then come back here.`,
@@ -199,6 +202,7 @@ function writeNotice({ isFree, starterOffered, credits, usage, seePlans, seeLimi
   // daily null: no daily limit (the Free starter).
   const dayUsed = usage.daily != null && Number(usage.today || 0) >= Number(usage.daily)
   if (!monthUsed && !dayUsed) return null
+  if (gifts > 0) return { text: 'You have reached your limit. This paper will use your gift from ZedExams.' }
   if (credits > 0) return { text: 'You have reached your limit. This paper will use your extra paper.' }
   return {
     text: monthUsed && usage.total
@@ -265,9 +269,10 @@ export default function CreatePaperModal({
   const { ensureCanGenerate, usage } = useGenerationGate(currentUser?.uid)
   const notice = writeNotice({
     // Free, or a plan that has ended.
-    isFree: !canDownloadTeacherFiles({ userProfile, isAdmin, tool: 'assessment' }),
+    isFree: !isAdmin && resolveTeacherPlan(userProfile) === 'free',
     starterOffered: isStarterOffered(userProfile),
     credits: Number(userProfile?.generationCredits || 0),
+    gifts: giftsLeft(userProfile, 'assessment'),
     usage,
     seePlans: () => requirePaidTeacherAi({ userProfile, isAdmin, tool: 'assessment', allowCredit: true }),
     seeLimit: () => ensureCanGenerate('assessment'),
