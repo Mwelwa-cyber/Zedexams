@@ -722,6 +722,51 @@ console.log('aiPaperToSections')
   ok('no answer at all is said out loud', paper({}).warnings.some((w) => /did not give model answers/.test(w)))
 }
 
+// ── Numbers and letters only where the question uses them ─────────────────
+// All from one real Grade 7 paper: numbers 1 to 4 pointed at nothing on a
+// flower, and a digestive system had A to G from the artist and 1 to 7 on top.
+{
+  const pick = (prompt, options, visual) => mapAiQuestion({
+    type: 'multiple_choice', marks: 1, prompt, options, answer: options[0],
+    visual: { kind: 'labelled_figure', mode: 'identify', ...visual },
+  }).overrides
+  const flower = pick('Study the diagram of a flower below. Which part produces pollen grains?',
+    ['Anther', 'Stigma', 'Ovary', 'Petal'], { prompt: 'a flower cut in half', labels: ['Petal', 'Stigma', 'Anther', 'Ovary'] })
+  assert.deepStrictEqual([flower.diagramLabels, flower.diagramMode, flower.diagramBrief], [undefined, undefined, 'a flower cut in half'])
+  const gut = pick('Study the diagram of the digestive system below. Which organ produces bile that helps to digest fats?',
+    ['Liver', 'Stomach', 'Pancreas', 'Small intestine'], {
+      prompt: 'the human digestive system with its parts labelled A to G: mouth (A), oesophagus (B), liver (D)',
+      labels: ['Mouth', 'Oesophagus', 'Stomach', 'Liver', 'Pancreas', 'Small intestine', 'Large intestine'] })
+  assert.strictEqual(gut.diagramLabels, undefined)
+  assert.strictEqual(gut.diagramBrief, 'No letters, numbers or label lines. the human digestive system: mouth, oesophagus, liver')
+  ok('a picture whose question names no number or letter has none', true)
+
+  const which = pick('Which number shows the liver?', ['4', '3', '5', '6'], { prompt: 'the digestive system', labels: ['Mouth', 'Stomach', 'Liver'] })
+  const part = pick('Study the diagram. What is the work of part 3?', ['To digest', 'To breathe', 'To see', 'To hear'], { prompt: 'the digestive system', labels: ['Mouth', 'Stomach', 'Liver'] })
+  assert.deepStrictEqual([which, part].map((q) => [q.diagramMode, q.diagramLabels.length]), [['identify', 3], ['identify', 3]])
+  const sides = mapAiQuestion({ type: 'short_answer', marks: 2, prompt: 'Find the area.', answer: '48 cm²',
+    visual: { kind: 'labelled_figure', mode: 'labeled', prompt: 'a parallelogram', labels: ['12 cm', '4 cm'] } }).overrides
+  assert.deepStrictEqual(sides.diagramLabels.map((l) => l.text), ['12 cm', '4 cm'])
+  ok('numbers a question asks about, and measurements, stay', true)
+
+  const xy = mapAiQuestion({ type: 'short_answer', marks: 2, prompt: 'What are X and Y?', answer: 'See the key.',
+    visual: { kind: 'labelled_figure', mode: 'identify', prompt: 'the digestive system', labels: ['X', 'Y'] } }).overrides
+  assert.deepStrictEqual([xy.diagramMode, xy.diagramLabels.map((l) => l.text)], ['labeled', ['X', 'Y']])
+  assert.match(xy.reviewNotes.join(), /Move X, Y to the right parts/)
+  ok('a question about X and Y has X and Y on its picture, not 1 and 2', true)
+
+  const triangle = mapAiQuestion({ type: 'short_answer', marks: 2, prompt: 'Find the size of angle ABC.', answer: '40°',
+    visual: { kind: 'stem_figure', prompt: 'a triangle with its corners labelled A, B and C' } }).overrides
+  assert.strictEqual(triangle.diagramBrief, 'a triangle with its corners labelled A, B and C')
+  ok('letters the question speaks of are still drawn', true)
+
+  const twice = pick('Study the diagram of a flower below. The part labelled X produces pollen grains. What is the function of this part?\n\nStudy the diagram below.',
+    ['To make male cells', 'To attract', 'To hold', 'To feed'], { prompt: 'a flower, a line labelled X to the anther', labels: ['X'] })
+  assert.strictEqual(twice.text, 'Study the diagram of a flower below. The part labelled X produces pollen grains. What is the function of this part?')
+  assert.strictEqual(pick('Study the diagram below. What is it?', ['A lung', 'A leg', 'An ear', 'An eye'], { prompt: 'lungs' }).text, 'Study the diagram below. What is it?')
+  ok('"Study the diagram" is said once', true)
+}
+
 // ── Letters on a picture, one lone part, notes that only name the key ──────
 {
   const ask = (prompt, visual, answer = 'P — Cell wall; Q — Nucleus; R — Chloroplast.') =>

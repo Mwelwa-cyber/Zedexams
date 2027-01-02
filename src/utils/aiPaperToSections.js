@@ -299,6 +299,70 @@ export function pictureLetters(text) {
 
 const isPointer = (v) => /^(?:[A-Z]|\d)$/.test(String(v || '').trim())
 
+/** The pointers a question names: "labelled P and Q", or "What are X and Y?" on a figure whose labels are X and Y. */
+function askedPointers(text, labels) {
+  const named = pictureLetters(text)
+  if (named.length) return named
+  const own = (Array.isArray(labels) ? labels : []).map((l) => String(l ?? '').trim()).filter(Boolean)
+  // A lone "A" or "I" is a word.
+  return own.length && own.every((l) => /^[B-HJ-Z]$/.test(l) && new RegExp(`\\b${l}\\b`).test(text)) ? own : []
+}
+
+const MARKER_WORDS = /\b(?:label+ed|lettered|numbered|marked)\b|\b(?:which|what|write|give)\s+(?:the\s+)?(?:number|letter)s?\b|\b(?:number|letter|part|point|organ|structure|layer|arrow)s?\s+(?:[A-HP-Z]|[1-9])\b/i
+const NAMES_PARTS = /\b(?:name|identify|label)\b/i
+
+/**
+ * Does the question need numbers on its picture? "Which part produces pollen
+ * grains?" answered by "Anther" does not: numbers there point at nothing.
+ */
+function usesMarkers(q, type, text) {
+  const options = Array.isArray(q?.options) ? q.options : []
+  const all = [text, ...(Array.isArray(q?.parts) ? q.parts : []).map((p) => p?.text ?? p?.prompt ?? '')].join(' ')
+  if (MARKER_WORDS.test(all)) return true
+  if (options.length) return options.every((o) => isPointer(String(o ?? '').replace(/[().]/g, '')))
+  return type !== 'mcq' && type !== 'tf' && NAMES_PARTS.test(all)
+}
+
+const BRIEF_POINTER = '(?:[A-Z]|\\d{1,2})'
+const BRIEF_LETTERS = [
+  // "(labelled A to G)", ", with its parts numbered 1–7"
+  new RegExp(`\\s*[,(]?\\s*(?:with\\s+)?(?:(?:its|the|each|all|main)\\s+)*(?:parts?\\s+)?(?:clearly\\s+)?(?:label+ed|lettered|numbered|marked)\\s+(?:with\\s+)?(?:the\\s+)?(?:letters?\\s+|numbers?\\s+)?${BRIEF_POINTER}\\b(?:\\s*(?:,|to|and|–|-)\\s*(?:and\\s+)?${BRIEF_POINTER}\\b)*\\)?`, 'g'),
+  // "mouth (A)", "A = mouth", "A: mouth"
+  new RegExp(`\\s*\\(${BRIEF_POINTER}\\)`, 'g'),
+  new RegExp(`\\b${BRIEF_POINTER}\\s*[=:]\\s*(?=[A-Za-z])`, 'g'),
+]
+/** Letters or numbers in a question's own words: "triangle ABC", "from A to B". */
+function speaksOf(pointers, words) {
+  const made = new RegExp(`\\b(?!A\\b)[${pointers.join('')}]{1,4}\\b|\\bA(?=\\s*(?:,|[.?]|and\\b|to\\s+[B-Z]\\b))`)
+  return made.test(words)
+}
+
+/**
+ * The brief of a picture whose question names no letters, with the letters it
+ * asks for taken out, and the artist told so.
+ */
+function briefWithoutLetters(brief, words) {
+  const taken = BRIEF_LETTERS.flatMap((pattern) => brief.match(pattern) || [])
+  const pointers = [...new Set(taken.flatMap((part) => part.match(new RegExp(`\\b${BRIEF_POINTER}\\b`, 'g')) || []).join(''))]
+  if (!pointers.length || speaksOf(pointers, words)) return brief
+  const plain = BRIEF_LETTERS.reduce((b, pattern) => b.replace(pattern, ''), brief).replace(/\s{2,}/g, ' ').trim()
+  return plain ? `No letters, numbers or label lines. ${plain}` : brief
+}
+
+const LOOK_AT = '\\b(?:study|look at|observe|use|refer to)\\s+the\\s+(?:diagram|picture|figure|drawing|illustration)s?\\b'
+/** "Study the diagram of a flower below. … Study the diagram below." says it once. */
+function lookAtItOnce(text) {
+  let left = (text.match(new RegExp(LOOK_AT, 'gi')) || []).length
+  const bare = [...text.matchAll(new RegExp(`${LOOK_AT}(?:\\s+(?:below|above|shown|carefully))*\\s*\\.`, 'gi'))].reverse()
+  let out = text
+  for (const found of bare) {
+    if (left < 2) break
+    out = `${out.slice(0, found.index).trimEnd()} ${out.slice(found.index + found[0].length).trimStart()}`.trim()
+    left -= 1
+  }
+  return out
+}
+
 /** The picture brief with "P touches the cell wall, …" when it can be known. */
 function briefWithLetters(brief, letters, { answer, labels }) {
   const names = (Array.isArray(labels) ? labels : []).map((l) => String(l ?? '').trim()).filter((l) => l && !isPointer(l))
@@ -317,7 +381,7 @@ function briefWithLetters(brief, letters, { answer, labels }) {
  */
 function letteredBrief(text, visual, answer) {
   const brief = String(visual.prompt || '').trim()
-  const letters = brief ? pictureLetters(text) : []
+  const letters = brief ? askedPointers(text, visual.labels) : []
   if (!letters.length) return { brief, letters, drawn: false }
   if (letters.every((l) => new RegExp(`(?:^|[^\\w'-])${l}(?![\\w'-])`).test(brief.slice(0, 700)))) return { brief, letters, drawn: true }
   const lettered = briefWithLetters(brief, letters, { answer, labels: visual.labels })
@@ -341,7 +405,7 @@ export function mapAiQuestion(q, { partId = null } = {}) {
   const lonePart = Array.isArray(q?.parts) && q.parts.length === 1 ? q.parts[0] : null
   const asked = String(q?.prompt || '').trim()
   const lone = String(lonePart?.text ?? lonePart?.prompt ?? '').trim()
-  const text = foldLonePart(lone && !asked.includes(lone) ? `${asked} ${lone}`.trim() : asked, marks)
+  const text = lookAtItOnce(foldLonePart(lone && !asked.includes(lone) ? `${asked} ${lone}`.trim() : asked, marks))
   const answer = String(q?.answer || lonePart?.answer || lonePart?.correctAnswer || '').trim()
   // The DISPLAY form of the expected answer. `answer` stays the plain string
   // throughout, because it is what matchAnswerIndex compares an MCQ option
@@ -560,7 +624,15 @@ export function mapAiQuestion(q, { partId = null } = {}) {
     const letters = lettered.letters
     // A picture with numbers keeps the studio's own, which can be moved.
     const drawnLetters = lettered.drawn && letters.every((l) => /[A-Z]/.test(l))
-    const brief = drawnLetters ? lettered.brief : String(visual.prompt || '').trim()
+    // Letters nobody could place are laid on the picture, to be moved into
+    // place. Numbers are laid only on a picture whose question uses them.
+    const layLetters = !drawnLetters && letters.length > 0 && letters.every((l) => /[A-Z]/.test(l))
+    const layNumbers = !layLetters && !drawnLetters && visual.kind === 'labelled_figure' &&
+      (visual.mode !== 'identify' || letters.length > 0 || usesMarkers(q, type, text))
+    const brief = drawnLetters ? lettered.brief : briefWithoutLetters(
+      String(visual.prompt || '').trim(),
+      [text, ...(Array.isArray(q?.options) ? q.options : []), ...(Array.isArray(q?.parts) ? q.parts : []).map((p) => p?.text ?? p?.prompt ?? '')].join(' \n'),
+    )
     if (brief) {
       overrides.diagramBrief = brief
       if (drawnLetters) {
@@ -571,7 +643,11 @@ export function mapAiQuestion(q, { partId = null } = {}) {
           overrides.blankLabels = letters
         }
         reviewNotes.push(`Check that ${letters.join(', ')} point to the right parts of the picture.`)
-      } else if (visual.kind === 'labelled_figure') {
+      } else if (layLetters) {
+        overrides.diagramMode = 'labeled'
+        overrides.diagramLabels = defaultDiagramLabels(letters)
+        reviewNotes.push(`Move ${letters.join(', ')} to the right parts of the picture.`)
+      } else if (layNumbers) {
         overrides.diagramMode = visual.mode === 'identify' ? 'identify' : 'labeled'
         const labels = defaultDiagramLabels(visual.labels)
         if (labels.length) overrides.diagramLabels = labels

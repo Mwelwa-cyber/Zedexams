@@ -159,6 +159,7 @@ function buildFinalPrompt(userPrompt, provider) {
       "Simple thin outlines suitable for printing on a school exam paper.",
       `The only text in the image is the ${letters.length === 1 ? "single character" : "single characters"} ${letters.join(", ")}:`,
       "print each one once, outside the drawing, at the end of one thin straight line that touches the part described for it.",
+      `There ${letters.length === 1 ? "is exactly 1 line and 1 letter" : `are exactly ${letters.length} lines`} in the whole image: every other part has no line and no mark.`,
       "Never write the name of a part, a word, a caption or a title.",
     ].join(" ");
     return `${guard}\n\n${userPrompt}`;

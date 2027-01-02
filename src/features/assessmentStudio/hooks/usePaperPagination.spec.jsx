@@ -67,6 +67,23 @@ describe('usePaperPagination', () => {
     expect(measure).toHaveBeenCalledTimes(2)
   })
 
+  it('looks again by itself when the teacher comes back to the tab', async () => {
+    const measure = vi.fn().mockResolvedValueOnce({
+      status: PAGINATION_STATES.FAILED, pageCount: 0, pages: [],
+      issues: [{ code: 'measure-failed', message: 'pagination measurement timed out' }],
+    }).mockResolvedValue(ready(13))
+    const { result } = renderHook(() => usePaperPagination({ ...paper(), measure }))
+    await waitFor(() => expect(result.current.status).toBe(PAGINATION_STATES.FAILED))
+    const seen = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden')
+    act(() => { document.dispatchEvent(new Event('visibilitychange')) })
+    expect(measure).toHaveBeenCalledTimes(1)
+    seen.mockReturnValue('visible')
+    act(() => { document.dispatchEvent(new Event('visibilitychange')) })
+    await waitFor(() => expect(result.current.pageCount).toBe(13))
+    act(() => { document.dispatchEvent(new Event('visibilitychange')) })
+    expect(measure).toHaveBeenCalledTimes(2)
+  })
+
   it('typing measures once, not once per keystroke', async () => {
     const measure = vi.fn().mockResolvedValue(ready(2))
     const { rerender } = renderHook((props) => usePaperPagination(props), {

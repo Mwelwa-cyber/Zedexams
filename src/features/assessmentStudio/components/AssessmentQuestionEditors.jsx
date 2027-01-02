@@ -76,6 +76,8 @@ function McqOptionRow({ optIndex, option, media, isCorrect, onChangeOption, onSe
   // is auto-seeded by the converter/picker, so it won't be flagged as missing).
   const hasImage = Boolean(media?.imageUrl) || Boolean(media?.diagram?.libraryKey)
   const altMissing = hasImage && !String(media?.alt || '').trim()
+  // A question bank choice is stored as a document, even when it is plain words.
+  const optionText = option && typeof option === 'object' ? toEditableText(option) : (option || '')
   return (
     <div className="sv-mcq-option-wrap">
     <div
@@ -202,11 +204,11 @@ function McqOptionRow({ optIndex, option, media, isCorrect, onChangeOption, onSe
         // One row that grows with the text, so a long choice can be read on a
         // phone. A choice prints as one line of text: Enter and pasted line
         // breaks add none. The hidden copy (CSS, data-text) sets the height.
-        <span className="sv-opt-grow" data-text={option || ''}>
+        <span className="sv-opt-grow" data-text={optionText}>
           <textarea
             className="sv-opt-text"
             rows={1}
-            value={option}
+            value={optionText}
             onChange={e => onChangeOption(optIndex, e.target.value.replace(/\s*[\r\n]+\s*/g, ' '))}
             onKeyDown={e => { if (e.key === 'Enter') e.preventDefault() }}
             onClick={e => e.stopPropagation()}

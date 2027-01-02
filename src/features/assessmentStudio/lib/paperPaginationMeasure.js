@@ -152,6 +152,19 @@ async function settleImage(img) {
 }
 
 /**
+ * Two frames, or a short wait where no frames come. A tab that is not being
+ * looked at draws none, and a teacher who goes to another tab while the AI
+ * writes the paper came back to a layout that "could not be verified". The
+ * heights are read from the layout, which needs no drawing.
+ */
+export function layoutSettled(waitMs = 250) {
+  return new Promise((resolve) => {
+    setTimeout(resolve, waitMs)
+    requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
+  })
+}
+
+/**
  * Wait for the iframe's document, its fonts, its IMAGES, and one layout pass.
  *
  * Images are the half that was missing and they are the half that moves pages.
@@ -178,7 +191,7 @@ function whenReady(frame, timeoutMs) {
         const brokenImages = images.filter((_, i) => !drew[i])
         // One frame after everything has settled, so the layout the heights are
         // read from is the final one rather than the one mid-reflow.
-        await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))
+        await layoutSettled()
         clearTimeout(timer)
         resolve({ doc, brokenImages })
       } catch (err) {

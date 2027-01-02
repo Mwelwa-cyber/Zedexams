@@ -49,6 +49,9 @@ const SCHOOL = {
   address: 'PO Box 30001, Lusaka',
   emisNumber: '10203040',
   motto: 'Knowledge is light',
+  // Printed in the heading and the footer. Without it the exporters take the
+  // year from the clock, and every baseline went stale on 1 January.
+  year: 2026,
 }
 
 /**
@@ -720,6 +723,9 @@ export function validateFixture(fixture) {
   if (/\bnew Date\b|Date\.now/.test(serialised)) problems.push('fixture data must not read the clock')
   if (fixture.assessment && !/^\d{4}-\d{2}-\d{2}$/.test(String(fixture.assessment.date || ''))) {
     problems.push('assessment.date must be a fixed literal date')
+  }
+  if (fixture.assessment && !Number.isInteger(fixture.assessment.year)) {
+    problems.push('assessment.year must be a fixed number, or the paper prints this year')
   }
   // Assets must be local. A fetched asset could fail and still produce a
   // consistent baseline of a paper missing its figure.

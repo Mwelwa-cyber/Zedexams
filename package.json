@@ -178,6 +178,7 @@
     "test:assessment-bands": "node scripts/test-assessment-bands.mjs",
     "test:paper-blueprint": "node functions/teacherTools/paperBlueprint.test.js",
     "test:paper-parts": "node functions/teacherTools/paperParts.test.js",
+    "test:paper-repeats": "node functions/teacherTools/paperRepeats.test.js",
     "test:kb-maintenance": "node functions/teacherTools/kbMaintenance.test.js",
     "test:blueprint-drift": "node src/features/assessmentStudio/lib/blueprintDrift.test.js",
     "test:assessment-planning": "node functions/teacherTools/assessmentPlanning.test.js",

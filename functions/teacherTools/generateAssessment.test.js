@@ -664,6 +664,54 @@ async function caught(promise) {
   ok("…in one section, and both calls' cost is counted",
       longRun.assessment.sections.length === 1 && genDocs[IDK].tokensOut === 1000);
 
+  // ── No question is asked twice ──────────────────────────────────────────
+  console.log("\nrunAssessment — a question asked twice is written again");
+  const writeParts = claudeImpl;
+  const askRadio = (wording) => ({prompt: wording, answer: "sound energy",
+    options: ["sound energy", "light energy", "heat energy", "kinetic energy"]});
+  const withRadioTwice = (rewrite) => async (key, opts) => {
+    if (opts.toolName === "emit_replacements") return rewrite(opts);
+    const reply = await writeParts(key, opts);
+    const second = /PART 2 OF 2/.test(opts.messages[0].content);
+    reply.parsed.header.instructions = `There are ${reply.parsed.sections[0].questions.length} ` +
+      "questions in this paper. Answer ALL of them.";
+    Object.assign(reply.parsed.sections[0].questions[3], askRadio(second ?
+      "A radio converts electrical energy into …" :
+      "When Mutinta switches on a radio, electrical energy is converted into …"));
+    return reply;
+  };
+  const longInputs = {...INPUTS, grade: "G7", totalMarks: 40, questionTypes: ["multiple_choice"],
+    requestedBandTypes: ["multiple_choice"], subtopic: "Adding; Subtracting; Comparing",
+    useQuestionBank: false};
+  reset();
+  claudeImpl = withRadioTwice(async () => ({
+    parsed: {questions: [{replaces: 1, prompt: "Which energy does a stretched rubber band store?",
+      options: ["Sound", "Elastic potential energy", "Light", "Heat"],
+      answer: "Elastic potential energy", markingGuide: "Elastic"}]},
+    usage: {inputTokens: 10, outputTokens: 50}, model: "claude-test",
+  }));
+  const noTwins = await runAssessment({uid: "t12", apiKey: "k", idempotencyKey: IDK, rawInputs: longInputs});
+  const twinQs = noTwins.assessment.sections.flatMap((s) => s.questions);
+  ok("the radio is asked about once, in a paper that still has 40 questions of 1 mark",
+      twinQs.length === 40 && twinQs.filter((q) => /radio/.test(q.prompt)).length === 1 &&
+      twinQs.some((q) => /rubber band/.test(q.prompt)) && twinQs.every((q) => q.marks === 1));
+  ok("…with one small extra call, counted in the cost, and no second charge",
+      calls.claude.length === 3 && calls.claude[2].opts.maxTokens < 3000 &&
+      calls.meter.length === 1 && genDocs[IDK].tokensOut === 1050);
+  ok("…and nothing left to warn about", noTwins.quality.checks.noDuplicates.ok);
+  ok("the cover counts the whole paper, not one part",
+      /There are 40 questions in this paper/.test(noTwins.assessment.header.instructions));
+
+  reset();
+  claudeImpl = withRadioTwice(async () => {
+    throw new HttpsError("resource-exhausted", "The AI is resting until 1 January.");
+  });
+  const twins = await runAssessment({uid: "t13", apiKey: "k", idempotencyKey: IDK, rawInputs: longInputs});
+  ok("when no new one can be written the teacher still gets the whole paper",
+      twins.assessment.sections.flatMap((s) => s.questions).length === 40 && calls.refund.length === 0);
+  ok("…and is told which two are alike",
+      twins.quality.warnings.some((w) => /^Questions \d+ and \d+ ask nearly the same thing/.test(w)));
+
   // Near the month's limit the paper is refused whole: no part is paid for.
   reset();
   budgetRefuses = true;

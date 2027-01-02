@@ -221,6 +221,17 @@ describe('McqOptions — more choices configured than stored', () => {
   })
 })
 
+describe('McqOptions — choices that came from the question bank', () => {
+  it('shows their words, and typing in one keeps working', () => {
+    const doc = (text) => ({ type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text }] }] })
+    const onChangeOption = vi.fn()
+    render(<McqOptions question={makeQuestion({ options: ['Carbon dioxide', 'Hydrogen', 'Nitrogen', 'Oxygen'].map(doc) })} onChangeOption={onChangeOption} onSelectCorrect={vi.fn()} />)
+    expect(screen.getAllByRole('textbox').map(f => f.value)).toEqual(['Carbon dioxide', 'Hydrogen', 'Nitrogen', 'Oxygen'])
+    fireEvent.change(screen.getByDisplayValue('Nitrogen'), { target: { value: 'Nitrogen gas' } })
+    expect(onChangeOption).toHaveBeenCalledWith(2, 'Nitrogen gas')
+  })
+})
+
 describe('FillBlanksInputs — word bank typing', () => {
   function Host() {
     const [question, setQuestion] = useState({ statements: [], wordBank: ['soap'] })

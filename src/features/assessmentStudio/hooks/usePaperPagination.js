@@ -134,6 +134,17 @@ export function usePaperPagination({
     return () => window.removeEventListener('online', again)
   }, [enabled, waitingForConnection, fingerprint, run])
 
+  // A tab nobody is looking at runs slowly, and a check can run out of time
+  // there. When the teacher comes back to it, look again without being asked.
+  const ranOut = result.status === PAGINATION_STATES.FAILED &&
+    Boolean(result.issues?.some?.((issue) => issue?.code === 'measure-failed'))
+  useEffect(() => {
+    if (!enabled || !ranOut) return undefined
+    const again = () => { if (document.visibilityState === 'visible') run(fingerprint) }
+    document.addEventListener('visibilitychange', again)
+    return () => document.removeEventListener('visibilitychange', again)
+  }, [enabled, ranOut, fingerprint, run])
+
   useEffect(() => () => { inFlightRef.current = null }, [])
 
   const remeasure = useCallback(() => {
