@@ -51,7 +51,7 @@ function plainText(value) {
 /** "filings" / "filing", "converted" / "converts", "separating" / "separate". */
 function wordRoot(word) {
   if (/\d/.test(word) || word.length < 5) return word.replace(/([^s])s$/, "$1");
-  return word.replace(/(?:ations?|ings?|ies|ied|ed|es|s|e|y)$/, "")
+  return word.replace(/(?:ations?|ences?|ents?|ings?|ies|ied|ed|es|s|e|y)$/, "")
       .replace(/([bdfglmnprt])\1$/, "$1");
 }
 
